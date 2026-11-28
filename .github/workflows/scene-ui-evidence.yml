@@ -32,8 +32,12 @@ jobs:
       - name: Related unit tests
         run: npx vitest run src/game/tests/sharedSceneUi.test.ts src/game/tests/cardGameplayUx.test.tsx
       - name: Install browser test runner
-        run: npm install --no-save --package-lock=false @playwright/test@1.65.1
-      - run: npx playwright install --with-deps chromium
+        run: |
+          mkdir -p "$RUNNER_TEMP/scene-ui-runner"
+          printf '{"private":true}' > "$RUNNER_TEMP/scene-ui-runner/package.json"
+          npm install --prefix "$RUNNER_TEMP/scene-ui-runner" --no-audit --no-fund playwright@1.65.1
+          echo "SCENE_RUNNER_DIR=$RUNNER_TEMP/scene-ui-runner" >> "$GITHUB_ENV"
+      - run: '"$SCENE_RUNNER_DIR/node_modules/.bin/playwright" install --with-deps chromium'
       - name: Test real built app and capture screenshots
         run: |
           npm run preview -- --host 127.0.0.1 --port 4175 > /tmp/scene-ui-server.log 2>&1 &
