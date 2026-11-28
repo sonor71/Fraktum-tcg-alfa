@@ -74,7 +74,9 @@ body .fraktumPassport .fraktumPassport__face::after { content: none !important; 
 body .fraktumPassport .fraktumPassport__face img {
   object-fit: contain !important; image-rendering: pixelated !important;
   width: 100%; height: 100%;
+  max-width: none !important; max-height: none !important;
 }
+.fraktumPassport__artwork { position: absolute; left: 0; top: 0; }
 .fraktumPassport__foil {
   position: absolute; inset: 0; pointer-events: none;
   mask-size: contain; mask-position: center; mask-repeat: no-repeat;
