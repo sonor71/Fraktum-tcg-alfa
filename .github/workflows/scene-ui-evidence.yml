@@ -1,0 +1,48 @@
+name: Scene UI evidence
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/components/SceneBackground.tsx'
+      - 'src/components/sceneBackgroundCycle.ts'
+      - 'src/components/CardPassport/**'
+      - 'src/screens/Profile.tsx'
+      - 'src/ui/fraktum-shared-scene.css'
+      - 'scripts/check-scene-ui.mjs'
+      - '.github/workflows/scene-ui-evidence.yml'
+permissions:
+  contents: read
+jobs:
+  browser-ui:
+    runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: http://127.0.0.1:54321
+      VITE_SUPABASE_ANON_KEY: YOUR_OFFLINE_QA_KEY
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: TypeScript
+        run: npx tsc -b
+      - name: Production build
+        run: npm run build
+      - name: Related unit tests
+        run: npx vitest run src/game/tests/sharedSceneUi.test.ts src/game/tests/cardGameplayUx.test.tsx
+      - name: Install browser test runner
+        run: npm install --no-save --package-lock=false @playwright/test@1.65.1
+      - run: npx playwright install --with-deps chromium
+      - name: Test real built app and capture screenshots
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4175 > /tmp/scene-ui-server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4175/ > /dev/null && break; sleep 1; done
+          node scripts/check-scene-ui.mjs
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fraktum-scene-ui-screenshots
+          path: ui-scene-evidence/
+          if-no-files-found: warn
