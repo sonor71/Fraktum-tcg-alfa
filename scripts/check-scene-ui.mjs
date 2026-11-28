@@ -28,6 +28,15 @@ const transparent = async locator => locator.evaluate(el => {
   const s = getComputedStyle(el);
   return s.backgroundColor === "rgba(0, 0, 0, 0)" && s.backgroundImage === "none";
 });
+const checkScene = async page => {
+  assert(await transparent(page.locator(".coreShell")), "legacy shell background covers shared art");
+  assert(await transparent(page.locator(".coreShellContent")), "content background covers shared art");
+  assert(await page.locator(".fraktumSceneBackground").isVisible(), "shared backdrop is hidden");
+  const img = page.locator(".fraktumSceneBackground .frSceneImage.is-visible");
+  assert.equal(await img.count(), 1);
+  await img.evaluate(el=>el.decode());
+  assert(await img.evaluate(el=>el.naturalWidth>0 && getComputedStyle(el).objectFit==="cover"), "shared image failed to load or fit");
+};
 const active = page => page.locator(".fraktumSceneBackground").getAttribute("data-active-background");
 
 async function testViewport(width,height) {
@@ -141,6 +150,7 @@ async function testViewport(width,height) {
     await go(page,"/shop",".shopRoot");
     assert.equal(await active(page),start,"navigation changed the background");
     assert(await transparent(page.locator(".shopRoot")));
+    await checkScene(page);
     await page.clock.fastForward(30_000);
     await page.waitForFunction(previous=>document.querySelector(".fraktumSceneBackground")?.dataset.activeBackground!==previous,start);
     const second=await active(page);
@@ -150,6 +160,7 @@ async function testViewport(width,height) {
     await go(page,"/market",".marketRoot");
     assert.equal(await active(page),second);
     assert(await transparent(page.locator(".marketRoot")));
+    await checkScene(page);
     await page.clock.fastForward(60_000);
     await page.waitForFunction(previous=>document.querySelector(".fraktumSceneBackground")?.dataset.activeBackground!==previous,second);
     const third=await active(page);
@@ -169,6 +180,7 @@ async function testViewport(width,height) {
       await go(page,route,selector);
       assert.equal(await active(page),fourth,route+" restarted the cycle");
       assert(await transparent(page.locator(selector).first()),route+" has a solid scene background");
+      await checkScene(page);
     }
     await go(page,"/match/ai",".coreShell--match");
     if (width===390) {
@@ -189,6 +201,7 @@ async function testViewport(width,height) {
     if (width===390) await page.setViewportSize({width,height});
     assert.equal(await active(page),fourth);
     await page.waitForTimeout(1900);
+    await checkScene(page);
     await shot(page,tag+"-background-home");
     await go(page,"/shop",".shopRoot");
     const pack=page.locator(".packCard").filter({hasText:"Обычный пак"});
