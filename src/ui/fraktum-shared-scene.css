@@ -150,3 +150,8 @@ body .fraktumPassport .fraktumPassport__face img {
   #root > .fraktumSceneBackground .frSceneImage { transition: none; }
   .fraktumPassport__foil { animation: none; background-position: 50% center; }
 }
+
+/* Preserve landscape-only matches on phones, but show the shared art behind the notice. */
+@media (orientation: portrait) and (max-width: 700px) {
+  #root .coreShell--match::before { background: rgba(3,7,14,.62) !important; }
+}
