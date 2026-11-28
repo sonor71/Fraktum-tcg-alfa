@@ -275,6 +275,7 @@ export function buildPassportData(
     onlinePrice: resolvedPrice,
     currencyLabel: "МОНЕТ",
     rarity: String(definition.rarity),
+    isFoil: Boolean(owned?.isFoil || owned?.edition === "foil_serial"),
     collection: definition.collection,
   };
 }
