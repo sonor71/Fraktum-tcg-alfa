@@ -40,6 +40,7 @@ export interface CardPassportData {
 export interface OpenPassportDetail {
   baseId: string;
   instanceId?: string;
+  isFoil?: boolean;
   frontImage?: string;
   code?: string;
   onlinePrice?: number | null;
