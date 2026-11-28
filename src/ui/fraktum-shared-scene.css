@@ -16,7 +16,7 @@
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(90deg, rgba(3,7,14,.34), rgba(3,7,14,.16) 48%, rgba(3,7,14,.30));
 }
-#root > .coreShell {
+#root > div.coreShell.coreShell {
   position: relative; z-index: 1; background: transparent !important;
 }
 #root .coreShell .coreShellContent,
@@ -34,7 +34,7 @@
   background: transparent !important;
   background-image: none !important;
 }
-#root .coreShell:has(.fpRoot) { background: #130e17 !important; }
+#root > div.coreShell.coreShell:has(.fpRoot) { background: #130e17 !important; }
 
 /* Pack opening is a body portal: hide the underlying shop, but not the scene layer.
    Keep the existing rarity bursts, card animations, and stage effects. */
