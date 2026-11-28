@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { startSceneCycle, advanceSceneCycle, SCENE_BACKGROUND_INTERVAL_MS, SCENE_BACKGROUNDS } from "../../components/sceneBackgroundCycle";
+import { fitVisibleArtwork } from "../../components/CardPassport/passportArtworkFit";
 import { buildPassportData } from "../../components/CardPassport/cardPassportModel";
 import { useGameStore, CARDS } from "../../useGameStore";
 
@@ -27,6 +28,14 @@ describe("shared scene background and passport", () => {
       }
       expect([...current].sort()).toEqual([0,1,2]);
     }
+  });
+  it("fits transparent padding without stretching any source pixels", () => {
+    const fit = fitVisibleArtwork(1024, 1024, { left: 224, top: 64, width: 592, height: 864 });
+    const relativeWidth = parseFloat(String(fit.width))/100*29;
+    const relativeHeight = parseFloat(String(fit.height))/100*40;
+    expect(relativeWidth/relativeHeight).toBeCloseTo(1,8);
+    expect(relativeHeight*864/1024).toBeCloseTo(40,8);
+    expect(parseFloat(String(fit.top))/100*40+relativeHeight*64/1024).toBeCloseTo(0,8);
   });
   it("resolves two copies of Warlock without confusing standard and foil", () => {
     const definition = CARDS.find(card => card.id === "warlock")!;
