@@ -275,6 +275,8 @@ export function CardPassportHost() {
               >
                 <div className="fraktumPassport__face fraktumPassport__face--front">
                   <img src={card.frontImage} alt={card.name} draggable={false} />
+                  {card.isFoil && <span className="fraktumPassport__foil" aria-hidden="true"
+                    style={{ maskImage: `url("${card.frontImage}")`, WebkitMaskImage: `url("${card.frontImage}")` }} />}
                 </div>
 
                 <div className="fraktumPassport__face fraktumPassport__face--back">
