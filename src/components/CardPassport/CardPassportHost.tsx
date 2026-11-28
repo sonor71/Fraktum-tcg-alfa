@@ -13,6 +13,7 @@ import {
 } from "./cardPassportModel";
 import type { CardPassportData, OpenPassportDetail } from "./cardPassportTypes";
 import "./cardPassport.css";
+import PassportArtwork from "./PassportArtwork";
 
 interface DragState {
   pointerId: number;
@@ -274,13 +275,11 @@ export function CardPassportHost() {
                 style={{ transform: `rotateX(${rotationX}deg) rotateY(${rotationY}deg)` }}
               >
                 <div className="fraktumPassport__face fraktumPassport__face--front">
-                  <img src={card.frontImage} alt={card.name} draggable={false} />
-                  {card.isFoil && <span className="fraktumPassport__foil" aria-hidden="true"
-                    style={{ maskImage: `url("${card.frontImage}")`, WebkitMaskImage: `url("${card.frontImage}")` }} />}
+                  <PassportArtwork src={card.frontImage} alt={card.name} foil={card.isFoil} />
                 </div>
 
                 <div className="fraktumPassport__face fraktumPassport__face--back">
-                  <img src={card.backImage} alt="Рубашка карты" draggable={false} />
+                  <PassportArtwork src={card.backImage} alt="Рубашка карты" />
                 </div>
               </div>
             </div>
