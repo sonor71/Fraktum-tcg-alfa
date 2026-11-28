@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
-import { chromium } from "@playwright/test";
+import { createRequire } from "node:module";
+const require = createRequire(process.env.SCENE_RUNNER_DIR ? process.env.SCENE_RUNNER_DIR + "/package.json" : import.meta.url);
+const { chromium } = require("playwright");
 
 const base = "http://127.0.0.1:4175";
 const evidence = "ui-scene-evidence";
@@ -133,6 +135,7 @@ async function testViewport(width,height) {
     assert.equal(await active(page),start,"navigation changed the background");
     assert(await transparent(page.locator(".shopRoot")));
     await page.clock.fastForward(30_000);
+    await page.waitForFunction(previous=>document.querySelector(".fraktumSceneBackground")?.dataset.activeBackground!==previous,start);
     const second=await active(page);
     assert.notEqual(second,start,"route switch reset the timer");
     await page.waitForTimeout(1900);
@@ -141,6 +144,7 @@ async function testViewport(width,height) {
     assert.equal(await active(page),second);
     assert(await transparent(page.locator(".marketRoot")));
     await page.clock.fastForward(60_000);
+    await page.waitForFunction(previous=>document.querySelector(".fraktumSceneBackground")?.dataset.activeBackground!==previous,second);
     const third=await active(page);
     assert.equal(new Set([start,second,third]).size,3);
     await page.waitForTimeout(1900);
@@ -151,6 +155,7 @@ async function testViewport(width,height) {
     assert.equal(await page.locator(".fpBackdrop").count(),1);
     await shot(page,tag+"-pass-own-background",width===390);
     await page.clock.fastForward(60_000);
+    await page.waitForFunction(previous=>document.querySelector(".fraktumSceneBackground")?.dataset.activeBackground!==previous,third);
     const fourth=await active(page);
     assert.notEqual(fourth,third,"adjacent cycle repeated the same background");
     for (const [route,selector] of [["/play",".playRoot"],["/inventory",".invRoot"],["/clubs",".frClubsPage"],["/settings",".demo-page"],["/profile",".frProfilePage"],["/match/ai",".matchPage"],["/match/triad/bots",".triad-page"],["/",".coreMenuRoot"]]) {
