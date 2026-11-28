@@ -12,7 +12,7 @@ for (const [index, reward] of season.entries()) {
   test(`PASS level ${level}: ${reward}, XP boundary, single claim and persistence${level === 11 ? " @smoke" : ""}`, async ({ page }) => {
     const xp = index * 100;
     await seedSave(page, { battlePassXp: xp });
-    await page.goto("/#/pass");
+    await page.goto("/#/pass", { waitUntil: "domcontentloaded" });
     await expect(page.locator(".fpLevel strong")).toHaveText("УРОВЕНЬ " + level);
     const nodes = page.locator(".fpRewardNode");
     await expect(nodes).toHaveCount(30);
@@ -34,7 +34,7 @@ for (const [index, reward] of season.entries()) {
     if (kind === "pack") expect(Object.values(after.pendingPackPurchases).map(p => p.packId)).toEqual([value]);
     if (kind === "card") expect(after.ownedCards.map(c => c.rarity)).toEqual([value]);
     if (kind === "chest") expect(after.battlePassChestDrops[level]).toBeDefined();
-    await page.reload();
+    await page.reload({ waitUntil: "domcontentloaded" });
     await nodes.nth(index).click();
     await expect(page.getByRole("button", { name: "Награда уже получена" })).toBeDisabled();
     expect(await readSave(page)).toEqual(after);
@@ -44,7 +44,7 @@ for (const [index, reward] of season.entries()) {
 for (const [kind, roll] of [["coins", 0.1], ["card", 0.5], ["disc", 0.9]] as const) {
   test(`chest visibly reveals ${kind} and restores it in inventory`, async ({ page }) => {
     await seedSave(page, { battlePassXp: 1100 });
-    await page.goto("/#/pass");
+    await page.goto("/#/pass", { waitUntil: "domcontentloaded" });
     await page.locator(".fpRewardNode").nth(11).click();
     await page.evaluate(n => { Math.random = () => n; }, roll);
     await page.getByRole("button", { name: "Получить: Сундук наград" }).click();
@@ -56,8 +56,8 @@ for (const [kind, roll] of [["coins", 0.1], ["card", 0.5], ["disc", 0.9]] as con
     if (drop.kind === "coins") await expect(prize).toContainText("+" + drop.amount);
     if (drop.kind === "card") await expect(prize.getByAltText(drop.cardTitle)).toBeVisible();
     if (drop.kind === "disc") await expect(prize).toContainText("DISC " + String(drop.discId).padStart(2,"0"));
-    await page.goto("/#/inventory");
-    await page.reload();
+    await page.goto("/#/inventory", { waitUntil: "domcontentloaded" });
+    await page.reload({ waitUntil: "domcontentloaded" });
     await page.getByText("ОБЩИЙ ИНВЕНТАРЬ", { exact: true }).click();
     await expect(page.locator(".frItemTile--chest")).toContainText("Уровень 12");
     if (drop.kind === "disc") {
@@ -70,7 +70,7 @@ for (const [kind, roll] of [["coins", 0.1], ["card", 0.5], ["disc", 0.9]] as con
 
 test("rail notch centres, fill groove, unframed sprites and horizontal controls @smoke", async ({ page }) => {
   await seedSave(page, { battlePassXp: 250 });
-  await page.goto("/#/pass");
+  await page.goto("/#/pass", { waitUntil: "domcontentloaded" });
   const scroll = page.locator(".fpTrackScroll");
   await page.getByRole("button", { name: "Следующие уровни" }).click();
   await expect.poll(() => scroll.evaluate(el => el.scrollLeft)).toBeGreaterThan(300);

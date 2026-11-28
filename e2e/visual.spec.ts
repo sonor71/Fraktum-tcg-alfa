@@ -22,7 +22,7 @@ async function freezeCss(page: Page, milliseconds: number) {
 test("home menu and news sprites", async ({ page }) => {
   await seedSave(page);
   await page.clock.setFixedTime(1795900000012);
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.locator(".coreMenuNewsDot[aria-current=true]")).toHaveAccessibleName("Новость 1");
   await ready(page);
   await expect(page).toHaveScreenshot("home.png");
@@ -30,7 +30,7 @@ test("home menu and news sprites", async ({ page }) => {
 
 test("shop, Foil inventory and market catalog", async ({ page }) => {
   await seedSave(page,{ coins:200, premium:100, ownedCards:[copy("ice",42,true),copy("energy_sword")] });
-  await page.goto("/#/shop");
+  await page.goto("/#/shop", { waitUntil: "domcontentloaded" });
   await expect(page.locator(".packCard")).toHaveCount(6);
   await ready(page);
   await expect(page).toHaveScreenshot("shop.png");
@@ -38,7 +38,7 @@ test("shop, Foil inventory and market catalog", async ({ page }) => {
   await expect(page.locator(".invCardV2.hasFoil")).toHaveCount(1);
   await ready(page);
   await expect(page).toHaveScreenshot("foil-inventory.png");
-  await page.goto("/#/market");
+  await page.goto("/#/market", { waitUntil: "domcontentloaded" });
   await page.getByPlaceholder("Название или коллекция").fill("Омега");
   await ready(page);
   await expect(page).toHaveScreenshot("market.png");
@@ -49,7 +49,7 @@ test("pass rail sprites and chest animation before and after loot", async ({ pag
   await seedSave(page,{battlePassXp:1175});
   await page.clock.install({time:epoch});
   await page.clock.pauseAt(epoch+1000);
-  await page.goto("/#/pass");
+  await page.goto("/#/pass", { waitUntil: "domcontentloaded" });
   await expect(page.locator(".fpTrackFill")).toBeVisible();
   await ready(page);
   await expect(page).toHaveScreenshot("pass.png");
@@ -71,7 +71,7 @@ test("pack appears sealed, split and with the first card revealed", async ({ pag
   await seedSave(page,{coins:80,settings:{sound:false,music:false}});
   await page.clock.install({time:epoch});
   await page.clock.pauseAt(epoch+1000);
-  await page.goto("/#/shop");
+  await page.goto("/#/shop", { waitUntil: "domcontentloaded" });
   await page.locator(".packCard").filter({hasText:"Обычный пак"}).getByText("КУПИТЬ И ОТКРЫТЬ").press("Enter");
   const pack = page.locator(".hpo-root");
   await expect(pack).toHaveClass(/phase-sealed/);

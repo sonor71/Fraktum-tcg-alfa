@@ -56,7 +56,7 @@ async function expectReturnedOnce(page: Page, ordinal: number) {
 
 test("market catalog searches titles in both languages and filters by rarity and edition @smoke", async ({ page }) => {
   await seedSave(page, { premium: 1000 });
-  await page.goto("/#/market");
+  await page.goto("/#/market", { waitUntil: "domcontentloaded" });
   const search = page.getByPlaceholder("Название или коллекция");
   const editions = page.locator(".marketFilters select").filter({ has: page.locator('option[value="foil_serial"]') });
   const rarities = page.locator(".marketFilters select").filter({ has: page.locator('option[value="common"]') });
@@ -88,7 +88,7 @@ for (const edition of ["serial", "foil_serial"] as const) {
   test(`market debits the displayed Premium price and persists the new ${edition} number`, async ({ page }) => {
     const initialPremium = 1000;
     await seedSave(page, { premium: initialPremium });
-    await page.goto("/#/market");
+    await page.goto("/#/market", { waitUntil: "domcontentloaded" });
     await page.getByPlaceholder("Название или коллекция").fill("Омега");
     await page.locator(".marketFilters select").filter({ has: page.locator('option[value="foil_serial"]') }).selectOption(edition);
     await offers(page).click();
@@ -102,7 +102,7 @@ for (const edition of ["serial", "foil_serial"] as const) {
     const notice = page.locator(".marketNotice");
     await expect(notice).toContainText(/Получен экземпляр OMG-058-\d{6}/);
     const serial = (await notice.innerText()).match(/OMG-058-\d{6}/)![0];
-    await page.reload();
+    await page.reload({ waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "Продать карту", exact: true }).click();
     await page.getByPlaceholder("Название, serial или коллекция").fill(serial);
     await expect(sellables(page)).toHaveCount(1);
@@ -114,7 +114,7 @@ for (const edition of ["serial", "foil_serial"] as const) {
 
 test("market disables an unaffordable offer without issuing a card", async ({ page }) => {
   await seedSave(page, { premium: 0 });
-  await page.goto("/#/market");
+  await page.goto("/#/market", { waitUntil: "domcontentloaded" });
   await page.getByPlaceholder("Название или коллекция").fill("Омега");
   await offers(page).click();
   await expect(buyPanel(page).getByRole("button", { name: /Не хватает/ })).toBeDisabled();
@@ -125,7 +125,7 @@ test("market disables an unaffordable offer without issuing a card", async ({ pa
 
 test("listing reserves one Foil and cancellation restores that serial", async ({ page }) => {
   await seedSave(page, { ownedCards: [ice(42, true)] });
-  await page.goto("/#/market");
+  await page.goto("/#/market", { waitUntil: "domcontentloaded" });
   await sell(page, 42);
   await page.getByLabel("Стартовая Premium-ставка").fill("101");
   await page.getByLabel(/Мгновенная покупка/).fill("100");
@@ -144,7 +144,7 @@ test("listing reserves one Foil and cancellation restores that serial", async ({
   await page.getByRole("button", { name: "Мои аукционы" }).click();
   await row.getByRole("button", { name: "Снять лот" }).click();
   await expect(row.getByText("Отменено")).toBeVisible();
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded" });
   await expectReturnedOnce(page, 42);
   await expect(sellables(page).getByText("FOIL", { exact: true })).toBeVisible();
 });
@@ -152,7 +152,7 @@ test("listing reserves one Foil and cancellation restores that serial", async ({
 test("timed-out listing returns its card exactly once with no Premium movement", async ({ page }) => {
   await page.clock.install({ time: start });
   await seedSave(page, { ownedCards: [ice(3)], premium: 42 });
-  await page.goto("/#/market");
+  await page.goto("/#/market", { waitUntil: "domcontentloaded" });
   await sell(page, 3);
   await page.getByLabel("Длительность").selectOption("1");
   await page.getByRole("button", { name: "Выставить на аукцион" }).click();
@@ -163,7 +163,7 @@ test("timed-out listing returns its card exactly once with no Premium movement",
   await row.getByRole("button", { name: "Вернуть карту" }).click();
   await expect(row.getByText("Карта возвращена")).toBeVisible();
   await expect(row.getByRole("button", { name: "Вернуть карту" })).toHaveCount(0);
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded" });
   await expectReturnedOnce(page, 3);
   await expect(balance(page)).toHaveText("42 P");
 });
@@ -174,7 +174,7 @@ test("a previously sold lot pays its displayed net proceeds once", async ({ page
     premium: 7,
     auctionListings: [{ ...listing(1), status: "sold", bidCount: 1, currentBid: gross, salePrice: gross }],
   });
-  await page.goto("/#/market");
+  await page.goto("/#/market", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Мои аукционы" }).click();
   const row = page.locator(".auctionRow").filter({ hasText: serialLabel(1) });
   const line = row.locator(".auctionPayoutLine");
@@ -185,7 +185,7 @@ test("a previously sold lot pays its displayed net proceeds once", async ({ page
   await row.getByRole("button", { name: "Получить Premium" }).click();
   await expect(row.getByText("Выплачено")).toBeVisible();
   expect(premium(await balance(page).innerText())).toBe(7 + net);
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Мои аукционы" }).click();
   await expect(row.getByRole("button", { name: "Получить Premium" })).toHaveCount(0);
   expect(premium(await balance(page).innerText())).toBe(7 + net);
@@ -197,7 +197,7 @@ test("creating the 61st listing keeps the oldest unclaimed card recoverable", as
     ownedCards: [ice(61)],
     auctionListings: Array.from({ length: 60 }, (_, index) => listing(60 - index)),
   });
-  await page.goto("/#/market");
+  await page.goto("/#/market", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Мои аукционы" }).click();
   await expect(page.locator(".auctionRow")).toHaveCount(60);
   await expect(page.locator(".auctionRow").filter({ hasText: serialLabel(1) })).toHaveCount(1);
@@ -212,7 +212,7 @@ test("creating the 61st listing keeps the oldest unclaimed card recoverable", as
 
 test("listing respects the maximum price advertised by its form before reserving a card", async ({ page }) => {
   await seedSave(page, { ownedCards: [ice(4)] });
-  await page.goto("/#/market");
+  await page.goto("/#/market", { waitUntil: "domcontentloaded" });
   await sell(page, 4);
   const input = page.getByLabel("Стартовая Premium-ставка");
   const maximum = Number(await input.getAttribute("max"));

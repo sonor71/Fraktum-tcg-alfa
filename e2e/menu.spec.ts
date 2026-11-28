@@ -8,7 +8,7 @@ const sections = [
 ];
 test("home buttons open all eight destinations and Back restores the menu @smoke", async ({ page }) => {
   await seedSave(page);
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   for (const [title, path, content] of sections) {
     await page.locator(".coreMenuRoot").getByRole("button", { name: new RegExp(title) }).click();
     await expect(page).toHaveURL(new RegExp("#" + path + "$"));
@@ -20,7 +20,7 @@ test("home buttons open all eight destinations and Back restores the menu @smoke
 
 test("news arrows, dots, idle timer, pause and background cycle", async ({ page }) => {
   await page.clock.install();
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   const current = page.locator(".coreMenuNewsDot[aria-current=true]");
   await expect(current).toHaveAccessibleName("Новость 1");
   await page.getByRole("button", { name: "Предыдущая новость" }).click();
@@ -44,7 +44,7 @@ test("news arrows, dots, idle timer, pause and background cycle", async ({ page 
 
 test("menu resources, button hit targets, readable layout and startup budget @smoke", async ({ page }) => {
   const start = Date.now();
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("button", { name: "Открыть FRAKTUM PASS" })).toBeVisible();
   expect(Date.now() - start, "time until interactive menu").toBeLessThan(12000);
   const layout = await page.locator(".coreMenuRoot").evaluate(async menu => {
@@ -72,7 +72,7 @@ test("menu resources, button hit targets, readable layout and startup budget @sm
 
 
 test("profile rank sprite is served as an image", async ({ page }, info) => {
-  await page.goto("/#/profile");
+  await page.goto("/#/profile", { waitUntil: "domcontentloaded" });
   const badge = page.locator(".frRankBadge").first();
   await expect(badge).toBeVisible();
   const loaded = await badge.evaluate(async img => {

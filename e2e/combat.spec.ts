@@ -3,7 +3,7 @@ import { expect, readSave, seedSave, test } from "./fixtures";
 
 test("the arena requires a complete deck for both offline modes", async ({ page }) => {
   await seedSave(page);
-  await page.goto("/#/play");
+  await page.goto("/#/play", { waitUntil: "domcontentloaded" });
   for (const name of ["ИГРАТЬ", "ИГРАТЬ 1×1×1"]) {
     await page.getByRole("button", { name, exact: true }).click();
     await expect(page.locator(".deckRoot")).toBeVisible();
@@ -17,7 +17,7 @@ test("duel dice, turn timer, defeat rewards and pass XP persist once", async ({ 
   await page.clock.install({ time: launch - 1000 });
   await page.clock.pauseAt(launch);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/#/play");
+  await page.goto("/#/play", { waitUntil: "domcontentloaded" });
   await page.getByRole("checkbox", { name:"ОБУЧЕНИЕ" }).uncheck();
   await page.getByRole("button", { name:"ИГРАТЬ", exact:true }).click();
   const clock = page.getByTestId("battle-clock");
@@ -48,16 +48,16 @@ test("duel dice, turn timer, defeat rewards and pass XP persist once", async ({ 
   expect(saved.matchHistory).toHaveLength(1);
   expect(saved.battlePassXp).toBe(99 + saved.xp);
   expect(saved.coins).toBeGreaterThan(200);
-  await page.goto("/#/pass");
+  await page.goto("/#/pass", { waitUntil: "domcontentloaded" });
   await expect(page.locator(".fpLevel strong")).toHaveText("УРОВЕНЬ 2");
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded" });
   expect(await readSave(page)).toMatchObject({ xp:saved.xp, coins:saved.coins, battlePassXp:saved.battlePassXp, matchHistory:saved.matchHistory });
 });
 
 test("triad starts with three players, charges will in a selected lane and passes initiative", async ({ page }) => {
   await seedSave(page,{ ...battleDeck(), playerName:"QA Pilot" });
   await page.clock.setFixedTime(1795900000012);
-  await page.goto("/#/play");
+  await page.goto("/#/play", { waitUntil: "domcontentloaded" });
   await page.getByRole("button",{ name:"ИГРАТЬ 1×1×1" }).click();
   await expect(page.locator(".triad-player-title")).toHaveCount(3);
   await expect(page.locator(".triad-center-device b")).toHaveText("ХОД: QA Pilot");

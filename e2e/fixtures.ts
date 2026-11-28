@@ -73,4 +73,3 @@ export const test = base.extend<{ diagnostics: string[] }>({
     expect([...new Set(faults)], "Unexpected browser or resource errors").toEqual([]);
   }, { auto: true }],
 });
-

@@ -4,7 +4,7 @@ import { battleDeck, copy } from "./deck-data";
 test("inventory searches, filters, inspects Foil serial and restores the deck @smoke", async ({ page }) => {
   const cards = [copy("ice", 2, true), copy("energy_sword"), copy("omega")];
   await seedSave(page, { ownedCards: cards });
-  await page.goto("/#/inventory");
+  await page.goto("/#/inventory", { waitUntil: "domcontentloaded" });
   await expect(page.locator(".invCardV2")).toHaveCount(3);
   await page.locator(".invRarityFilter select").selectOption("rare");
   await expect(page.locator(".invCardV2")).toHaveCount(1);
@@ -17,7 +17,7 @@ test("inventory searches, filters, inspects Foil serial and restores the deck @s
   await expect(sheet).toContainText(cards[0].instanceId);
   await expect(sheet).toContainText("FOIL");
   await sheet.getByText("ДОБАВИТЬ В КОЛОДУ").click();
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded" });
   expect((await readSave(page)).deckIds).toEqual([cards[0].instanceId]);
   await page.locator(".invDeckBtn").filter({ hasText: "КОЛОДА" }).click();
   await expect(page.locator(".deckPlaced")).toContainText(cards[0].instanceId);
@@ -28,13 +28,13 @@ test("inventory searches, filters, inspects Foil serial and restores the deck @s
 test("build and save a complete 20-card deck", async ({ page }) => {
   const { ownedCards } = battleDeck();
   await seedSave(page, { ownedCards });
-  await page.goto("/#/deck");
+  await page.goto("/#/deck", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: /СОБРАТЬ ИЗ/ }).click();
   await expect(page.locator(".deckMainSlot .deckPlaced")).toHaveCount(20);
   const alert = page.waitForEvent("dialog").then(async d => { const text=d.message(); await d.accept(); return text; });
   await page.getByRole("button", { name: "СОХРАНИТЬ" }).click();
   expect(await alert).toContain("20 основных карт");
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator(".deckMainSlot .deckPlaced")).toHaveCount(20);
 });
 
@@ -43,13 +43,13 @@ for (const foil of [false,true]) {
     const copies = Array.from({length:10}, (_,i) => copy("omega",i+1,foil));
     const other = copy("omega",11,!foil);
     await seedSave(page,{ ownedCards:[...copies,other] });
-    await page.goto("/#/inventory");
+    await page.goto("/#/inventory", { waitUntil: "domcontentloaded" });
     await page.getByText("КРАФТ",{ exact:true }).click();
     const row = page.locator(".invCraftRowV2").first();
     await expect(row.getByRole("button",{ name:foil ? /SERIAL/ : /FOIL/ })).toBeDisabled();
     await row.getByRole("button",{ name:foil ? /FOIL/ : /SERIAL/ }).click();
     await expect(page.locator(".invCraftMessage")).toContainText("Готово");
-    await page.reload();
+    await page.reload({ waitUntil: "domcontentloaded" });
     const { ownedCards } = await readSave(page);
     expect(ownedCards).toHaveLength(2);
     expect(ownedCards).toEqual(expect.arrayContaining([expect.objectContaining({instanceId:other.instanceId}),
@@ -59,7 +59,7 @@ for (const foil of [false,true]) {
 
 test("collection exposes sorting by rarity and market value", async ({ page }) => {
   await seedSave(page, { ownedCards: [copy("energy_sword"),copy("omega"),copy("ice",1,true)] });
-  await page.goto("/#/inventory");
+  await page.goto("/#/inventory", { waitUntil: "domcontentloaded" });
   const sort = page.getByRole("combobox", { name: /сортиров/i });
   await expect(sort, "Collection needs a sorting control").toBeVisible();
   for (const field of ["Редкость","Стоимость"]) {
@@ -75,7 +75,7 @@ test("collection exposes sorting by rarity and market value", async ({ page }) =
 
 test("inventory title stays clear of season and deck buttons @smoke", async ({ page }) => {
   await seedSave(page);
-  await page.goto("/#/inventory");
+  await page.goto("/#/inventory", { waitUntil: "domcontentloaded" });
   const header = page.locator(".invV2Header");
   await expect(header.getByRole("heading")).toBeVisible();
   const covering = await header.evaluate(async element => {

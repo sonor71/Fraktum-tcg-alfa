@@ -6,7 +6,7 @@ for (const pack of PACKS) {
   const price = expectedPrices[pack.id];
   test(`${pack.id}: both purchasing paths refuse an insufficient balance`, async ({ page }) => {
     await seedSave(page, { coins: price - 1 });
-    await page.goto("/#/shop");
+    await page.goto("/#/shop", { waitUntil: "domcontentloaded" });
     const offer = page.locator(".packCard").filter({ has: page.getByAltText(pack.title) });
     await expect(offer.locator(".packPrice")).toHaveText(price + " монет");
     for (const name of ["КУПИТЬ И ОТКРЫТЬ", "СОХРАНИТЬ В ИНВЕНТАРЬ"]) {
@@ -19,13 +19,13 @@ for (const pack of PACKS) {
   test(`${pack.id}: buy, store, open all five cards and replay after reload${pack.id === "normal" ? " @smoke" : ""}`, async ({ page }) => {
     await seedSave(page, { coins: price });
     await page.clock.install();
-    await page.goto("/#/shop");
+    await page.goto("/#/shop", { waitUntil: "domcontentloaded" });
     const offer = page.locator(".packCard").filter({ has: page.getByAltText(pack.title) });
     await expect(offer.locator("img")).toHaveAttribute("src", pack.artSrc);
     await expect(offer.locator("img")).toHaveCSS("object-fit", "contain");
     await offer.getByText("СОХРАНИТЬ В ИНВЕНТАРЬ").click();
     await expect(page.locator(".shopBalance")).toContainText("0 монет");
-    await page.reload();
+    await page.reload({ waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "МОИ ПАКИ" }).click();
     await page.getByRole("button", { name: "ОБЩИЙ ИНВЕНТАРЬ" }).click();
     await page.getByRole("tab", { name: "ПАКИ", exact: true }).click();
@@ -38,7 +38,7 @@ for (const pack of PACKS) {
     expect(issued).toHaveLength(5);
     expect(new Set(issued.map(c => c.instanceId)).size).toBe(5);
     for (const card of issued) expect(pack.cardPool).toContain(card.baseId);
-    await page.reload(); // interrupted reveal reuses the same receipt
+    await page.reload({ waitUntil: "domcontentloaded" }); // interrupted reveal reuses the same receipt
     await page.getByRole("button", { name: /Открыть бустер/ }).press("Enter");
     await expect(page.locator(".hpo-root.phase-opening")).toBeVisible();
     await page.clock.fastForward(1700);
@@ -56,7 +56,7 @@ for (const pack of PACKS) {
     await expect(receipts).toHaveCount(5);
     for (const card of issued) await expect(receipts.filter({ hasText: card.instanceId })).toHaveCount(1);
     await page.getByRole("button", { name: "ИНВЕНТАРЬ", exact: true }).last().click();
-    await page.reload();
+    await page.reload({ waitUntil: "domcontentloaded" });
     await expect(page.locator(".invCardV2")).toHaveCount(5);
     const restored = await readSave(page);
     expect(restored.ownedCards.map(c => c.instanceId).sort()).toEqual(issued.map(c => c.instanceId).sort());
@@ -65,7 +65,7 @@ for (const pack of PACKS) {
 }
 test("paid immediate opening and unpaid direct link", async ({ page }) => {
   await seedSave(page, { coins: 80 });
-  await page.goto("/#/pack?packId=normal");
+  await page.goto("/#/pack?packId=normal", { waitUntil: "domcontentloaded" });
   await expect(page.getByText("Открытие пака недоступно")).toBeVisible();
   await page.getByText("Вернуться в магазин").click();
   await page.locator(".packCard").filter({ hasText: "Обычный пак" }).getByText("КУПИТЬ И ОТКРЫТЬ").click();

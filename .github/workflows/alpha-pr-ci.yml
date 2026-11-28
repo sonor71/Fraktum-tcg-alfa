@@ -2,7 +2,6 @@ name: Alpha pull request checks
 
 on:
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -55,4 +54,3 @@ jobs:
             playwright-report/
             playwright-visual-report/
           retention-days: 14
-

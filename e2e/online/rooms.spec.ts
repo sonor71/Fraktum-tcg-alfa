@@ -75,11 +75,15 @@ test("two authenticated clients join by code, mirror turns and recover after a d
       await host.getByRole("button",{name:"КРУТИТЬ РУЛЕТКУ"}).click();
       await expect(guest.locator(".fateRouletteOverlay")).toHaveAttribute("data-stage","result",{timeout:15000});
       await expect(host.locator(".fateRouletteOverlay")).toHaveAttribute("data-stage","result");
+      await expect(guest.locator(".fateRouletteResult h3")).toHaveText(await host.locator(".fateRouletteResult h3").innerText());
       await host.getByRole("button",{name:"ПРОДОЛЖИТЬ",exact:true}).click({timeout:25000});
     }
     for (const [a,b] of [[host,guest],[guest,host]]) {
       const hp = await a.locator(".matchHeroPanel.is-player").getAttribute("data-hp");
       await expect(b.locator(".matchHeroPanel.is-enemy")).toHaveAttribute("data-hp",hp!);
+      const willCap = /WILL \d+\/(\d+)/.exec(await a.locator(".matchMobileHudSide.is-player b").textContent() ?? "")?.[1];
+      expect(willCap).toBeTruthy();
+      await expect(b.locator(".matchMobileHudSide.is-enemy small")).toContainText("WILL ?/" + willCap);
       await expect(b.locator(".enemyHandFan img").first()).toHaveAttribute("src","/cards/card-back.png");
     }
     await host.getByRole("button",{name:"Concede"}).click();
