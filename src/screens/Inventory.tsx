@@ -195,6 +195,7 @@ export default function Inventory() {
                     key={card.instanceId}
                     type="button"
                     className={`invCard invCardV2 ${isFoil ? "hasFoil" : ""}`}
+                    data-card-base-id={card.baseId} data-card-id={card.instanceId} data-card-foil={isFoil}
                     onClick={() => setSelectedId(card.instanceId)}
                     aria-label={card.title}
                   >
