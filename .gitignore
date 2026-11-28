@@ -83,3 +83,10 @@ _backup*/
 fraktum-tcg-main/
 public.zip
 .card-passport-backup/
+
+# Browser QA
+dist-qa/
+test-results/
+playwright-report/
+blob-report/
+playwright-visual-report/

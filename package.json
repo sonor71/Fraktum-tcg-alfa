@@ -9,7 +9,13 @@
     "lint": "eslint .",
     "lint:match": "eslint src/game src/components/match",
     "preview": "vite preview",
-    "test": "vitest --run || node scripts/test-game.mjs"
+    "test": "vitest run",
+    "typecheck": "tsc -b && tsc -p tsconfig.e2e.json",
+    "qa:serve": "node scripts/qa-server.mjs",
+    "qa:e2e": "playwright test",
+    "qa:smoke": "playwright test --project=chromium-1920 --grep @smoke",
+    "qa:visual": "playwright test visual.spec.ts --project=chromium-*",
+    "qa:online": "playwright test --config=playwright.online.config.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",
@@ -23,6 +29,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@playwright/test": "1.65.1",
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",
