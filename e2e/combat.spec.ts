@@ -7,7 +7,7 @@ test("the arena requires a complete deck for both offline modes", async ({ page 
   for (const name of ["ИГРАТЬ", "ИГРАТЬ 1×1×1"]) {
     await page.getByRole("button", { name, exact: true }).click();
     await expect(page.locator(".deckRoot")).toBeVisible();
-    await page.goBack();
+    await page.goBack({ waitUntil: "domcontentloaded" });
   }
 });
 

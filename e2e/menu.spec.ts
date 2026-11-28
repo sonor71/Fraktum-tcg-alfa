@@ -13,7 +13,7 @@ test("home buttons open all eight destinations and Back restores the menu @smoke
     await page.locator(".coreMenuRoot").getByRole("button", { name: new RegExp(title) }).click();
     await expect(page).toHaveURL(new RegExp("#" + path + "$"));
     await expect(page.locator(content).first()).toBeVisible();
-    await page.goBack();
+    await page.goBack({ waitUntil: "domcontentloaded" });
     await expect(page.locator(".coreMenuRoot")).toBeVisible();
   }
 });
