@@ -242,6 +242,7 @@ export function buildPassportData(
   ownedCards: readonly OwnedCard[],
   options: {
     instanceId?: string;
+    isFoil?: boolean;
     frontImage?: string;
     code?: string;
     onlinePrice?: number | null;
@@ -275,7 +276,7 @@ export function buildPassportData(
     onlinePrice: resolvedPrice,
     currencyLabel: "МОНЕТ",
     rarity: String(definition.rarity),
-    isFoil: Boolean(owned?.isFoil || owned?.edition === "foil_serial"),
+    isFoil: options.isFoil ?? Boolean(owned?.isFoil || owned?.edition === "foil_serial"),
     collection: definition.collection,
   };
 }
@@ -295,6 +296,7 @@ export function resolvePassportFromElement(
 
   return buildPassportData(resolved.definition, ownedCards, {
     instanceId,
+    isFoil: root?.dataset.cardFoil === undefined ? undefined : root.dataset.cardFoil === "true",
     code: instanceId,
     frontImage: imageSrc,
     runtimeCost,
@@ -310,6 +312,7 @@ export function resolvePassportFromDetail(
 
   return buildPassportData(definition, ownedCards, {
     instanceId: detail.instanceId,
+    isFoil: detail.isFoil,
     frontImage: detail.frontImage,
     code: detail.code,
     onlinePrice: detail.onlinePrice,
