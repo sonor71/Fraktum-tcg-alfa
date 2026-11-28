@@ -5,7 +5,8 @@ import { useGameStore } from "../useGameStore";
 import { PlayerIdentityChip, PlayerPortrait } from "../features/PlayerIdentity";
 import "./clubs.css";
 import { ClubEmotePicker, ClubEmoteText } from "../features/ClubEmotes";
-import { RankBadge, useRankPreview } from "../features/PlayerRanks";
+import { RankBadge } from "../features/PlayerRanks";
+import { useRankPreview } from "../features/playerRankState";
 import "../features/club-emotes-ranks.css";
 
 type ClubTab = "home" | "chat" | "wars" | "cards";

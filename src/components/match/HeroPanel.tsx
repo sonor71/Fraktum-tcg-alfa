@@ -2,7 +2,8 @@ import type { CSSProperties } from "react";
 import type { CardInstance, PlayerState } from "../../game/core/types";
 import { BonusSlots } from "./BonusSlots";
 import { StatusBar } from "./StatusBar";
-import { PlayerPortrait, useIdentity, TITLES, canUseTitle } from "../../features/PlayerIdentity";
+import { PlayerPortrait } from "../../features/PlayerIdentity";
+import { useIdentity, TITLES, canUseTitle } from "../../features/playerIdentityState";
 import { useGameStore } from "../../useGameStore";
 
 type HeroPanelProps = {

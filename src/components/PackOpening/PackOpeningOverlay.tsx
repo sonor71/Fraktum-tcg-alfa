@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useReducer,
   useState,
@@ -82,7 +83,8 @@ export function PackOpeningOverlay({
     packOpeningReducer,
     initialPackOpeningState,
   );
-  const [canAdvance, setCanAdvance] = useState(false);
+  const [unlockedReveal, setUnlockedReveal] = useState<typeof state | null>(null);
+  const canAdvance = state.phase === "reveal" && unlockedReveal === state;
 
   useEffect(() => {
     dispatch({ type: "RESET" });
@@ -109,8 +111,6 @@ export function PackOpeningOverlay({
   }, [state.phase]);
 
   useEffect(() => {
-    setCanAdvance(false);
-
     if (state.phase !== "reveal") return undefined;
 
     const card = cards[state.currentCardIndex];
@@ -122,11 +122,11 @@ export function PackOpeningOverlay({
       (isFoil ? 350 : 0);
 
     const timer = window.setTimeout(() => {
-      setCanAdvance(true);
+      setUnlockedReveal(state);
     }, delay);
 
     return () => window.clearTimeout(timer);
-  }, [cards, state.currentCardIndex, state.phase]);
+  }, [cards, state]);
 
   useEffect(() => {
     if (state.phase !== "reveal") return undefined;
@@ -156,12 +156,12 @@ export function PackOpeningOverlay({
     };
   }, []);
 
-  function continueReveal() {
+  const continueReveal = useCallback(() => {
     if (state.phase !== "reveal" || !canAdvance) return;
 
-    setCanAdvance(false);
+    setUnlockedReveal(null);
     dispatch({ type: "NEXT_CARD", totalCards: cards.length });
-  }
+  }, [canAdvance, cards.length, state.phase]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -182,7 +182,7 @@ export function PackOpeningOverlay({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [canAdvance, cards.length, onClose, state.phase]);
+  }, [canAdvance, continueReveal, onClose, state.phase]);
 
   if (!cards.length || typeof document === "undefined") return null;
 

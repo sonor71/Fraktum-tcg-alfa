@@ -111,11 +111,11 @@ function kindLabel(reward: Reward) {
 
 function PackSprite({ packId, scale = 2 }: { packId: string; scale?: number }) {
   const pack = getPackById(packId);
-  const [source, setSource] = useState(pack.artSrc);
-  useEffect(() => setSource(pack.artSrc), [pack.artSrc]);
+  const [failedSource, setFailedSource] = useState<string>();
+  const source = failedSource === pack.artSrc ? pack.fallbackArtSrc : pack.artSrc;
   return <img className="fpPackArt" alt="" src={source} draggable={false}
     style={{ width: 30 * scale, height: 40 * scale }}
-    onError={() => { if (source !== pack.fallbackArtSrc) setSource(pack.fallbackArtSrc); }} />;
+    onError={() => { if (source !== pack.fallbackArtSrc) setFailedSource(pack.artSrc); }} />;
 }
 
 function rewardIcon(reward: Reward, scale = 2) {
@@ -136,11 +136,11 @@ function chestDropLabel(drop: BattlePassChestDrop) {
 /** Show the *actual* chest drop sprite coming out of the opened chest.
  * This is a separate layer, so the chest lid moves first, then the prize rises out. */
 function ChestLootReveal({ drop }: { drop: BattlePassChestDrop }) {
-  const [uncovered, setUncovered] = useState(false);
+  const [uncoveredDrop, setUncoveredDrop] = useState<BattlePassChestDrop>();
+  const uncovered = uncoveredDrop === drop;
   useEffect(() => {
-    setUncovered(false);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = window.setTimeout(() => setUncovered(true), reduced ? 0 : 1400);
+    const timer = window.setTimeout(() => setUncoveredDrop(drop), reduced ? 0 : 1400);
     return () => window.clearTimeout(timer);
   }, [drop]);
 

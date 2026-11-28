@@ -14,7 +14,8 @@ import {
   joinTriadRoom, roomTriadLoadouts, seatForTriadRoom, sendTriadAction,
   subscribeTriadRoom, type TriadEvent, type TriadRoom,
 } from "../../services/triadRooms";
-import { TriadPixelFxLayer, buildTriadVisualEvents, type TriadVisualEvent } from "./TriadPixelFxLayer";
+import { TriadPixelFxLayer } from "./TriadPixelFxLayer";
+import { buildTriadVisualEvents, type TriadVisualEvent } from "./triadVisualEvents";
 import { PlayerPortrait } from "../../features/PlayerIdentity";
 import "./triad-arena.css";
 
