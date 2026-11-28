@@ -1,3 +1,5 @@
+import { LOCAL_ECONOMY_ENABLED, SERVER_ECONOMY_ENABLED } from "../game/economyMode";
+import { buyServerPack, economyErrorMessage, openServerPack } from "../services/serverEconomy";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -29,35 +31,34 @@ export default function PackOpen() {
   const purchasePack = useGameStore((state) => state.purchasePack);
   const openPurchasedPack = useGameStore((state) => state.openPurchasedPack);
 
-  const [sessionId, setSessionId] = useState(routeState?.openSessionId ?? "");
-  const [cards, setCards] = useState<OwnedCard[]>([]);
+  const sessionId = search.get("session") ?? routeState?.openSessionId ?? "";
+  const economyReady = useGameStore((state) => state.serverEconomyReady);
+  const [attempt, setAttempt] = useState(0);
+  const economyUser = useGameStore((state) => state.serverEconomyUserId);
+  const [opened, setOpened] = useState<{ sessionId: string; user: string | null; cards: OwnedCard[] }>();
+  const cards = opened?.sessionId === sessionId && opened.user === economyUser ? opened.cards : [];
   const [notice, setNotice] = useState("");
-  const issuedSessionRef = useRef<string | null>(null);
+  const purchaseInFlight = useRef(false);
 
   useEffect(() => {
-    if (!sessionId) {
-      setCards([]);
-      setNotice("Этот пак не был оплачен. Вернись в маркет и купи его.");
-      return;
-    }
-
-    if (issuedSessionRef.current === sessionId) return;
-    issuedSessionRef.current = sessionId;
-
-    const baseIds = getRandomCardIdsFromPool(pack.cardPool, PACK_SIZE);
-    const issued = openPurchasedPack(sessionId, pack.id, baseIds);
-
-    if (!issued) {
-      setCards([]);
-      setNotice(
-        "Покупка пакета не найдена, устарела или уже принадлежит другому паку.",
-      );
-      return;
-    }
-
-    setCards(issued);
-    setNotice("");
-  }, [openPurchasedPack, pack, sessionId]);
+    if (SERVER_ECONOMY_ENABLED && !economyReady) return;
+    let cancelled = false;
+    void Promise.resolve().then(async () => {
+      if (cancelled) return;
+      if (!sessionId) throw new Error("PACK_NOT_AVAILABLE");
+      const issued = SERVER_ECONOMY_ENABLED
+        ? await openServerPack(sessionId)
+        : openPurchasedPack(sessionId, pack.id, getRandomCardIdsFromPool(pack.cardPool, PACK_SIZE));
+      if (!issued) throw new Error("PACK_NOT_AVAILABLE");
+      if (!cancelled) {
+        setOpened({ sessionId, user: economyUser, cards: issued });
+        setNotice("");
+      }
+    }).catch((error: unknown) => {
+      if (!cancelled) setNotice(economyErrorMessage(error));
+    });
+    return () => { cancelled = true; };
+  }, [attempt, economyReady, economyUser, openPurchasedPack, pack, sessionId]);
 
   const packData: PackOpeningPackData = {
     packId: pack.id,
@@ -66,20 +67,30 @@ export default function PackOpen() {
     fallbackArtSrc: pack.fallbackArtSrc,
   };
 
-  function openAnother() {
-    const nextSessionId = purchasePack(pack.id, pack.price);
-
-    if (!nextSessionId) {
-      setNotice(
-        `Не хватает монет для "${pack.title}". Нужно ${pack.price}, доступно ${coins}.`,
-      );
-      return;
+  async function openAnother() {
+    if (purchaseInFlight.current) return;
+    purchaseInFlight.current = true;
+    try {
+      const nextSessionId = SERVER_ECONOMY_ENABLED ? await buyServerPack(pack.id) : purchasePack(pack.id, pack.price);
+      if (!nextSessionId) {
+        setNotice(`Не хватает монет. Нужно ${pack.price}, доступно ${coins}.`);
+        return;
+      }
+      setOpened(undefined);
+      setNotice("");
+      navigate(`/pack?packId=${pack.id}&session=${encodeURIComponent(nextSessionId)}`, { replace: true });
+    } catch (error) {
+      setNotice(economyErrorMessage(error));
+    } finally {
+      purchaseInFlight.current = false;
     }
+  }
 
-    issuedSessionRef.current = null;
-    setCards([]);
-    setNotice("");
-    setSessionId(nextSessionId);
+  if ((!SERVER_ECONOMY_ENABLED && !LOCAL_ECONOMY_ENABLED) || (SERVER_ECONOMY_ENABLED && !economyReady)) {
+    return <div className="pack-open-notice">
+      <p>Открытие требует подключения к серверной экономике. Проверь вход в аккаунт и соединение.</p>
+      <button type="button" onClick={() => navigate("/profile")}>Профиль FRAKTUM</button>
+    </div>;
   }
 
   if (notice) {
@@ -96,6 +107,9 @@ export default function PackOpen() {
         <div style={{ maxWidth: 560, textAlign: "center" }}>
           <h2>Открытие пака недоступно</h2>
           <p>{notice}</p>
+          {sessionId && <button type="button" onClick={() => { setNotice(""); setAttempt((value) => value + 1); }}>
+            Повторить открытие
+          </button>}
           <button type="button" onClick={() => navigate("/shop")}>
             Вернуться в магазин
           </button>

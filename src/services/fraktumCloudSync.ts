@@ -1,48 +1,32 @@
+import { SERVER_ECONOMY_ENABLED } from "../game/economyMode";
+import { sanitizeDeckIds } from "../game/deckRules";
+import { refreshServerEconomy } from "./serverEconomy";
 import type { AuthChangeEvent } from "@supabase/supabase-js";
 import { requireSupabase, supabase, isSupabaseConfigured, syncSupabaseSessionFromLauncher, type FraktumCloudUser } from "./supabaseClient";
 import { useGameStore, type GameState } from "../useGameStore";
 
+export const CLOUD_PREFERENCES_PULLED_EVENT = "fraktum:cloud-preferences-pulled";
 export const CLOUD_AUTOSYNC_CHANGED_EVENT = "fraktum:cloud-autosync-changed";
 
 const AUTO_SYNC_STORAGE_KEY = "fraktum.cloud.autosync.enabled";
-const CLOUD_SAVE_SCHEMA_VERSION = 1;
-
-const SAVE_STATE_KEYS = [
-  "playerName",
-  "avatar",
-  "level",
-  "xp",
-  "coins",
-  "premium",
-  "free",
-  "ownedCards",
-  "deckIds",
-  "willUpgrades",
-  "showcaseCardIds",
-  "openedPacksCount",
-  "matchHistory",
-  "settings",
-  "cardSerials",
-  "friends",
-  "battlePassXp",
-  "claimedBattlePassRewards",
-  "claimedDailyQuestIds",
-  "craftedCardsCount",
-  "wins",
-  "pendingPackPurchases",
-  "packOpenHistory",
-  "auctionListings",
-  "auctionSalesTotal",
-] as const;
-
+const CLOUD_SAVE_SCHEMA_VERSION = 2;
+const SAVE_STATE_KEYS = ["playerName", "avatar", "settings", "deckIds", "showcaseCardIds"] as const;
 type SaveKey = (typeof SAVE_STATE_KEYS)[number];
+type PreferenceState = Partial<Pick<GameState, SaveKey>>;
+type PreferenceSnapshot = { revision: number; updatedAt: string | null; data: PreferenceState | null };
 
 export type CloudGameSave = {
   schemaVersion: number;
   savedAt: string;
   source: "fraktum-web";
-  state: Partial<Pick<GameState, SaveKey>>;
+  state: PreferenceState;
 };
+
+const observedRevisions = new Map<string, number>();
+
+export function forgetCloudSaveRevision(userId: string | null) {
+  if (userId) observedRevisions.delete(userId);
+}
 
 export type CloudSaveMeta = {
   userId: string;
@@ -123,8 +107,11 @@ export function applyCloudSaveData(save: unknown) {
     }
   }
 
-  if (typeof nextState.coins === "number") {
-    nextState.free = nextState.coins;
+  const owned = getCurrentStoreState().ownedCards;
+  if (nextState.deckIds) nextState.deckIds = sanitizeDeckIds(owned, nextState.deckIds);
+  if (nextState.showcaseCardIds) {
+    const ownedIds = new Set(owned.map((card) => card.instanceId));
+    nextState.showcaseCardIds = nextState.showcaseCardIds.filter((id) => ownedIds.has(id)).slice(0, 3);
   }
 
   useGameStore.setState(nextState, false);
@@ -231,7 +218,8 @@ export function onCloudAuthStateChange(callback: (user: FraktumCloudUser | null,
   if (!supabase) return () => undefined;
 
   const { data } = supabase.auth.onAuthStateChange((event, session) => {
-    callback(session?.user ?? null, event);
+    const user = session?.user ?? null;
+    queueMicrotask(() => callback(user, event));
   });
 
   return () => data.subscription.unsubscribe();
@@ -315,6 +303,7 @@ export async function verifyCloudEmailCode(email: string, code: string, displayN
  * FRAKTUM now uses email code login, so this only sends the code.
  */
 export async function signInCloud(email: string, _password?: string) {
+  void _password;
   await requestCloudEmailCode(email);
   return null;
 }
@@ -376,82 +365,53 @@ export async function ensureCloudProfile(displayName?: string) {
   return user;
 }
 
-export async function pushLocalSaveToCloud() {
+async function preferenceUser() {
+  if (!SERVER_ECONOMY_ENABLED) throw new Error("Облачная синхронизация доступна после включения серверной экономики.");
   const client = requireSupabase();
-  const user = await ensureCloudProfile();
+  const { data } = await client.auth.getSession();
+  if (!data.session) throw new Error("Войди в аккаунт FRAKTUM.");
+  return { client, userId: data.session.user.id };
+}
+
+async function preferenceRPC(expectedUser: string, args: Record<string, unknown> = {}) {
+  const { client, userId } = await preferenceUser();
+  if (userId !== expectedUser) throw new Error("Аккаунт изменился. Повтори действие.");
+  const { data, error } = await client.rpc("fraktum_preferences", { p_expected_user: userId, ...args });
+  const current = await preferenceUser();
+  if (current.userId !== userId) throw new Error("Аккаунт изменился. Повтори действие.");
+  if (error) {
+    if (error.message === "SAVE_CONFLICT") {
+      observedRevisions.delete(userId);
+      throw new Error("Сохранение изменилось на другом устройстве. Сначала загрузи актуальные настройки.");
+    }
+    throw error;
+  }
+  return data as PreferenceSnapshot;
+}
+
+export async function pushLocalSaveToCloud() {
+  const { userId } = await preferenceUser();
+  const revision = observedRevisions.get(userId);
+  if (revision === undefined) throw new Error("Сначала загрузи актуальные настройки из облака.");
   const saveData = createLocalSaveData();
-
-  const { data: existing, error: readError } = await client
-    .from("game_saves")
-    .select("revision")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (readError) throw readError;
-
-  const nextRevision = Math.max(1, Number(existing?.revision || 0) + 1);
-  const { error } = await client.from("game_saves").upsert(
-    {
-      user_id: user.id,
-      save_data: saveData,
-      revision: nextRevision,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id" }
-  );
-
-  if (error) throw error;
-
-  setCloudAutoSyncEnabled(true);
-  return { userId: user.id, revision: nextRevision, saveData };
+  const saved = await preferenceRPC(userId, { p_expected: revision, p_data: saveData.state });
+  observedRevisions.set(userId, saved.revision);
+  return { userId, revision: saved.revision, saveData };
 }
 
 export async function getCloudSaveMeta(): Promise<CloudSaveMeta | null> {
-  const client = requireSupabase();
-  await syncSupabaseSessionFromLauncher();
-  const { data: userData, error: userError } = await client.auth.getUser();
-  if (userError) throw userError;
-
-  const user = userData.user;
-  if (!user) return null;
-
-  const { data, error } = await client
-    .from("game_saves")
-    .select("updated_at, revision")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (error) throw error;
-
-  return {
-    userId: user.id,
-    updatedAt: typeof data?.updated_at === "string" ? data.updated_at : null,
-    revision: typeof data?.revision === "number" ? data.revision : null,
-    hasSave: Boolean(data),
-  };
+  if (!SERVER_ECONOMY_ENABLED) return null;
+  const { userId } = await preferenceUser();
+  const saved = await preferenceRPC(userId);
+  return { userId, updatedAt: saved.updatedAt, revision: saved.revision, hasSave: Boolean(saved.data) };
 }
 
 export async function pullCloudSaveToLocal() {
-  const client = requireSupabase();
-  await syncSupabaseSessionFromLauncher();
-  const { data: userData, error: userError } = await client.auth.getUser();
-  if (userError) throw userError;
-
-  const user = userData.user;
-  if (!user) throw new Error("No authenticated Supabase user.");
-
-  const { data, error } = await client
-    .from("game_saves")
-    .select("save_data, updated_at, revision")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (error) throw error;
-  if (!data?.save_data) throw new Error("Cloud save is empty. Upload local save first.");
-
-  applyCloudSaveData(data.save_data);
-  return {
-    updatedAt: typeof data.updated_at === "string" ? data.updated_at : null,
-    revision: typeof data.revision === "number" ? data.revision : null,
-  };
+  const { userId } = await preferenceUser();
+  await refreshServerEconomy();
+  const saved = await preferenceRPC(userId);
+  if (saved.data) applyCloudSaveData({ state: saved.data });
+  observedRevisions.set(userId, saved.revision);
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(CLOUD_PREFERENCES_PULLED_EVENT));
+  return { updatedAt: saved.updatedAt, revision: saved.revision };
 }

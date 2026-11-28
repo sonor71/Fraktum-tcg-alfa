@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "lint:match": "eslint src/game src/components/match",
     "preview": "vite preview",
-    "test": "vitest --run || node scripts/test-game.mjs"
+    "test": "vitest --run || node scripts/test-game.mjs",
+    "test:economy:db": "python3 scripts/test-server-economy.py"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",

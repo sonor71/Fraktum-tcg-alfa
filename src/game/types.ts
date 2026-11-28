@@ -47,6 +47,7 @@ export interface CardDefinition {
 }
 
 export interface OwnedCard {
+  serverId?: string;
   instanceId: string;
   baseId: string;
   title: string;
@@ -84,6 +85,7 @@ export interface FriendEntry {
 }
 
 export interface PendingPackPurchase {
+  source?: "shop" | "pass";
   packId: string;
   createdAt: number;
 }

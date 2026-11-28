@@ -1,11 +1,12 @@
+import { SERVER_ECONOMY_ENABLED } from "../game/economyMode";
 import { createClient, type Session, type SupabaseClient, type User } from "@supabase/supabase-js";
 
 const DEFAULT_SUPABASE_URL = "https://bvnbqjhgnlvthkluddfj.supabase.co";
 const DEFAULT_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_s2R7vW5VSbr86iCWYnRAgA_hgAvpscz";
 
 const ENV_SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const SUPABASE_ANON_KEY =
-  (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || DEFAULT_SUPABASE_PUBLISHABLE_KEY;
+const ENV_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+const SUPABASE_ANON_KEY = ENV_PUBLISHABLE_KEY || (SERVER_ECONOMY_ENABLED ? undefined : DEFAULT_SUPABASE_PUBLISHABLE_KEY);
 
 /**
  * Vercel may supply a placeholder or malformed VITE_SUPABASE_URL.
@@ -29,10 +30,10 @@ function normalizeSupabaseUrl(value: string | undefined): string | undefined {
 
 const validEnvSupabaseUrl = normalizeSupabaseUrl(ENV_SUPABASE_URL);
 if (ENV_SUPABASE_URL && !validEnvSupabaseUrl) {
-  console.warn("[FRAKTUM] Invalid VITE_SUPABASE_URL; falling back to configured project URL.");
+  console.warn("[FRAKTUM] Invalid VITE_SUPABASE_URL.");
 }
 
-const SUPABASE_URL = validEnvSupabaseUrl ?? DEFAULT_SUPABASE_URL;
+const SUPABASE_URL = validEnvSupabaseUrl ?? (SERVER_ECONOMY_ENABLED ? undefined : DEFAULT_SUPABASE_URL);
 
 export type FraktumSupabaseClient = SupabaseClient;
 export type FraktumCloudUser = User;

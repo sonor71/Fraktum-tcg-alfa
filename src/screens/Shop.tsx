@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { LOCAL_ECONOMY_ENABLED, SERVER_ECONOMY_ENABLED } from "../game/economyMode";
+import { buyServerPack, economyErrorMessage } from "../services/serverEconomy";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PACKS, type PackMeta } from "../data/packs";
 import { useGameStore } from "../useGameStore";
@@ -76,8 +78,23 @@ export default function Shop() {
   const purchasePack = useGameStore((state) => state.purchasePack);
   const [warning, setWarning] = useState("");
 
-  function handleBuy(pack: PackMeta, save = false) {
-    const sessionId = purchasePack(pack.id, pack.price);
+  const purchasing = useRef(false);
+  async function handleBuy(pack: PackMeta, save = false) {
+    if (purchasing.current) return;
+    if (!SERVER_ECONOMY_ENABLED && !LOCAL_ECONOMY_ENABLED) {
+      setWarning("Покупки будут доступны после подключения серверной экономики.");
+      return;
+    }
+    let sessionId: string | null;
+    purchasing.current = true;
+    try {
+      sessionId = SERVER_ECONOMY_ENABLED ? await buyServerPack(pack.id) : purchasePack(pack.id, pack.price);
+    } catch (error) {
+      setWarning(economyErrorMessage(error));
+      return;
+    } finally {
+      purchasing.current = false;
+    }
     if (!sessionId) {
       setWarning(`Не хватает монет для "${pack.title}". Нужно ${pack.price}, доступно ${coins}.`);
       return;
@@ -85,7 +102,7 @@ export default function Shop() {
 
     if (save) { setWarning("Пак сохранён в общем инвентаре. Открой Инвентарь → Общий инвентарь."); return; }
     setWarning("");
-    nav(`/pack?packId=${pack.id}`, {
+    nav(`/pack?packId=${pack.id}&session=${encodeURIComponent(sessionId)}`, {
       state: { packId: pack.id, packTitle: pack.title, openSessionId: sessionId },
     });
   }
@@ -105,7 +122,7 @@ export default function Shop() {
       <div className="shopGrid">
         {firstPack ? <PackCard pack={firstPack} onBuy={handleBuy} /> : null}
         {secondPack ? <PackCard pack={secondPack} onBuy={handleBuy} /> : null}
-        <CurrencyCard />
+        {LOCAL_ECONOMY_ENABLED && <CurrencyCard />}
         {remainingPacks.map((pack) => <PackCard key={pack.id} pack={pack} onBuy={handleBuy} />)}
         <SkinsCard />
       </div>
