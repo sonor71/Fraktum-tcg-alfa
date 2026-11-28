@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { matchesMarketCardSearch } from "../game/marketCatalog";
+import { getAuctionNetProceeds, getMarketPriceHistory, getOwnedMarketValue } from "../game/marketEconomy";
 import {
   AUCTION_HOUSE_FEE_RATE,
   CARDS,
-  getMarketCardPrice,
+  getMarketOfferPrice,
   useGameStore,
 } from "../useGameStore";
 import type {
@@ -85,7 +86,7 @@ function statusLabel(listing: AuctionListing) {
   return "Отменено";
 }
 
-function createPreviewCard(definition: CardDefinition, edition: CardEdition): OwnedCard {
+function createPreviewCard(definition: CardDefinition, edition: CardEdition, price: number): OwnedCard {
   const isFoil = edition === "foil_serial";
   return {
     instanceId: `MARKET-${definition.id}-${edition}`,
@@ -100,7 +101,7 @@ function createPreviewCard(definition: CardDefinition, edition: CardEdition): Ow
     edition,
     isFoil,
     foilColor: isFoil ? definition.rarity : undefined,
-    marketValue: getMarketCardPrice(definition.rarity, edition),
+    marketValue: price,
     cost: definition.cost,
     attack: definition.attack,
     health: definition.health,
@@ -128,8 +129,7 @@ function AuctionRow({
   onClaim: (id: string) => void;
 }) {
   const gross = listing.salePrice ?? listing.currentBid;
-  const fee = gross > 0 ? Math.max(1, Math.ceil(gross * AUCTION_HOUSE_FEE_RATE)) : 0;
-  const net = Math.max(0, gross - fee);
+  const { fee, net } = getAuctionNetProceeds(gross);
   const canCancel = listing.status === "active" && listing.bidCount === 0;
   const canClaim = !listing.claimedAt && (listing.status === "sold" || listing.status === "expired");
   const isFoil = listing.card.isFoil || listing.card.edition === "foil_serial";
@@ -163,7 +163,8 @@ function AuctionRow({
 
         {listing.status === "sold" ? (
           <div className="auctionPayoutLine">
-            Продажа: {formatPremium(gross)} · комиссия {formatPremium(fee)} · к получению <strong>{formatPremium(net)}</strong>
+            Продажа: {formatPremium(gross)}
+            {!listing.claimedAt && <> · комиссия {formatPremium(fee)} · к получению <strong>{formatPremium(net)}</strong></>}
           </div>
         ) : null}
       </div>
@@ -192,6 +193,8 @@ function AuctionRow({
 export default function Market() {
   const nav = useNavigate();
   const premium = useGameStore((state) => state.premium);
+  const marketEconomy = useGameStore((state) => state.marketEconomy);
+  const cardSerials = useGameStore((state) => state.cardSerials);
   const ownedCards = useGameStore((state) => state.ownedCards);
   const auctionListings = useGameStore((state) => state.auctionListings);
   const auctionSalesTotal = useGameStore((state) => state.auctionSalesTotal);
@@ -206,6 +209,7 @@ export default function Market() {
   const [buySearch, setBuySearch] = useState("");
   const [buyEditionFilter, setBuyEditionFilter] = useState<EditionFilter>("serial");
   const [buyRarityFilter, setBuyRarityFilter] = useState<RarityFilter>("all");
+  const [historyDays, setHistoryDays] = useState<1 | 7 | 30>(1);
   const [selectedOfferKey, setSelectedOfferKey] = useState("");
 
   const [selectedId, setSelectedId] = useState("");
@@ -216,7 +220,7 @@ export default function Market() {
   const [sellEditionFilter, setSellEditionFilter] = useState<EditionFilter>("all");
   const [sellRarityFilter, setSellRarityFilter] = useState<RarityFilter>("all");
   const [notice, setNotice] = useState("");
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(Date.now);
 
   useEffect(() => {
     processAuctionMarket(Date.now());
@@ -236,13 +240,14 @@ export default function Market() {
       : [buyEditionFilter];
 
     return CARDS.flatMap((definition) =>
-      editions.map((edition): CatalogOffer => ({
-        key: `${definition.id}:${edition}`,
-        definition,
-        edition,
-        price: getMarketCardPrice(definition.rarity, edition),
-        preview: createPreviewCard(definition, edition),
-      })),
+      editions.map((edition): CatalogOffer => {
+        const price = getMarketOfferPrice({ cardSerials, marketEconomy }, definition, edition);
+        return {
+          key: `${definition.id}:${edition}`,
+          definition, edition, price,
+          preview: createPreviewCard(definition, edition, price),
+        };
+      }),
     )
       .filter((offer) => {
         if (!matchesMarketCardSearch(offer.definition, query)) return false;
@@ -255,9 +260,15 @@ export default function Market() {
         if (a.edition !== b.edition) return a.edition === "foil_serial" ? -1 : 1;
         return a.definition.title.localeCompare(b.definition.title, "ru");
       });
-  }, [buyEditionFilter, buyRarityFilter, buySearch]);
+  }, [buyEditionFilter, buyRarityFilter, buySearch, cardSerials, marketEconomy]);
 
   const selectedOffer = catalogOffers.find((offer) => offer.key === selectedOfferKey) ?? null;
+  const priceHistory = selectedOffer ? getMarketPriceHistory(marketEconomy, {
+    baseId: selectedOffer.definition.id,
+    rarity: selectedOffer.definition.rarity,
+    edition: selectedOffer.edition,
+    ordinal: (cardSerials[selectedOffer.definition.id] ?? 0) + 1,
+  }, historyDays) : [];
   const selectedCard = ownedCards.find((card) => card.instanceId === selectedId) ?? null;
 
   const sellableCards = useMemo(() => {
@@ -272,9 +283,9 @@ export default function Market() {
       .sort((a, b) => {
         const rarityDiff = RARITY_ORDER[b.rarity] - RARITY_ORDER[a.rarity];
         if (rarityDiff !== 0) return rarityDiff;
-        return b.marketValue - a.marketValue || b.obtainedAt - a.obtainedAt;
+        return getOwnedMarketValue(marketEconomy, b) - getOwnedMarketValue(marketEconomy, a) || b.obtainedAt - a.obtainedAt;
       });
-  }, [ownedCards, sellEditionFilter, sellRarityFilter, sellSearch]);
+  }, [marketEconomy, ownedCards, sellEditionFilter, sellRarityFilter, sellSearch]);
 
   const sortedListings = useMemo(
     () => [...auctionListings].sort((a, b) => {
@@ -292,8 +303,7 @@ export default function Market() {
 
   const startValue = Math.max(0, Math.floor(Number(startingPrice) || 0));
   const buyoutValue = Math.max(0, Math.floor(Number(buyoutPrice) || 0));
-  const estimatedFee = startValue > 0 ? Math.max(1, Math.ceil(startValue * AUCTION_HOUSE_FEE_RATE)) : 0;
-  const estimatedNet = Math.max(0, startValue - estimatedFee);
+  const { net: estimatedNet } = getAuctionNetProceeds(startValue);
 
   function buySelectedOffer() {
     if (!selectedOffer) {
@@ -301,11 +311,13 @@ export default function Market() {
       return;
     }
 
-    const result = purchaseMarketCard(selectedOffer.definition.id, selectedOffer.edition);
+    const result = purchaseMarketCard(selectedOffer.definition.id, selectedOffer.edition, selectedOffer.price);
     if (!result.ok) {
       if (result.reason === "insufficient_premium") {
         const missing = Math.max(0, (result.price ?? selectedOffer.price) - premium);
         setNotice(`Недостаточно Premium. Не хватает ${formatPremium(missing)}.`);
+      } else if (result.reason === "invalid_price") {
+        setNotice("Цена изменилась. Проверь новую стоимость и подтверди покупку.");
       } else {
         setNotice("Не удалось купить карту.");
       }
@@ -319,8 +331,9 @@ export default function Market() {
 
   function selectCard(card: OwnedCard) {
     setSelectedId(card.instanceId);
-    setStartingPrice(String(Math.max(1, card.marketValue)));
-    setBuyoutPrice(String(Math.max(card.marketValue + 1, Math.round(card.marketValue * 1.3))));
+    const value = getOwnedMarketValue(marketEconomy, card);
+    setStartingPrice(String(value));
+    setBuyoutPrice(String(Math.max(value + 1, Math.round(value * 1.3))));
     setNotice("");
   }
 
@@ -494,8 +507,25 @@ export default function Market() {
                   </div>
                 </div>
 
+                <label className="marketField">
+                  <span>История расчётной цены</span>
+                  <select value={historyDays} onChange={(event) => setHistoryDays(Number(event.target.value) as 1 | 7 | 30)}>
+                    <option value={1}>24 часа</option>
+                    <option value={7}>7 дней</option>
+                    <option value={30}>30 дней</option>
+                  </select>
+                </label>
+                <div className="marketEstimate">
+                  {priceHistory.map(({ at, price }) => (
+                    <div key={at}>
+                      <span>{new Date(at).toLocaleDateString("ru-RU", { timeZone: "UTC" })} · UTC</span>
+                      <strong>{formatPremium(price)}</strong>
+                    </div>
+                  ))}
+                </div>
+
                 <div className="marketWarning">
-                  После покупки игра создаст новый уникальный Serial ID. Карта сразу появится в инвентаре с отметкой NEW.
+                  После покупки игра присвоит карте следующий локальный серийный номер. Карта сразу появится в инвентаре с отметкой NEW.
                 </div>
 
                 <button
@@ -557,7 +587,7 @@ export default function Market() {
                     </div>
                     <strong>{card.title}</strong>
                     <span>{card.instanceId}</span>
-                    <small>{RARITY_LABELS[card.rarity]} · оценка {formatPremium(card.marketValue)}</small>
+                    <small>{RARITY_LABELS[card.rarity]} · оценка {formatPremium(getOwnedMarketValue(marketEconomy, card))}</small>
                   </button>
                 ))}
               </div>
@@ -605,7 +635,7 @@ export default function Market() {
                 </label>
 
                 <div className="marketEstimate">
-                  <div><span>Оценка карты</span><strong>{formatPremium(selectedCard.marketValue)}</strong></div>
+                  <div><span>Оценка карты</span><strong>{formatPremium(getOwnedMarketValue(marketEconomy, selectedCard))}</strong></div>
                   <div><span>Комиссия при продаже</span><strong>{Math.round(AUCTION_HOUSE_FEE_RATE * 100)}%</strong></div>
                   <div><span>При продаже по старту</span><strong>{formatPremium(estimatedNet)}</strong></div>
                 </div>
@@ -655,7 +685,7 @@ export default function Market() {
 
       <div className="marketBackendNote">
         <strong>Важно:</strong> тестовые ставки ботов отключены. Локальный рынок сейчас позволяет выставлять и возвращать лоты;
-        реальные ставки игроков нужно подключать через Supabase Auth, таблицу auctions/bids и серверную проверку Premium-транзакций.
+        история цены использует только операции этого сохранения. Общие торги и статистика игроков требуют серверного подключения.
       </div>
     </div>
   );

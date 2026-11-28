@@ -19,10 +19,29 @@ import Shop from "./screens/Shop";
 import SeasonCardsPreview from "./screens/SeasonCardsPreview";
 import { syncSupabaseSessionFromLauncher } from "./services/supabaseClient";
 import Shell from "./ui/shell";
+import { MARKET_DAY_MS } from "./game/marketEconomy";
+import { useGameStore } from "./useGameStore";
 
 export default function App() {
   useEffect(() => {
     void syncSupabaseSessionFromLauncher();
+  }, []);
+
+  useEffect(() => {
+    let timer: number;
+    function closeMarketDays() {
+      window.clearTimeout(timer);
+      const now = Date.now();
+      useGameStore.getState().processAuctionMarket(now);
+      timer = window.setTimeout(closeMarketDays, MARKET_DAY_MS - now % MARKET_DAY_MS);
+    }
+
+    closeMarketDays();
+    window.addEventListener("focus", closeMarketDays);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", closeMarketDays);
+    };
   }, []);
 
   return (
