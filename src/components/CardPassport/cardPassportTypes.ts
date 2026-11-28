@@ -33,6 +33,7 @@ export interface CardPassportData {
   onlinePrice?: number | null;
   currencyLabel: string;
   rarity: string;
+  isFoil?: boolean;
   collection?: string;
 }
 
