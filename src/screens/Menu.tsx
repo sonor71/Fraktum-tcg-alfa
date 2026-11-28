@@ -18,14 +18,7 @@ const NEWS = [
   { src: "/ui/fraktum/menu/news/info3.png", alt: "Новость FRAKTUM TCG 3" },
 ];
 
-const BACKGROUNDS = [
-  "/ui/fraktum/menu/backgrounds/phon1.png",
-  "/ui/fraktum/menu/backgrounds/phon2.png",
-  "/ui/fraktum/menu/backgrounds/phon3.png",
-];
-
 const NEWS_INTERVAL_MS = 7000;
-const BACKGROUND_INTERVAL_MS = 60000;
 const NEWS_SLIDE_TRANSITION_MS = 720;
 
 export default function Menu() {
@@ -33,15 +26,6 @@ export default function Menu() {
   const [newsIndex, setNewsIndex] = useState(0);
   const [newsPaused, setNewsPaused] = useState(false);
   const [withoutTransition, setWithoutTransition] = useState(false);
-  const [backgroundIndex, setBackgroundIndex] = useState(0);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setBackgroundIndex((current) => (current + 1) % BACKGROUNDS.length);
-    }, BACKGROUND_INTERVAL_MS);
-    return () => window.clearInterval(timer);
-  }, []);
-
   useEffect(() => {
     if (newsPaused) return;
     const timer = window.setInterval(() => {
@@ -75,18 +59,6 @@ export default function Menu() {
 
   return (
     <section className="coreMenuRoot coreMenuRoot--homeV2">
-      <div className="coreMenuBackdrop coreMenuBackdrop--slideshow" aria-hidden="true">
-        {BACKGROUNDS.map((src, index) => (
-          <img
-            className={index === backgroundIndex ? "coreMenuBgImage is-visible" : "coreMenuBgImage"}
-            src={src}
-            key={src}
-            alt=""
-            draggable={false}
-          />
-        ))}
-      </div>
-
       <div className="coreMenuLayout">
         <div className="coreMenuPanel">
           <div className="coreMenuHeading">

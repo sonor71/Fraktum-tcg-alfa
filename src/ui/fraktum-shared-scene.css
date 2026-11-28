@@ -1,0 +1,157 @@
+
+/* One app-wide scene layer. Panels and battle fields retain their original pixel art. */
+#root > .fraktumSceneBackground {
+  position: fixed; inset: 0; z-index: 0; overflow: hidden;
+  pointer-events: none; background: #101625;
+}
+#root > .fraktumSceneBackground[data-pass="true"] { visibility: hidden; }
+#root > .fraktumSceneBackground .frSceneImage {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  max-width: none; max-height: none; display: block; object-fit: cover;
+  object-position: center; image-rendering: pixelated; opacity: 0;
+  transition: opacity 1800ms ease-in-out;
+}
+#root > .fraktumSceneBackground .frSceneImage.is-visible { opacity: 1; }
+#root > .fraktumSceneBackground::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(3,7,14,.34), rgba(3,7,14,.16) 48%, rgba(3,7,14,.30));
+}
+#root > div.coreShell.coreShell {
+  position: relative; z-index: 1; background: transparent !important;
+}
+#root .coreShell .coreShellContent,
+#root .coreShell .coreMenuRoot.coreMenuRoot--homeV2,
+#root .coreShell :is(.playRoot,.invRoot,.deckRoot,.marketRoot,.shopRoot,
+  .frProfilePage,.frClubsPage,.frItemsPage,.demo-page,.profilePage,.clubsPage,
+  .matchPage,.triad-page,.onlineMatchmakingPage) {
+  background: transparent !important;
+  background-image: none !important;
+}
+#root .coreShell .coreShellContent:has(> .coreMenuRoot--homeV2) {
+  background: transparent !important;
+}
+#root .coreShell :is(.playBackdrop,.matchBackdrop) {
+  background: transparent !important;
+  background-image: none !important;
+}
+#root > div.coreShell.coreShell:has(.fpRoot) { background: #130e17 !important; }
+
+/* Pack opening is a body portal: hide the underlying shop, but not the scene layer.
+   Keep the existing rarity bursts, card animations, and stage effects. */
+body:has(.hpo-root) #root > .coreShell { visibility: hidden; }
+body .hpo-root, #root .hpo-root,
+body .hpo-root .hpo-background, #root .hpo-root .hpo-background {
+  background: transparent !important;
+  background-image: none !important;
+}
+body .hpo-root .hpo-backgroundVignette {
+  box-shadow: inset 0 0 120px rgba(0,0,0,.56);
+}
+
+/* Passport: the rotating object is only the original card art, no solid plane. */
+body .fraktumPassport .fraktumPassport__cardZone {
+  grid-template-rows: minmax(0,1fr) auto;
+  padding: clamp(12px,1.3vw,24px) clamp(12px,1.7vw,32px) 12px;
+}
+body .fraktumPassport .fraktumPassport__cardStage {
+  width: auto !important; height: 92% !important;
+  max-width: 90% !important; max-height: none !important;
+  aspect-ratio: 29 / 40;
+  min-height: 0; min-width: 0;
+}
+body .fraktumPassport .fraktumPassport__card3d,
+body .fraktumPassport .fraktumPassport__face,
+body .fraktumPassport .fraktumPassport__face img {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important; border-image: none !important;
+  border-radius: 0 !important; box-shadow: none !important;
+}
+body .fraktumPassport .fraktumPassport__face {
+  overflow: visible;
+}
+body .fraktumPassport .fraktumPassport__face::after { content: none !important; }
+body .fraktumPassport .fraktumPassport__face img {
+  object-fit: contain !important; image-rendering: pixelated !important;
+  width: 100%; height: 100%;
+  max-width: none !important; max-height: none !important;
+}
+.fraktumPassport__artwork { position: absolute; left: 0; top: 0; }
+.fraktumPassport__foil {
+  position: absolute; inset: 0; pointer-events: none;
+  mask-size: contain; mask-position: center; mask-repeat: no-repeat;
+  -webkit-mask-size: contain; -webkit-mask-position: center; -webkit-mask-repeat: no-repeat;
+  background: linear-gradient(115deg, transparent 32%, rgba(255,221,133,.22) 42%,
+    rgba(133,229,255,.48) 50%, rgba(223,145,255,.24) 57%, transparent 68%);
+  background-size: 260% 100%; background-position: 100% center;
+  mix-blend-mode: screen;
+  animation: frPassportFoilSweep 4.8s ease-in-out infinite;
+}
+@keyframes frPassportFoilSweep {
+  0%, 28% { background-position: 100% center; }
+  65%, 100% { background-position: 0% center; }
+}
+@media (max-width: 700px) {
+  body .fraktumPassportOverlay { padding: 8px; }
+  body .fraktumPassport {
+    width: min(100%, 520px); height: min(96dvh, 880px); aspect-ratio: auto;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  body .fraktumPassport .fraktumPassport__topbar {
+    flex: none; height: auto; min-height: 50px; padding: 6px 8px; gap: 6px;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr) 36px;
+  }
+  body .fraktumPassport .fraktumPassport__price { white-space: normal; font-size: 10px; }
+  body .fraktumPassport .fraktumPassport__body {
+    flex: 1; height: auto; display: grid; grid-template-columns: minmax(0,1fr);
+    grid-template-rows: minmax(0,48%) minmax(0,1fr);
+    overflow: hidden;
+  }
+  body .fraktumPassport .fraktumPassport__cardZone {
+    padding: 8px 10px 6px; border-right: 0;
+    border-bottom: 1px solid rgba(116,138,255,.2);
+  }
+  body .fraktumPassport .fraktumPassport__cardStage {
+    height: 94% !important; max-width: 86% !important;
+  }
+  body .fraktumPassport .fraktumPassport__hint { padding-top: 4px; font-size: 10px; }
+  body .fraktumPassport .fraktumPassport__info {
+    display: block; overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px;
+  }
+  body .fraktumPassport .fraktumPassport__scroll { overflow: visible; padding: 12px 0; }
+}
+
+/* Shared appearance panel: one physical grid, with the original atlas sprites. */
+#root .frAppearancePanel { min-width: 0; }
+#root .frAppearancePreview {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; padding: 18px 0 14px;
+}
+#root .frAppearancePreview > span:last-child {
+  font: 800 10px/1.3 Consolas, monospace; color: #e8c99a;
+}
+#root .frAppearanceTabs {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin: 0 0 14px;
+}
+#root .frAppearanceTabs button { min-width: 0; }
+#root .frAppearanceTabs button.is-active {
+  outline: 2px solid #f0ca7a !important; outline-offset: -2px;
+  color: #ffe4a0 !important;
+}
+#root .frAppearancePanel .frAppearanceGrid {
+  display: grid !important; width: 100%; min-width: 0;
+  grid-template-columns: repeat(auto-fill,minmax(92px,1fr)); gap: 10px;
+}
+#root .frProfileBannerSettings { margin-top: 24px; }
+@media (max-width: 560px) {
+  #root .frAppearancePanel .frAppearanceGrid { grid-template-columns: repeat(auto-fill,minmax(84px,1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root > .fraktumSceneBackground .frSceneImage { transition: none; }
+  .fraktumPassport__foil { animation: none; background-position: 50% center; }
+}
+
+/* Preserve landscape-only matches on phones, but show the shared art behind the notice. */
+@media (orientation: portrait) and (max-width: 700px) {
+  #root .coreShell--match::before { background: rgba(3,7,14,.62) !important; }
+}

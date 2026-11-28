@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import BackgroundMusic from "./components/BackgroundMusic";
+import SceneBackground from "./components/SceneBackground";
 import { CardPassportHost } from "./components/CardPassport";
 import MatchPage from "./components/match/MatchPage";
 import TriadMatchPage from "./components/match/TriadMatchPage";
@@ -27,6 +28,7 @@ export default function App() {
 
   return (
     <HashRouter>
+      <SceneBackground />
       <BackgroundMusic />
       <CardPassportHost />
 

@@ -33,12 +33,14 @@ export interface CardPassportData {
   onlinePrice?: number | null;
   currencyLabel: string;
   rarity: string;
+  isFoil?: boolean;
   collection?: string;
 }
 
 export interface OpenPassportDetail {
   baseId: string;
   instanceId?: string;
+  isFoil?: boolean;
   frontImage?: string;
   code?: string;
   onlinePrice?: number | null;
