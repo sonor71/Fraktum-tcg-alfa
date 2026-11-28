@@ -24,6 +24,7 @@ export default function Profile(){
   const frame=useIdentity(s=>s.frame),banner=useIdentity(s=>s.banner),bio=useIdentity(s=>s.bio);
   const setFrame=useIdentity(s=>s.setFrame),setBanner=useIdentity(s=>s.setBanner),setBio=useIdentity(s=>s.setBio);
   const [tab,setTab]=useState<Tab>("appearance");
+  const [appearanceCategory,setAppearanceCategory]=useState<"avatars"|"frames">("avatars");
   const rank=useRankPreview(s=>s.rank),setRank=useRankPreview(s=>s.setRank);
   const selectedAvatarIndex=avatarIndex(avatar);
   const usingFallbackAvatar=!avatar||avatar==="/vite.svg"||avatar.startsWith("/ui/fraktum/icons/");
@@ -78,37 +79,45 @@ export default function Profile(){
         <h2>НАСТРОЙКА ИГРОКА</h2>
         <label className="frFieldLabel">НИКНЕЙМ<input maxLength={28} value={name} onChange={e=>setName(e.target.value)}/></label>
         <label className="frFieldLabel">О СЕБЕ<textarea rows={3} maxLength={140} value={bio} onChange={e=>setBio(e.target.value)} placeholder="Короткое описание игрока..."/></label>
-        <h3>ЕДИНЫЙ СТАТУС ИГРОКА</h3><div className="frRankPreview"><RankBadge rank={rank}/><select aria-label="Предпросмотр статуса" value={rank} onChange={e=>setRank(e.target.value as RankId)}>{RANKS.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></div><p className="frHint">Локальный предпросмотр. Платные и служебные статусы назначаются сервером.</p><h3>АВАТАРКИ · 15 ВАРИАНТОВ</h3>
-        <div className="frAvatarPicker" role="group" aria-label="Выбор аватарки">
-          {AVATARS.map(item=><button type="button" key={item.id}
-            className={displayedAvatarIndex===item.index?"is-selected":""}
-            aria-label={item.label} aria-pressed={displayedAvatarIndex===item.index}
-            onClick={()=>{setAvatar(avatarValue(item.index));setNotice("Аватар выбран.");}} title={item.label}>
-            <PixelAtlasTile index={item.index}/><small>{item.label}</small>
-          </button>)}
-          <button type="button" className="frAvatarCustomUpload" onClick={()=>avatarInput.current?.click()}>+ СВОЁ ФОТО</button>
-        </div>
-        <input ref={avatarInput} type="file" hidden accept="image/png,image/jpeg,image/webp" onChange={upload}/>
-        {notice&&<p role="status" className="frHint">{notice}</p>}
-        <p className="frHint">Выбранная рамка пока сохраняется только в этом браузере.</p>
-      </section>
-      <section className="frFantasyPanel">
-        <h2>РАМКА И ФОН</h2><h3>РАМКИ</h3>
-        <div className="frFrameGrid" role="group" aria-label="Выбор рамки">
-          {FRAMES.map(item=><button type="button" key={item.id}
-            className={displayedFrame===item.id?"is-selected":""}
-            aria-label={item.label} aria-pressed={displayedFrame===item.id}
-            onClick={()=>setFrame(item.id as FrameId)}>
-            <span className="frPixelFramePreview">
-              {displayedAvatarIndex===null ? <img alt="" src={avatar}/> : <PixelAtlasTile index={displayedAvatarIndex}/>}
-              <PixelAtlasTile index={item.index}/>
-            </span>
-            <small>{item.label}</small>
-          </button>)}
-        </div>
+        <h3>ЕДИНЫЙ СТАТУС ИГРОКА</h3><div className="frRankPreview"><RankBadge rank={rank}/><select aria-label="Предпросмотр статуса" value={rank} onChange={e=>setRank(e.target.value as RankId)}>{RANKS.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></div><p className="frHint">Локальный предпросмотр. Платные и служебные статусы назначаются сервером.</p>
+        <section className="frProfileBannerSettings" aria-label="Фон профиля">
         <h3>ФОН ПРОФИЛЯ</h3>
         <div className="frBannerPicker">{BANNERS.map(item=><button key={item.id} data-banner={item.id} type="button"
           className={banner===item.id?"is-selected":""} onClick={()=>setBanner(item.id as BannerId)}>{item.label}</button>)}</div>
+        </section>
+      </section>
+      <section className="frFantasyPanel frAppearancePanel">
+        <h2>ВНЕШНИЙ ВИД</h2>
+        <div className="frAppearancePreview"><PlayerPortrait size="large" /><span>ПРЕДПРОСМОТР</span></div>
+        <div className="frAppearanceTabs" role="tablist" aria-label="Категории внешнего вида">
+          <button type="button" role="tab" id="fr-appearance-avatars" aria-controls="fr-appearance-grid" aria-selected={appearanceCategory==="avatars"} className={appearanceCategory==="avatars"?"is-active":""} onClick={()=>setAppearanceCategory("avatars")}>АВАТАРКИ</button>
+          <button type="button" role="tab" id="fr-appearance-frames" aria-controls="fr-appearance-grid" aria-selected={appearanceCategory==="frames"} className={appearanceCategory==="frames"?"is-active":""} onClick={()=>setAppearanceCategory("frames")}>РАМКИ</button>
+        </div>
+        <div id="fr-appearance-grid" role="tabpanel" aria-labelledby={"fr-appearance-"+appearanceCategory}>
+          <div className={"frAppearanceGrid "+(appearanceCategory==="avatars"?"frAvatarPicker":"frFrameGrid")} role="group" aria-label={appearanceCategory==="avatars"?"Выбор аватарки":"Выбор рамки"}>
+            {appearanceCategory==="avatars" ? <>
+              {AVATARS.map(item=><button type="button" key={item.id}
+                className={displayedAvatarIndex===item.index?"is-selected":""}
+                aria-label={item.label} aria-pressed={displayedAvatarIndex===item.index}
+                onClick={()=>{setAvatar(avatarValue(item.index));setNotice("Аватар выбран.");}} title={item.label}>
+                <PixelAtlasTile index={item.index}/><small>{item.label}</small>
+              </button>)}
+              <button type="button" className="frAvatarCustomUpload" onClick={()=>avatarInput.current?.click()}>+ СВОЁ ФОТО</button>
+            </> : FRAMES.map(item=><button type="button" key={item.id}
+              className={displayedFrame===item.id?"is-selected":""}
+              aria-label={item.label} aria-pressed={displayedFrame===item.id}
+              onClick={()=>setFrame(item.id as FrameId)}>
+              <span className="frPixelFramePreview">
+                {displayedAvatarIndex===null ? <img alt="" src={avatar}/> : <PixelAtlasTile index={displayedAvatarIndex}/>}
+                <PixelAtlasTile index={item.index}/>
+              </span>
+              <small>{item.label}</small>
+            </button>)}
+          </div>
+          {appearanceCategory==="avatars" && <input ref={avatarInput} type="file" hidden accept="image/png,image/jpeg,image/webp" onChange={upload}/>}
+        </div>
+        {notice&&<p role="status" className="frHint">{notice}</p>}
+        <p className="frHint">Выбранная рамка сохраняется в этом браузере.</p>
       </section>
 
     </div>}
