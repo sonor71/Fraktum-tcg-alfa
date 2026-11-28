@@ -46,8 +46,9 @@ async function testViewport(width,height) {
       baseId:"warlock", instanceId:"WRL-046-00000"+(i+1), obtainedAt:i+1,
       isFoil:foil, edition:foil?"foil_serial":"serial"
     }));
+    const deck = [["energy_sword","ENS-031-000001"],["sandstorm","SND-015-000001"],["shadow_sword","SHS-021-000001"],["magician","MAG-026-000001"],["elven_sword","EFS-027-000001"],["hunter","HNT-028-000001"],["spherical_lightning","LBL-035-000001"],["valkyrie","VLK-040-000001"],["thunderer","THD-041-000001"],["thunderbolts","THN-044-000001"],["excalibur","EXC-047-000001"],["fire","FIR-048-000001"],["ice","ICE-049-000001"],["hand_of_god","HOG-034-000001"],["seventy_one","SVN-071-000001"],["time_of_reckoning","TOR-019-000001"],["dragon_eye","DRE-012-000001"],["wood_vines","WLV-013-000001"],["tree_of_life","TOL-018-000001"],["caduceus","CAD-031-000001"]].map(([baseId,instanceId])=>({baseId,instanceId,obtainedAt:1,edition:"serial",isFoil:false}));
     localStorage.setItem("fraktum-game-store", JSON.stringify({version:13,state:{
-      coins:1000,premium:1000,ownedCards:copies,deckIds:[],settings:{sound:false,music:false},
+      coins:1000,premium:1000,ownedCards:[...copies,...deck],deckIds:deck.map(card=>card.instanceId),settings:{sound:false,music:false},
       battlePassXp:0,claimedBattlePassRewards:[],pendingPackPurchases:{}
     }}));
     sessionStorage.setItem("scene-qa-seeded","1");
@@ -57,10 +58,10 @@ async function testViewport(width,height) {
   let section = "initial";
   try {
     await page.goto(base + "/#/inventory");
-    await page.locator(".invCardV2[data-card-foil='false']").waitFor();
+    await page.locator(".invCardV2[data-card-base-id='warlock'][data-card-foil='false']").waitFor();
     section = "passport";
     for (const foil of [false,true]) {
-      const tile = page.locator(".invCardV2[data-card-foil='"+foil+"']");
+      const tile = page.locator(".invCardV2[data-card-base-id='warlock'][data-card-foil='"+foil+"']");
       await tile.locator("img").dispatchEvent("contextmenu", {button:2, bubbles:true});
       const dialog=page.locator(".fraktumPassport");
       await dialog.waitFor();
@@ -80,7 +81,13 @@ async function testViewport(width,height) {
       assert(box && zone && box.height > zone.height*.70, "card does not fill the card zone");
       assert(Math.abs(box.width/box.height-29/40)<.03, "card stage aspect ratio changed");
       await page.waitForTimeout(700);
-      await shot(page,tag+"-passport-"+(foil?"foil":"standard")+"-front");
+      if (foil) {
+        await front.locator(".fraktumPassport__foil").evaluate(el=>{
+          for(const animation of el.getAnimations()){animation.pause();animation.currentTime=2250;}
+        });
+        await ready(page);
+        await page.screenshot({path:evidence+"/"+tag+"-passport-foil-front.png",animations:"allow"});
+      } else await shot(page,tag+"-passport-standard-front");
       await stage.click();
       await page.waitForTimeout(700);
       assert.match(await dialog.locator(".fraktumPassport__card3d").getAttribute("style"),/rotateY\(180deg\)/);
@@ -158,11 +165,29 @@ async function testViewport(width,height) {
     await page.waitForFunction(previous=>document.querySelector(".fraktumSceneBackground")?.dataset.activeBackground!==previous,third);
     const fourth=await active(page);
     assert.notEqual(fourth,third,"adjacent cycle repeated the same background");
-    for (const [route,selector] of [["/play",".playRoot"],["/inventory",".invRoot"],["/clubs",".frClubsPage"],["/settings",".demo-page"],["/profile",".frProfilePage"],["/match/ai",".matchPage"],["/match/triad/bots",".triad-page"],["/",".coreMenuRoot"]]) {
+    for (const [route,selector] of [["/play",".playRoot"],["/inventory",".invRoot"],["/clubs",".frClubsPage"],["/settings",".demo-page"],["/profile",".frProfilePage"]]) {
       await go(page,route,selector);
       assert.equal(await active(page),fourth,route+" restarted the cycle");
       assert(await transparent(page.locator(selector).first()),route+" has a solid scene background");
     }
+    await go(page,"/match/ai",".coreShell--match");
+    if (width===390) {
+      assert.equal(await page.locator(".coreShellContent--match").evaluate(el=>getComputedStyle(el).visibility),"hidden");
+      assert.equal(await active(page),fourth);
+      await shot(page,tag+"-match-orientation");
+      await page.setViewportSize({width:844,height:390});
+    }
+    await page.locator(".matchPage").first().waitFor({state:"visible"});
+    assert(await transparent(page.locator(".matchPage").first()));
+    assert.equal(await active(page),fourth);
+    await shot(page,(width===390?"844x390":tag)+"-background-match");
+    await go(page,"/match/triad/ai",".triad-page");
+    assert(await transparent(page.locator(".triad-page").first()));
+    assert.equal(await active(page),fourth);
+    await shot(page,(width===390?"844x390":tag)+"-background-triad");
+    await go(page,"/",".coreMenuRoot");
+    if (width===390) await page.setViewportSize({width,height});
+    assert.equal(await active(page),fourth);
     await page.waitForTimeout(1900);
     await shot(page,tag+"-background-home");
     await go(page,"/shop",".shopRoot");
