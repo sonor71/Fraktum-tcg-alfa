@@ -45,8 +45,8 @@ export default function InventoryItems(){
               const img = event.currentTarget;
               if (!img.src.endsWith(encodeURI(meta.fallbackArtSrc))) img.src = meta.fallbackArtSrc;
             }} /><h4>{meta.title}</h4>
-          <p>{session.startsWith("pass-") ? "Получен за уровень FRAKTUM PASS." : "Куплен и сохранён в инвентаре."}</p>
-          <button type="button" onClick={()=>navigate("/pack?packId="+encodeURIComponent(purchase.packId),{
+          <p>{(purchase.source === "pass" || session.startsWith("pass-")) ? "Получен за уровень FRAKTUM PASS." : "Куплен и сохранён в инвентаре."}</p>
+          <button type="button" onClick={()=>navigate("/pack?packId="+encodeURIComponent(purchase.packId)+"&session="+encodeURIComponent(session),{
             state:{packId:purchase.packId,packTitle:meta.title,openSessionId:session}
           })}>ОТКРЫТЬ ПАК</button></article>;
       })}</div>:<div className="frItemEmpty"><Art index={9}/><div><strong>ПОКА НЕТ ПАКОВ</strong>

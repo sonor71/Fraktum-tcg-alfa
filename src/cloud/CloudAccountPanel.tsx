@@ -1,3 +1,4 @@
+import { SERVER_ECONOMY_ENABLED } from "../game/economyMode";
 import {
   useEffect,
   useMemo,
@@ -264,7 +265,7 @@ export function CloudAccountPanel() {
     void runCloudAction(async () => {
       const result = await pushLocalSaveToCloud();
       setMessage(
-        `Локальный прогресс загружен в облако. Revision ${result.revision}.`,
+        `Настройки сохранены в облаке. Revision ${result.revision}.`,
       );
       setSaveMeta(await getCloudSaveMeta().catch(() => null));
     });
@@ -274,7 +275,7 @@ export function CloudAccountPanel() {
     void runCloudAction(async () => {
       const result = await pullCloudSaveToLocal();
       setMessage(
-        `Облачный прогресс загружен. Revision ${result.revision ?? "—"}.`,
+        `Настройки и серверное состояние обновлены. Revision ${result.revision ?? "—"}.`,
       );
       setSaveMeta(await getCloudSaveMeta().catch(() => null));
     });
@@ -338,23 +339,23 @@ export function CloudAccountPanel() {
             type="button"
             style={buttonStyle}
             onClick={handlePushSave}
-            disabled={busy}
+            disabled={busy || !SERVER_ECONOMY_ENABLED}
           >
-            Загрузить прогресс в облако
+            Сохранить настройки в облаке
           </button>
           <button
             type="button"
             style={ghostButtonStyle}
             onClick={handlePullSave}
-            disabled={busy || !saveMeta?.hasSave}
+            disabled={busy || !SERVER_ECONOMY_ENABLED}
           >
-            Скачать прогресс из облака
+            Загрузить настройки из облака
           </button>
           <button
             type="button"
             style={ghostButtonStyle}
             onClick={handleToggleAutoSync}
-            disabled={busy}
+            disabled={busy || !SERVER_ECONOMY_ENABLED}
           >
             Autosync: {autoSync ? "ON" : "OFF"}
           </button>

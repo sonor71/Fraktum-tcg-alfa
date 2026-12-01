@@ -5,6 +5,7 @@ import { SEASON_CARD_ARTWORK } from "./data/seasonCardArtwork";
 import { PACKS, type PackId } from "./data/packs";
 import { createUniqueCardId, getDefinitionIdByUniqueId } from "./game/cardIdentity";
 import { getWillCostByRarity } from "./game/rarityWillCost";
+import { LOCAL_ECONOMY_ENABLED, SERVER_ECONOMY_ENABLED } from "./game/economyMode";
 import { sanitizeDeckIds } from "./game/deckRules";
 import type {
   AuctionClaimResult,
@@ -128,7 +129,7 @@ const CRAFT_RARITY_CHAIN = [
   "archaic",
 ] as const satisfies readonly CardRarity[];
 
-const FOIL_SERIAL_CHANCE: Record<CardRarity, number> = {
+export const FOIL_SERIAL_CHANCE: Record<CardRarity, number> = {
   common: 0.025,
   rare: 0.02,
   epic: 0.015,
@@ -254,6 +255,8 @@ type NormalizeOwnedOptions = {
 };
 
 export type GameState = {
+  serverEconomyReady: boolean;
+  serverEconomyUserId: string | null;
   playerName: string;
   avatar: string;
   level: number;
@@ -718,9 +721,11 @@ function createInitialState() {
     avatar: "/vite.svg",
     level: 1,
     xp: 0,
-    coins: STARTER_COINS,
-    premium: 10,
-    free: STARTER_COINS,
+    coins: SERVER_ECONOMY_ENABLED ? 0 : STARTER_COINS,
+    premium: SERVER_ECONOMY_ENABLED ? 0 : 10,
+    free: SERVER_ECONOMY_ENABLED ? 0 : STARTER_COINS,
+    serverEconomyReady: false,
+    serverEconomyUserId: null,
     ownedCards: [] as OwnedCard[],
     deckIds: [] as string[],
     willUpgrades: { maxWill: 0, regen: 0 } as WillUpgradeState,
@@ -944,6 +949,7 @@ export const useGameStore = create<GameState>()(
       setSettings: (settings) => set({ settings: { ...get().settings, ...settings } }),
 
       addCoins: (amount) => {
+        if (!LOCAL_ECONOMY_ENABLED) return;
         const safeAmount = Math.floor(Number(amount));
         if (!Number.isFinite(safeAmount) || safeAmount === 0) return;
         const coins = Math.max(0, get().coins + safeAmount);
@@ -951,6 +957,7 @@ export const useGameStore = create<GameState>()(
       },
 
       spendCoins: (amount) => {
+        if (!LOCAL_ECONOMY_ENABLED) return false;
         const safeAmount = toNonNegativeInteger(amount);
         if (safeAmount <= 0 || get().coins < safeAmount) return false;
         const coins = get().coins - safeAmount;
@@ -959,16 +966,19 @@ export const useGameStore = create<GameState>()(
       },
 
       addXp: (amount) => {
+        if (!LOCAL_ECONOMY_ENABLED) return;
         const totalXp = Math.max(0, get().xp + Math.floor(Number(amount) || 0));
         set({ xp: totalXp, level: getLevelProgressFromTotalXp(totalXp).level });
       },
 
       addPremium: (amount) => {
+        if (!LOCAL_ECONOMY_ENABLED) return;
         const premium = Math.max(0, get().premium + Math.floor(Number(amount) || 0));
         set({ premium });
       },
 
       spendPremium: (amount) => {
+        if (!LOCAL_ECONOMY_ENABLED) return false;
         const safeAmount = toNonNegativeInteger(amount);
         if (safeAmount <= 0 || get().premium < safeAmount) return false;
         set({ premium: get().premium - safeAmount });
@@ -976,6 +986,7 @@ export const useGameStore = create<GameState>()(
       },
 
       purchaseMarketCard: (baseId, edition = "serial") => {
+        if (!LOCAL_ECONOMY_ENABLED) return { ok: false, reason: "invalid_price" };
         const definition = CARDS_BY_ID[baseId];
         if (!definition) return { ok: false, reason: "unknown_card" };
 
@@ -1017,6 +1028,7 @@ export const useGameStore = create<GameState>()(
       addFree: (amount) => get().addCoins(amount),
 
       addOwnedCards: (cards) => {
+        if (!LOCAL_ECONOMY_ENABLED) return [];
         const serials = { ...get().cardSerials };
         const now = Date.now();
         const issued = cards.map((incoming, index) => {
@@ -1056,6 +1068,7 @@ export const useGameStore = create<GameState>()(
       grantCardsByBaseIds: (baseIds, packId) => get().addOwnedCards(baseIds.map((baseId) => ({ baseId, packId }))),
 
       openPack: (definitions, packId) => {
+        if (!LOCAL_ECONOMY_ENABLED) return [];
         const requestedBaseIds = definitions.map((card) => card.id);
         const uniqueBaseIds = buildUniquePackBaseIds(requestedBaseIds, requestedBaseIds.length);
         const issued = get().addOwnedCards(uniqueBaseIds.map((baseId) => ({ baseId, packId })));
@@ -1064,6 +1077,7 @@ export const useGameStore = create<GameState>()(
       },
 
       openPackByBaseIds: (baseIds, packId) => {
+        if (!LOCAL_ECONOMY_ENABLED) return [];
         const uniqueBaseIds = buildUniquePackBaseIds(baseIds, baseIds.length);
         const issued = get().grantCardsByBaseIds(uniqueBaseIds, packId);
         set({ openedPacksCount: get().openedPacksCount + 1 });
@@ -1071,6 +1085,7 @@ export const useGameStore = create<GameState>()(
       },
 
       purchasePack: (packId, price) => {
+        if (!LOCAL_ECONOMY_ENABLED) return null;
         const safePrice = toNonNegativeInteger(price);
         if (!packId || safePrice <= 0 || get().coins < safePrice) return null;
 
@@ -1086,6 +1101,7 @@ export const useGameStore = create<GameState>()(
       },
 
       openPurchasedPack: (sessionId, packId, baseIds) => {
+        if (!LOCAL_ECONOMY_ENABLED) return null;
         const previousIds = get().packOpenHistory[sessionId];
         if (previousIds) {
           const ownedById = new Map(get().ownedCards.map((card) => [card.instanceId, card]));
@@ -1122,6 +1138,7 @@ export const useGameStore = create<GameState>()(
       },
 
       createAuctionListing: (instanceId, startingPrice, durationMinutes, buyoutPrice) => {
+        if (!LOCAL_ECONOMY_ENABLED) return null;
         const card = get().ownedCards.find((entry) => entry.instanceId === instanceId);
         if (!card) return null;
 
@@ -1159,6 +1176,7 @@ export const useGameStore = create<GameState>()(
       },
 
       cancelAuctionListing: (listingId) => {
+        if (!LOCAL_ECONOMY_ENABLED) return false;
         const listing = get().auctionListings.find((entry) => entry.id === listingId);
         if (!listing || listing.status !== "active" || listing.bidCount > 0) return false;
         if (get().ownedCards.some((card) => card.instanceId === listing.card.instanceId)) return false;
@@ -1183,6 +1201,7 @@ export const useGameStore = create<GameState>()(
       },
 
       processAuctionMarket: (requestedNow) => {
+        if (!LOCAL_ECONOMY_ENABLED) return;
         const now = toNonNegativeInteger(requestedNow, Date.now());
         let changed = false;
         const auctionListings = get().auctionListings.map((listing) => {
@@ -1200,6 +1219,7 @@ export const useGameStore = create<GameState>()(
       },
 
       claimAuctionResult: (listingId) => {
+        if (!LOCAL_ECONOMY_ENABLED) return null;
         const listing = get().auctionListings.find((entry) => entry.id === listingId);
         if (!listing || listing.claimedAt) return null;
         const now = Date.now();
@@ -1288,6 +1308,7 @@ export const useGameStore = create<GameState>()(
       },
 
       applyMatchResultToProgress: (result) => {
+        if (!LOCAL_ECONOMY_ENABLED) return null;
         const resultRecord = result as unknown as Record<string, unknown>;
         const finishedAt = toNonNegativeInteger(result.finishedAt, Date.now());
         const historyId = typeof resultRecord.id === "string" && resultRecord.id.trim()
@@ -1325,7 +1346,8 @@ export const useGameStore = create<GameState>()(
       giveDemoCoins: () => get().addCoins(1000),
       giveStarterCards: () => get().addOwnedCards(getRandomCards(15).map((card) => ({ baseId: card.id, isNew: true }))),
 
-      clearInventory: () =>
+      clearInventory: () => {
+        if (!LOCAL_ECONOMY_ENABLED) return;
         set({
           ownedCards: [],
           deckIds: [],
@@ -1334,9 +1356,11 @@ export const useGameStore = create<GameState>()(
           packOpenHistory: {},
           auctionListings: [],
           auctionSalesTotal: 0,
-        }),
+        });
+      },
 
       craftCardsByRarity: (rarity, edition = "serial") => {
+        if (!LOCAL_ECONOMY_ENABLED) return null;
         const sourceRarity = normalizeRarity(rarity);
         const targetRarity = getNextCraftRarity(sourceRarity);
         if (!targetRarity) return null;
@@ -1398,6 +1422,7 @@ export const useGameStore = create<GameState>()(
       },
 
       claimBattlePassReward: (level) => {
+        if (!LOCAL_ECONOMY_ENABLED) return false;
         const safeLevel = toNonNegativeInteger(level);
         const currentLevel = Math.min(BATTLE_PASS_MAX_LEVEL, Math.floor(get().battlePassXp / BATTLE_PASS_XP_STEP) + 1);
         const reward = BATTLE_PASS_REWARDS[safeLevel];
@@ -1450,6 +1475,7 @@ export const useGameStore = create<GameState>()(
       },
 
       claimDailyQuestReward: (questId, battlePassXp, rewardCoins) => {
+        if (!LOCAL_ECONOMY_ENABLED) return false;
         const normalizedId = questId.trim();
         if (!normalizedId || get().claimedDailyQuestIds.includes(normalizedId)) return false;
 
@@ -1463,10 +1489,11 @@ export const useGameStore = create<GameState>()(
         return true;
       },
 
-      resetProgress: () => set(createInitialState()),
+      resetProgress: () => { if (LOCAL_ECONOMY_ENABLED) set(createInitialState()); },
     }),
     {
-      name: "fraktum-game-store",
+      name: SERVER_ECONOMY_ENABLED ? "fraktum-server-ui-v1" : "fraktum-game-store",
+      partialize: (state) => SERVER_ECONOMY_ENABLED ? { settings: state.settings } : state,
       version: 13,
       migrate: (persisted) => normalizePersistedState(persisted),
       merge: (persisted, current) => ({ ...current, ...normalizePersistedState(persisted) }),
