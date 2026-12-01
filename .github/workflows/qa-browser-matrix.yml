@@ -1,0 +1,37 @@
+name: Browser QA matrix
+
+on:
+  schedule:
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    container: node:22-trixie
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+        width: [1920, 1366, 2560, 390]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: apt-get update && apt-get install -y fonts-dejavu-core fonts-liberation fonts-noto-core fonts-noto-color-emoji
+      - name: Install browser
+        run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Run browser project
+        run: npm run qa:e2e -- --project=${{ matrix.engine }}-${{ matrix.width }}
+      - name: Browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-${{ matrix.engine }}-${{ matrix.width }}
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 14
