@@ -35,28 +35,33 @@ export default function PackOpen() {
   const issuedSessionRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!sessionId) {
-      setCards([]);
-      setNotice("Этот пак не был оплачен. Вернись в маркет и купи его.");
-      return;
-    }
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      if (!sessionId) {
+        setCards([]);
+        setNotice("Этот пак не был оплачен. Вернись в маркет и купи его.");
+        return;
+      }
 
-    if (issuedSessionRef.current === sessionId) return;
-    issuedSessionRef.current = sessionId;
+      if (issuedSessionRef.current === sessionId) return;
+      issuedSessionRef.current = sessionId;
 
-    const baseIds = getRandomCardIdsFromPool(pack.cardPool, PACK_SIZE);
-    const issued = openPurchasedPack(sessionId, pack.id, baseIds);
+      const baseIds = getRandomCardIdsFromPool(pack.cardPool, PACK_SIZE);
+      const issued = openPurchasedPack(sessionId, pack.id, baseIds);
 
-    if (!issued) {
-      setCards([]);
-      setNotice(
-        "Покупка пакета не найдена, устарела или уже принадлежит другому паку.",
-      );
-      return;
-    }
+      if (!issued) {
+        setCards([]);
+        setNotice(
+          "Покупка пакета не найдена, устарела или уже принадлежит другому паку.",
+        );
+        return;
+      }
 
-    setCards(issued);
-    setNotice("");
+      setCards(issued);
+      setNotice("");
+    });
+    return () => { cancelled = true; };
   }, [openPurchasedPack, pack, sessionId]);
 
   const packData: PackOpeningPackData = {

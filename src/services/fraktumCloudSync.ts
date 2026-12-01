@@ -315,6 +315,7 @@ export async function verifyCloudEmailCode(email: string, code: string, displayN
  * FRAKTUM now uses email code login, so this only sends the code.
  */
 export async function signInCloud(email: string, _password?: string) {
+  void _password;
   await requestCloudEmailCode(email);
   return null;
 }

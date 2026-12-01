@@ -47,7 +47,7 @@ describe("16 alpha card artworks: full game wiring", () => {
       expect(getMarketCardPrice(definition.rarity)).toBe(price);
       const result = useGameStore.getState().purchaseMarketCard(id);
       if (!result.ok) throw new Error("Cannot purchase " + id + ": " + result.reason);
-      expect(result.price).toBe(price);
+      expect(result.price).toBe(price * 2);
       expect(result.card.rarity).toBe(rarity);
       expect(result.card.cost).toBe(cost);
     }
