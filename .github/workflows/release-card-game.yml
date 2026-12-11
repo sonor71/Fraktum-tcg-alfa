@@ -71,7 +71,7 @@ jobs:
           echo "VERSION=$version" >> "$GITHUB_ENV"
           mkdir release
           test -f dist/index.html
-          find dist -type f -name '.gitkeep' -empty -delete
+          find dist -type f -name '.gitkeep' -delete
           test -z "$(find dist \( -type l -o -name '.env*' -o -name '.git' -o -name 'node_modules' \) -print -quit)"
           (cd dist && zip -rq "../release/fraktum-game-v$version.zip" .)
           unzip -tq "release/fraktum-game-v$version.zip"
