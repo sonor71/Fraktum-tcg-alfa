@@ -1,17 +1,17 @@
-name: Release card game for launcher
+name: Build and distribute Fraktum TCG
 
 on:
   push:
-    branches:
-      - main
+    branches: [main, distribution/launcher-1.5]
     paths:
       - "src/**"
       - "public/**"
+      - "scripts/**"
       - "index.html"
-      - "package.json"
-      - "package-lock.json"
+      - "package*.json"
       - "tsconfig*.json"
       - "vite.config.*"
+      - "distribution-notes.json"
       - ".github/workflows/release-card-game.yml"
   workflow_dispatch:
 
@@ -19,42 +19,96 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-card-game
+  group: release-card-game-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  build-and-release:
+  build:
+    if: github.repository == 'sonor71/Fraktum-tcg-alfa'
     runs-on: ubuntu-latest
-
+    timeout-minutes: 18
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
+      - run: npm ci
+      - name: Gate distribution on the actual Vitest result
+        run: npx --no-install vitest run
       - name: Build game
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-        run: npm run build
-
-      - name: Create launcher archive
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
         run: |
-          mkdir -p release
-          cd dist
-          zip -r ../release/fraktum-game-v0.1.${{ github.run_number }}.zip .
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: game-v0.1.${{ github.run_number }}
-          name: Fraktum Game v0.1.${{ github.run_number }}
-          files: release/fraktum-game-v0.1.${{ github.run_number }}.zip
-          generate_release_notes: true
+          set -euo pipefail
+          if [[ -n "$VITE_SUPABASE_URL" || -n "$VITE_SUPABASE_ANON_KEY" ]]; then
+            node - <<'JS'
+          const url = new URL(process.env.VITE_SUPABASE_URL);
+          const key = process.env.VITE_SUPABASE_ANON_KEY;
+          const assert = require('node:assert/strict');
+          assert(url.protocol === 'https:' && !url.username && !url.password);
+          assert(/^sb_publishable_[A-Za-z0-9_-]+$/.test(key) ||
+            JSON.parse(Buffer.from(key.split('.')[1] || '', 'base64url')).role === 'anon');
+          JS
+          fi
+          npm run build
+      - name: Check that the packaged HTML renders in Chrome
+        run: |
+          set -euo pipefail
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory dist > /tmp/tcg-web.log 2>&1 &
+          web=$!
+          trap 'kill "$web"' EXIT
+          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:4173/ > /dev/null
+          google-chrome --headless --no-sandbox --disable-gpu --virtual-time-budget=9000 --dump-dom http://127.0.0.1:4173/ > /tmp/tcg-render.html
+          grep -Eq '<div id="root">[[:space:]]*<' /tmp/tcg-render.html
+      - name: Produce ZIP, manifest and checksums
+        run: |
+          set -euo pipefail
+          version="0.1.$GITHUB_RUN_NUMBER"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          mkdir release
+          test -f dist/index.html
+          find dist -type f -name '.gitkeep' -delete
+          test -z "$(find dist \( -type l -o -name '.env*' -o -name '.git' -o -name 'node_modules' \) -print -quit)"
+          (cd dist && zip -rq "../release/fraktum-game-v$version.zip" .)
+          unzip -tq "release/fraktum-game-v$version.zip"
+          python3 - "$version" <<'PY'
+          import hashlib, json, pathlib, sys, zipfile
+          version = sys.argv[1]
+          archive = pathlib.Path('release') / f'fraktum-game-v{version}.zip'
+          with zipfile.ZipFile(archive) as package:
+              unpacked = sum(item.file_size for item in package.infolist())
+          notes_file = pathlib.Path('distribution-notes.json')
+          notes = json.loads(notes_file.read_text()) if notes_file.exists() else {}
+          allowed = ('features', 'fixes', 'balance', 'cards', 'visuals', 'technical')
+          if notes.get('version') != version:
+              notes = {}
+          manifest = {
+              'schema': 1, 'game': 'fraktum-tcg', 'version': version,
+              'title': notes.get('title', 'Обновление Fraktum TCG'),
+              'archive': {'sha256': hashlib.file_digest(archive.open('rb'), 'sha256').hexdigest(),
+                          'size': archive.stat().st_size},
+              'unpacked': unpacked,
+              'notes': {key: notes[key] for key in allowed if key in notes},
+          }
+          pathlib.Path('release/fraktum-distribution.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+'\n')
+          PY
+          (cd release && sha256sum ./*.zip ./*.json > SHA256SUMS && sha256sum -c SHA256SUMS)
+      - name: Retain the tested candidate
+        if: github.ref_name != 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "candidate-tcg-$VERSION-${GITHUB_SHA:0:12}-$GITHUB_RUN_ATTEMPT" \
+            --draft --target "$GITHUB_SHA" --title "Fraktum TCG $VERSION · приёмка" \
+            --notes 'Проверенная сборка для приёмки. Не входит в канал игроков.' release/*
+      - name: Publish only a successful main build
+        if: github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "game-v$VERSION" --target "$GITHUB_SHA" --title "Fraktum TCG $VERSION" \
+            --notes 'Публичная сборка для Fraktum Launcher. История изменений находится в манифесте.' release/*
