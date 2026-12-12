@@ -1,11 +1,20 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { CARDS, CARDS_BY_ID, getRandomCards } from "./game/cards";
-import { SEASON_CARD_ARTWORK } from "./data/seasonCardArtwork";
 import { PACKS, type PackId } from "./data/packs";
 import { createUniqueCardId, getDefinitionIdByUniqueId } from "./game/cardIdentity";
 import { getWillCostByRarity } from "./game/rarityWillCost";
 import { sanitizeDeckIds } from "./game/deckRules";
+import {
+  advanceMarketEconomy,
+  EMPTY_MARKET_ECONOMY,
+  getAuctionNetProceeds,
+  getMarketCardPrice,
+  getMarketCoefficient,
+  getOwnedMarketValue,
+  recordLocalMarketEvent,
+  type MarketEconomy,
+} from "./game/marketEconomy";
 import type {
   AuctionClaimResult,
   AuctionListing,
@@ -22,6 +31,7 @@ import type {
   PlayerSettings,
 } from "./game/types";
 
+export { AUCTION_HOUSE_FEE_RATE, getMarketCardPrice } from "./game/marketEconomy";
 export type { OwnedCard } from "./game/types";
 
 const DEFAULT_SETTINGS: PlayerSettings = { sound: true, music: true, reducedMotion: false };
@@ -85,7 +95,6 @@ export type WillUpgradePreview = {
   regenCanUpgrade: boolean;
 };
 
-const SEASON_CARD_IDS = new Set(SEASON_CARD_ARTWORK.map((card) => card.id));
 
 const STARTER_COINS = 300;
 const WIN_MATCH_XP = 120;
@@ -102,7 +111,6 @@ const MAX_MATCH_HISTORY = 20;
 const MAX_PACK_HISTORY = 50;
 // Unopened purchased packs are inventory items and must not expire overnight.
 const MAX_AUCTION_HISTORY = 60;
-export const AUCTION_HOUSE_FEE_RATE = 0.08;
 
 const NPC_BIDDERS = [
   "Astra",
@@ -139,32 +147,6 @@ const FOIL_SERIAL_CHANCE: Record<CardRarity, number> = {
   divine: 0.0035,
   forgotten: 0.002,
   archaic: 0.001,
-};
-
-const RARITY_BASE_VALUE: Record<CardRarity, number> = {
-  common: 10,
-  rare: 35,
-  epic: 120,
-  mythic: 420,
-  legendary: 1200,
-  chromatic: 2600,
-  exotic: 4200,
-  divine: 9000,
-  forgotten: 22000,
-  archaic: 60000,
-};
-
-const FOIL_VALUE_MULTIPLIER: Record<CardRarity, number> = {
-  common: 8,
-  rare: 10,
-  epic: 12,
-  mythic: 16,
-  legendary: 22,
-  chromatic: 28,
-  exotic: 35,
-  divine: 50,
-  forgotten: 80,
-  archaic: 150,
 };
 
 export const BATTLE_PASS_MAX_LEVEL = 30;
@@ -285,6 +267,7 @@ export type GameState = {
 
   auctionListings: AuctionListing[];
   auctionSalesTotal: number;
+  marketEconomy: MarketEconomy;
 
   setPlayerName: (name: string) => void;
   setAvatar: (avatar: string) => void;
@@ -294,7 +277,7 @@ export type GameState = {
   addXp: (amount: number) => void;
   addPremium: (amount: number) => void;
   spendPremium: (amount: number) => boolean;
-  purchaseMarketCard: (baseId: string, edition?: CardEdition) => MarketPurchaseResult;
+  purchaseMarketCard: (baseId: string, edition?: CardEdition, expectedPrice?: number) => MarketPurchaseResult;
   addFree: (amount: number) => void;
   addOwnedCards: (cards: IncomingCardGrant[]) => OwnedCard[];
   grantCards: (cards: IncomingCardGrant[]) => OwnedCard[];
@@ -505,15 +488,13 @@ function rollFoilSerial(rarity: CardRarity) {
   return Math.random() < FOIL_SERIAL_CHANCE[rarity];
 }
 
-export function getMarketCardPrice(rarity: CardRarity, edition: CardEdition = "serial") {
-  const baseValue = RARITY_BASE_VALUE[rarity];
-  return edition === "foil_serial"
-    ? Math.round(baseValue * FOIL_VALUE_MULTIPLIER[rarity])
-    : baseValue;
-}
-
-function calculateCardMarketValue(rarity: CardRarity, isFoil: boolean) {
-  return getMarketCardPrice(rarity, isFoil ? "foil_serial" : "serial");
+export function getMarketOfferPrice(
+  state: Pick<GameState, "cardSerials" | "marketEconomy">,
+  definition: CardDefinition,
+  edition: CardEdition,
+) {
+  return getMarketCardPrice(definition.rarity, edition, (state.cardSerials[definition.id] ?? 0) + 1,
+    getMarketCoefficient(state.marketEconomy, definition.id, edition));
 }
 
 function normalizeOwned(
@@ -521,7 +502,8 @@ function normalizeOwned(
   instanceId: string,
   obtainedAt = Date.now(),
   packId?: string,
-  options: NormalizeOwnedOptions = {}
+  options: NormalizeOwnedOptions = {},
+  marketEconomy = EMPTY_MARKET_ECONOMY
 ): OwnedCard {
   const rarity = normalizeRarity(definition.rarity);
   const isFoil = Boolean(options.isFoil ?? options.edition === "foil_serial");
@@ -541,7 +523,7 @@ function normalizeOwned(
     edition,
     isFoil,
     foilColor: isFoil ? rarity : undefined,
-    marketValue: options.marketValue ?? calculateCardMarketValue(rarity, isFoil),
+    marketValue: options.marketValue ?? getOwnedMarketValue(marketEconomy, { baseId: definition.id, rarity, edition, isFoil, instanceId }),
     cost: getWillCostByRarity(rarity),
     attack: definition.attack,
     health: definition.health,
@@ -618,12 +600,6 @@ function normalizeAuctionStatus(value: unknown): AuctionStatus {
   return "active";
 }
 
-function getAuctionNetProceeds(gross: number) {
-  const safeGross = toNonNegativeInteger(gross);
-  const fee = safeGross > 0 ? Math.max(1, Math.ceil(safeGross * AUCTION_HOUSE_FEE_RATE)) : 0;
-  return { gross: safeGross, fee, net: Math.max(0, safeGross - fee) };
-}
-
 function getNextNpcBidAt(now: number) {
   void now;
   return undefined;
@@ -689,6 +665,12 @@ export function placeNpcBid(listing: AuctionListing, now: number, force = false)
   };
 }
 
+function trimAuctionHistory(listings: AuctionListing[]) {
+  let closedCount = 0;
+  return listings.filter((listing) =>
+    listing && ((!listing.claimedAt && listing.status !== "cancelled") || ++closedCount <= MAX_AUCTION_HISTORY));
+}
+
 function finishAuction(listing: AuctionListing, now: number): AuctionListing {
   if (listing.status !== "active") return listing;
 
@@ -741,6 +723,7 @@ function createInitialState() {
     packOpenHistory: {} as Record<string, string[]>,
     auctionListings: [] as AuctionListing[],
     auctionSalesTotal: 0,
+    marketEconomy: EMPTY_MARKET_ECONOMY,
   };
 }
 
@@ -748,6 +731,8 @@ function normalizePersistedState(persisted: unknown): ReturnType<typeof createIn
   const base = createInitialState();
   const incoming = typeof persisted === "object" && persisted !== null ? (persisted as Partial<GameState>) : {};
   const rawOwnedCards = Array.isArray(incoming.ownedCards) ? incoming.ownedCards : [];
+  const marketEconomy = Array.isArray(incoming.marketEconomy?.snapshots) && Array.isArray(incoming.marketEconomy?.pending)
+    ? incoming.marketEconomy : EMPTY_MARKET_ECONOMY;
   const serials: Record<string, number> = { ...(incoming.cardSerials ?? {}) };
   const usedIds = new Set<string>();
   const idMap = new Map<string, string>();
@@ -776,20 +761,14 @@ function normalizePersistedState(persisted: unknown): ReturnType<typeof createIn
         edition: isFoil ? "foil_serial" : "serial",
         isFoil,
         isNew: rawCard.isNew,
-        // Correct earlier season cards bought when their rarity was provisionally common.
-        marketValue: SEASON_CARD_IDS.has(definition.id)
-          ? calculateCardMarketValue(definition.rarity, isFoil)
-          : (typeof rawCard.marketValue === "number"
-              ? rawCard.marketValue
-              : calculateCardMarketValue(definition.rarity, isFoil)),
-      })
+      }, marketEconomy)
     );
   }
 
   const rawAuctionListings = Array.isArray(incoming.auctionListings) ? incoming.auctionListings : [];
   const auctionListings: AuctionListing[] = [];
 
-  for (const rawListing of rawAuctionListings.slice(0, MAX_AUCTION_HISTORY)) {
+  for (const rawListing of trimAuctionHistory(rawAuctionListings)) {
     if (!rawListing?.id || !rawListing.card?.baseId) continue;
     const definition = CARDS_BY_ID[rawListing.card.baseId];
     if (!definition) continue;
@@ -809,11 +788,7 @@ function normalizePersistedState(persisted: unknown): ReturnType<typeof createIn
       edition: isFoil ? "foil_serial" : "serial",
       isFoil,
       isNew: rawListing.card.isNew,
-      marketValue:
-        typeof rawListing.card.marketValue === "number"
-          ? rawListing.card.marketValue
-          : calculateCardMarketValue(definition.rarity, isFoil),
-    });
+    }, marketEconomy);
 
     if (!isHistoricalDuplicate) usedIds.add(instanceId);
     serials[rawListing.card.baseId] = Math.max(
@@ -931,6 +906,7 @@ function normalizePersistedState(persisted: unknown): ReturnType<typeof createIn
     packOpenHistory,
     auctionListings,
     auctionSalesTotal: toNonNegativeInteger(incoming.auctionSalesTotal),
+    marketEconomy,
   };
 }
 
@@ -975,14 +951,20 @@ export const useGameStore = create<GameState>()(
         return true;
       },
 
-      purchaseMarketCard: (baseId, edition = "serial") => {
+      purchaseMarketCard: (baseId, edition = "serial", expectedPrice) => {
         const definition = CARDS_BY_ID[baseId];
         if (!definition) return { ok: false, reason: "unknown_card" };
 
         const normalizedEdition: CardEdition = edition === "foil_serial" ? "foil_serial" : "serial";
-        const price = getMarketCardPrice(definition.rarity, normalizedEdition);
+        const now = Date.now();
+        const marketEconomy = advanceMarketEconomy(get().marketEconomy, now);
+        const price = getMarketOfferPrice({ cardSerials: get().cardSerials, marketEconomy }, definition, normalizedEdition);
         if (!Number.isFinite(price) || price <= 0) {
           return { ok: false, reason: "invalid_price" };
+        }
+        if (expectedPrice !== undefined && expectedPrice !== price) {
+          set({ marketEconomy });
+          return { ok: false, reason: "invalid_price", price };
         }
         if (get().premium < price) {
           return { ok: false, reason: "insufficient_premium", price };
@@ -995,7 +977,7 @@ export const useGameStore = create<GameState>()(
         const card = normalizeOwned(
           definition,
           createUniqueCardId(baseId, nextSerial),
-          Date.now(),
+          now,
           "market",
           {
             edition: normalizedEdition,
@@ -1007,6 +989,9 @@ export const useGameStore = create<GameState>()(
 
         set({
           premium: get().premium - price,
+          marketEconomy: recordLocalMarketEvent(marketEconomy, {
+            id: card.instanceId, kind: "purchase", baseId, edition: normalizedEdition, at: now,
+          }),
           ownedCards: [card, ...get().ownedCards],
           cardSerials: serials,
         });
@@ -1040,7 +1025,8 @@ export const useGameStore = create<GameState>()(
               edition: isFoil ? "foil_serial" : "serial",
               isFoil,
               isNew: incoming.isNew,
-            }
+            },
+            get().marketEconomy
           );
         });
 
@@ -1149,7 +1135,11 @@ export const useGameStore = create<GameState>()(
         };
 
         set({
-          auctionListings: [listing, ...get().auctionListings].slice(0, MAX_AUCTION_HISTORY),
+          auctionListings: trimAuctionHistory([listing, ...get().auctionListings]),
+          marketEconomy: recordLocalMarketEvent(advanceMarketEconomy(get().marketEconomy, now), {
+            id: listing.id, kind: "listing", baseId: card.baseId,
+            edition: card.isFoil || card.edition === "foil_serial" ? "foil_serial" : "serial", at: now,
+          }),
           ownedCards: get().ownedCards.filter((entry) => entry.instanceId !== instanceId),
           deckIds: get().deckIds.filter((id) => id !== instanceId),
           showcaseCardIds: get().showcaseCardIds.filter((id) => id !== instanceId),
@@ -1184,6 +1174,8 @@ export const useGameStore = create<GameState>()(
 
       processAuctionMarket: (requestedNow) => {
         const now = toNonNegativeInteger(requestedNow, Date.now());
+        const previousMarket = get().marketEconomy;
+        const marketEconomy = advanceMarketEconomy(previousMarket, now);
         let changed = false;
         const auctionListings = get().auctionListings.map((listing) => {
           if (listing.status !== "active") return listing;
@@ -1196,7 +1188,7 @@ export const useGameStore = create<GameState>()(
           return listing;
         });
 
-        if (changed) set({ auctionListings });
+        if (changed || marketEconomy !== previousMarket) set({ auctionListings, marketEconomy });
       },
 
       claimAuctionResult: (listingId) => {
@@ -1342,11 +1334,12 @@ export const useGameStore = create<GameState>()(
         if (!targetRarity) return null;
 
         const craftFoil = edition === "foil_serial";
+        const { marketEconomy } = get();
         const candidates = get()
           .ownedCards.filter(
             (card) => card.rarity === sourceRarity && (card.edition === "foil_serial" || card.isFoil) === craftFoil
           )
-          .sort((a, b) => a.marketValue - b.marketValue || a.obtainedAt - b.obtainedAt);
+          .sort((a, b) => getOwnedMarketValue(marketEconomy, a) - getOwnedMarketValue(marketEconomy, b) || a.obtainedAt - b.obtainedAt);
 
         if (candidates.length < CRAFT_COST) return null;
 
@@ -1367,7 +1360,8 @@ export const useGameStore = create<GameState>()(
             edition: craftFoil ? "foil_serial" : "serial",
             isFoil: craftFoil,
             isNew: true,
-          }
+          },
+          marketEconomy
         );
 
         set({

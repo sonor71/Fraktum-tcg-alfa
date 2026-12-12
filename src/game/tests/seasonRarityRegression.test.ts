@@ -89,9 +89,9 @@ describe("season rarity migration: all 38 cards", () => {
     const purchase = useGameStore.getState().purchaseMarketCard("ray_of_creation");
     expect(purchase.ok).toBe(true);
     if (!purchase.ok) return;
-    expect(purchase.price).toBe(22000);
+    expect(purchase.price).toBe(44000);
     expect(purchase.card.rarity).toBe("forgotten");
     expect(purchase.card.cost).toBe(9);
-    expect(purchase.card.marketValue).toBe(22000);
+    expect(purchase.card.marketValue).toBe(44000);
   });
 });

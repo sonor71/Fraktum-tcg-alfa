@@ -22,7 +22,7 @@ import {
   type WillMatchStats,
 } from "../../useGameStore";
 import type { MatchFxEvent } from "./MatchFxLayer";
-import { cardVfxKind, statusVfxKind, type PixelVfxKind } from "./PixelVfxSprite";
+import { cardVfxKind, statusVfxKind, type PixelVfxKind } from "./pixelVfxKinds";
 import type { CardTravelEvent } from "./CardTravelLayer";
 import type { TacticalRevealEvent } from "./TacticalRevealLayer";
 import type { MatchRoulettePresentation, MatchTurnAnnouncement } from "./MatchPresentationLayer";
@@ -1604,7 +1604,7 @@ export default function MatchPage() {
 
     onlineActionUnsubscribe.current = subscribeToOnlineMatchActions(
       onlineRoom.id,
-      (_event: OnlineMatchActionEvent) => {
+      () => {
         // Realtime notifications can arrive out of order. Re-read the durable
         // event log and replay it in sequence, so roulette spin/reveal/confirm
         // cannot reach the reducer before the preceding event.

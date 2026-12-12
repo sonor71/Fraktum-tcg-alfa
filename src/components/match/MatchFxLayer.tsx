@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
-import { PixelVfxSprite, type PixelVfxKind } from "./PixelVfxSprite";
+import { PixelVfxSprite } from "./PixelVfxSprite";
+import type { PixelVfxKind } from "./pixelVfxKinds";
 
 type MatchFxTone = "damage" | "heal" | "will" | "shield" | "play" | "discard" | "sys";
 type MatchFxAnchor = "player-hero" | "enemy-hero" | "player-will" | "enemy-will" | "d20"

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useGameStore } from "../useGameStore";
-import { useIdentity } from "../features/PlayerIdentity";
+import { useIdentity } from "../features/playerIdentityState";
 
 const MUSIC_TRACKS = [
   "/assets/audio/fraktum-main-theme.mp3",

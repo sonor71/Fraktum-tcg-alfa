@@ -1,7 +1,7 @@
 import { useState } from "react";
 export const CLUB_EMOTE_COLUMNS=12;
 export const CLUB_EMOTE_COUNT=104;
-export const emoteToken=(index:number)=>`[emote:${index}]`;
+const emoteToken=(index:number)=>`[emote:${index}]`;
 export function ClubEmote({index}:{index:number}){
 if(index<0||index>=CLUB_EMOTE_COUNT)return null;
 const col=index%12,row=Math.floor(index/12);

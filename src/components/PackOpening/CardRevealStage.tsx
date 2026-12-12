@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { CardRarity, OwnedCard } from "../../game/types";
 import { RarityBurst } from "./RarityBurst";
 import type { PackOpeningPhase } from "./types";
@@ -74,16 +74,12 @@ export function CardRevealStage({
   totalCards: number;
   canAdvance: boolean;
 }) {
-  const [frontSrc, setFrontSrc] = useState(
-    card.frontSrc || card.image || CARD_BACK_SRC,
-  );
+  const source = card.frontSrc || card.image || CARD_BACK_SRC;
+  const [failedCard, setFailedCard] = useState<OwnedCard | null>(null);
+  const frontSrc = failedCard === card ? CARD_BACK_SRC : source;
   const isFoil = card.edition === "foil_serial" || card.isFoil;
   const presentation = RARITY_COPY[card.rarity];
   const isVisible = phase === "reveal" || phase === "transition";
-
-  useEffect(() => {
-    setFrontSrc(card.frontSrc || card.image || CARD_BACK_SRC);
-  }, [card]);
 
   if (!isVisible) return null;
 
@@ -115,7 +111,7 @@ export function CardRevealStage({
               src={frontSrc}
               alt={card.title}
               draggable={false}
-              onError={() => setFrontSrc(CARD_BACK_SRC)}
+              onError={() => setFailedCard(card)}
             />
             <span className="hpo-revealCardLight" aria-hidden="true" />
             {isFoil ? <span className="hpo-revealCardFoil" aria-hidden="true" /> : null}

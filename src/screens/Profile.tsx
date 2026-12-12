@@ -3,9 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { CloudAccountPanel } from "../cloud/CloudAccountPanel";
 import { RARITY_ORDER } from "../game/cards";
 import { getAvailableWillUpgradePoints, getXpRequiredForLevel, useGameStore, type OwnedCard } from "../useGameStore";
-import { AVATARS, BANNERS, FRAMES, PixelAtlasTile, PlayerPortrait, PlayerIdentityChip, avatarValue, avatarIndex, useIdentity, type BannerId, type FrameId } from "../features/PlayerIdentity";
+import { PixelAtlasTile, PlayerPortrait, PlayerIdentityChip } from "../features/PlayerIdentity";
+import { AVATARS, BANNERS, FRAMES, avatarValue, avatarIndex, useIdentity, type BannerId, type FrameId } from "../features/playerIdentityState";
 
-import { RankBadge, RANKS, useRankPreview, type RankId } from "../features/PlayerRanks";
+import { RankBadge } from "../features/PlayerRanks";
+import { RANKS, useRankPreview, type RankId } from "../features/playerRankState";
 import "../features/club-emotes-ranks.css";
 type Tab = "appearance" | "cards" | "progress";
 function number(n:number){return Math.max(0,Math.floor(n)).toLocaleString("ru-RU");}

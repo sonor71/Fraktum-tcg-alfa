@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CARDS, RARITY_ORDER } from "../game/cards";
+import { getOwnedMarketValue } from "../game/marketEconomy";
 import type {
   CardDefinition,
   CardType,
@@ -55,6 +56,7 @@ function rarityLabel(rarity: string) {
 export default function Collection() {
   const nav = useNavigate();
 
+  const marketEconomy = useGameStore((state) => state.marketEconomy);
   const ownedCards = useGameStore((state) => state.ownedCards);
 
   const [type, setType] = useState<FilterValue<CardType>>("all");
@@ -355,10 +357,10 @@ export default function Collection() {
                       </>
                     ) : null}
 
-                    {typeof selectedDisplayInstance?.marketValue === "number" ? (
+                    {selectedDisplayInstance ? (
                       <>
                         <dt>Estimated Value</dt>
-                        <dd>₵ {selectedDisplayInstance.marketValue.toLocaleString("ru-RU")}</dd>
+                        <dd>₵ {getOwnedMarketValue(marketEconomy, selectedDisplayInstance).toLocaleString("ru-RU")}</dd>
                       </>
                     ) : null}
                   </>

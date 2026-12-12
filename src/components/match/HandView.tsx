@@ -254,7 +254,7 @@ export function HandView({
       window.removeEventListener("pointercancel", finishDrag);
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [cards, disabled, drag, onHandTarget, onInvalidDrop, onPlay, onSelect, selectedId]);
+  }, [cards, disabled, drag, getBlockedReason, getEffectiveCost, onHandTarget, onInvalidDrop, onPlay, onSelect, selectedId]);
 
   if (cards.length === 0) {
     return (
