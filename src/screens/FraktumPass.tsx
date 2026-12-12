@@ -1,3 +1,5 @@
+import { LOCAL_ECONOMY_ENABLED, SERVER_ECONOMY_ENABLED } from "../game/economyMode";
+import { claimServerPass, economyErrorMessage } from "../services/serverEconomy";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
 import { BATTLE_PASS_MAX_LEVEL, BATTLE_PASS_REWARDS, BATTLE_PASS_XP_STEP, useGameStore, type BattlePassChestDrop } from "../useGameStore";
@@ -111,11 +113,11 @@ function kindLabel(reward: Reward) {
 
 function PackSprite({ packId, scale = 2 }: { packId: string; scale?: number }) {
   const pack = getPackById(packId);
-  const [source, setSource] = useState(pack.artSrc);
-  useEffect(() => setSource(pack.artSrc), [pack.artSrc]);
+  const [failedSource, setFailedSource] = useState<string>();
+  const source = failedSource === pack.artSrc ? pack.fallbackArtSrc : pack.artSrc;
   return <img className="fpPackArt" alt="" src={source} draggable={false}
     style={{ width: 30 * scale, height: 40 * scale }}
-    onError={() => { if (source !== pack.fallbackArtSrc) setSource(pack.fallbackArtSrc); }} />;
+    onError={() => { if (source !== pack.fallbackArtSrc) setFailedSource(pack.artSrc); }} />;
 }
 
 function rewardIcon(reward: Reward, scale = 2) {
@@ -136,11 +138,11 @@ function chestDropLabel(drop: BattlePassChestDrop) {
 /** Show the *actual* chest drop sprite coming out of the opened chest.
  * This is a separate layer, so the chest lid moves first, then the prize rises out. */
 function ChestLootReveal({ drop }: { drop: BattlePassChestDrop }) {
-  const [uncovered, setUncovered] = useState(false);
+  const [uncoveredDrop, setUncoveredDrop] = useState<BattlePassChestDrop>();
+  const uncovered = uncoveredDrop === drop;
   useEffect(() => {
-    setUncovered(false);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = window.setTimeout(() => setUncovered(true), reduced ? 0 : 1400);
+    const timer = window.setTimeout(() => setUncoveredDrop(drop), reduced ? 0 : 1400);
     return () => window.clearTimeout(timer);
   }, [drop]);
 
@@ -168,6 +170,8 @@ const REWARDS = Array.from({ length: PASS_LEVELS }, (_, i) => ({ level: i + 1, r
 export default function FraktumPass() {
   const navigate = useNavigate();
   const track = useRef<HTMLDivElement>(null);
+  const economyReady = useGameStore((s) => s.serverEconomyReady);
+  const economyUser = useGameStore((s) => s.serverEconomyUserId);
   const xp = useGameStore((s) => s.battlePassXp);
   const coins = useGameStore((s) => s.coins);
   const premium = useGameStore((s) => s.premium);
@@ -180,11 +184,13 @@ export default function FraktumPass() {
   const xpIntoLevel = currentLevel === PASS_LEVELS ? PASS_XP_STEP : xp % PASS_XP_STEP;
   const [selected, setSelected] = useState(1);
   const [activeDisc, setActiveDisc] = useState(1);
-  const [reveal, setReveal] = useState<{ reward: Reward; level: number; cardName?: string; cardSrc?: string; chestDrop?: BattlePassChestDrop } | null>(null);
+  const [revealState, setReveal] = useState<{ user?: string | null; reward: Reward; level: number; cardName?: string; cardSrc?: string; chestDrop?: BattlePassChestDrop } | null>(null);
+  const reveal = !SERVER_ECONOMY_ENABLED || revealState?.user === economyUser ? revealState : null;
   const [notice, setNotice] = useState("");
   const selectedReward = BATTLE_PASS_REWARDS[selected];
   const isClaimed = claimed.includes(selected);
-  const canClaim = selected <= currentLevel && !isClaimed;
+  const claiming = useRef(false);
+  const canClaim = (economyReady || LOCAL_ECONOMY_ENABLED) && selected <= currentLevel && !isClaimed;
 
   useEffect(() => {
     if (!reveal) return;
@@ -198,8 +204,22 @@ export default function FraktumPass() {
     track.current?.scrollBy({ left: direction * 520, behavior: reduced ? "auto" : "smooth" });
   };
 
-  function handleClaim() {
-    if (!selectedReward || !canClaim) return;
+  async function handleClaim() {
+    if (!selectedReward || !canClaim || claiming.current) return;
+    if (SERVER_ECONOMY_ENABLED) {
+      claiming.current = true;
+      try {
+        const reward = await claimServerPass(selected);
+        setReveal({ user: economyUser, reward: selectedReward, level: selected, cardName: reward.card?.title,
+          cardSrc: reward.card?.frontSrc, chestDrop: reward.chestDrop });
+        setNotice("");
+      } catch (error) {
+        setNotice(economyErrorMessage(error));
+      } finally {
+        claiming.current = false;
+      }
+      return;
+    }
     const beforeCardIds = new Set(useGameStore.getState().ownedCards.map((card) => card.instanceId));
     const success = claimReward(selected);
     if (!success) {
