@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import BackgroundMusic from "./components/BackgroundMusic";
 import SceneBackground from "./components/SceneBackground";
@@ -18,13 +18,40 @@ import Profile from "./screens/Profile";
 import Settings from "./screens/Settings";
 import Shop from "./screens/Shop";
 import SeasonCardsPreview from "./screens/SeasonCardsPreview";
-import { syncSupabaseSessionFromLauncher } from "./services/supabaseClient";
+import { initializeLauncherConnection } from "./services/supabaseClient";
+import { syncUnifiedFraktumIdentityToGame } from "./services/fraktumCloudSync";
 import Shell from "./ui/shell";
 
+let bootPromise: Promise<void> | null = null;
+function boot() {
+  bootPromise ??= (async () => {
+    if (await initializeLauncherConnection()) await syncUnifiedFraktumIdentityToGame();
+  })().catch(error => { bootPromise = null; throw error; });
+  return bootPromise;
+}
+
 export default function App() {
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    void syncSupabaseSessionFromLauncher();
-  }, []);
+    let active = true;
+    void boot().then(() => { if (active) setStatus("ready"); })
+      .catch(() => { if (active) setStatus("error"); });
+    return () => { active = false; };
+  }, [attempt]);
+
+  if (status !== "ready") return (
+    <main className="matchPage onlineMatchmakingPage">
+      <SceneBackground />
+      <section className="onlineMatchmakingCard" role="status">
+        <h1>{status === "loading" ? "Подключение к аккаунту FRAKTUM…" : "Не удалось подключить аккаунт"}</h1>
+        {status === "error" && <>
+          <p>Проверьте интернет и авторизацию в Fraktum Launcher. Если ошибка повторится, перезапустите игру.</p>
+          <button type="button" className="matchGoldButton" onClick={() => { setStatus("loading"); setAttempt(n => n + 1); }}>ПОВТОРИТЬ</button>
+        </>}
+      </section>
+    </main>
+  );
 
   return (
     <HashRouter>

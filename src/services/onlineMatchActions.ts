@@ -67,12 +67,7 @@ export async function appendOnlineMatchAction({
   clientActionId,
 }: AppendOnlineMatchActionInput) {
   const client = requireSupabase();
-  await syncSupabaseSessionFromLauncher();
-
-  const { data: userData, error: userError } = await client.auth.getUser();
-  if (userError) throw userError;
-
-  const user = userData.user;
+  const user = (await syncSupabaseSessionFromLauncher())?.user;
   if (!user) {
     throw new Error(
       "You must be signed in before sending online match actions.",

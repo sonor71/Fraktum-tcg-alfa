@@ -1,6 +1,5 @@
 import type { PropsWithChildren } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { CloudAutoSync } from "../cloud/CloudAutoSync";
 import { PlayerIdentityChip } from "../features/PlayerIdentity";
 import "./core-shell.css";
 
@@ -22,7 +21,6 @@ export default function Shell({ children }: PropsWithChildren) {
 
   return (
     <div className={isMatch ? "coreShell coreShell--match" : "coreShell"}>
-      <CloudAutoSync />
 
       {!isMatch ? (
         <header className="coreShellHeader">
