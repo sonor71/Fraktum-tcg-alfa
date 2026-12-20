@@ -17,11 +17,9 @@ export type TriadNetworkAction = TriadEvent["action"];
 
 async function withUser() {
   const client = requireSupabase();
-  await syncSupabaseSessionFromLauncher();
-  const { data, error } = await client.auth.getUser();
-  if (error) throw error;
-  if (!data.user) throw new Error("Для приватной комнаты войди в FRAKTUM Cloud в профиле.");
-  return { client, user: data.user };
+  const session = await syncSupabaseSessionFromLauncher();
+  if (!session?.user) throw new Error("Для приватной комнаты запусти игру из Fraktum Launcher.");
+  return { client, user: session.user };
 }
 export function seatForTriadRoom(room: TriadRoom, userId: string): TriadSeat | null {
   if (room.player_a === userId) return "a";

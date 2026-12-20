@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { CloudAccountPanel } from "../cloud/CloudAccountPanel";
+import { isSupabaseConfigured } from "../services/supabaseClient";
 import { RARITY_ORDER } from "../game/cards";
 import { getAvailableWillUpgradePoints, getXpRequiredForLevel, useGameStore, type OwnedCard } from "../useGameStore";
 import { AVATARS, BANNERS, FRAMES, PixelAtlasTile, PlayerPortrait, PlayerIdentityChip, avatarValue, avatarIndex, useIdentity, type BannerId, type FrameId } from "../features/PlayerIdentity";
@@ -13,6 +13,7 @@ function cardImage(card:OwnedCard){return card.frontSrc||card.image||"/cards/car
 
 export default function Profile(){
   const navigate=useNavigate(), avatarInput=useRef<HTMLInputElement>(null);
+  const launcherIdentity=isSupabaseConfigured();
   const name=useGameStore(s=>s.playerName),setName=useGameStore(s=>s.setPlayerName);
   const setAvatar=useGameStore(s=>s.setAvatar), avatar=useGameStore(s=>s.avatar);
   const level=useGameStore(s=>s.level),xp=useGameStore(s=>s.xp),wins=useGameStore(s=>s.wins);
@@ -42,7 +43,7 @@ export default function Profile(){
     ["PREMIUM",premium],["ОЧКИ ВОЛИ",getAvailableWillUpgradePoints(level,upgrades)]];
 
   function upload(e:ChangeEvent<HTMLInputElement>){
-    const file=e.target.files?.[0];if(!file)return;
+    const file=e.target.files?.[0];if(!file||launcherIdentity)return;
     if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>2_000_000){
       setNotice("Нужен JPG, PNG или WEBP до 2 МБ.");e.target.value="";return;
     }
@@ -77,7 +78,8 @@ export default function Profile(){
     {tab==="appearance"&&<div className="frProfileColumns">
       <section className="frFantasyPanel">
         <h2>НАСТРОЙКА ИГРОКА</h2>
-        <label className="frFieldLabel">НИКНЕЙМ<input maxLength={28} value={name} onChange={e=>setName(e.target.value)}/></label>
+        <label className="frFieldLabel">НИКНЕЙМ<input maxLength={28} readOnly={launcherIdentity} value={name} onChange={e=>setName(e.target.value)}/></label>
+        {launcherIdentity&&<p className="frHint">Никнейм и аватар меняются в профиле Fraktum Launcher.</p>}
         <label className="frFieldLabel">О СЕБЕ<textarea rows={3} maxLength={140} value={bio} onChange={e=>setBio(e.target.value)} placeholder="Короткое описание игрока..."/></label>
         <h3>ЕДИНЫЙ СТАТУС ИГРОКА</h3><div className="frRankPreview"><RankBadge rank={rank}/><select aria-label="Предпросмотр статуса" value={rank} onChange={e=>setRank(e.target.value as RankId)}>{RANKS.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></div><p className="frHint">Локальный предпросмотр. Платные и служебные статусы назначаются сервером.</p>
         <section className="frProfileBannerSettings" aria-label="Фон профиля">
@@ -98,11 +100,11 @@ export default function Profile(){
             {appearanceCategory==="avatars" ? <>
               {AVATARS.map(item=><button type="button" key={item.id}
                 className={displayedAvatarIndex===item.index?"is-selected":""}
-                aria-label={item.label} aria-pressed={displayedAvatarIndex===item.index}
+                aria-label={item.label} disabled={launcherIdentity} aria-pressed={displayedAvatarIndex===item.index}
                 onClick={()=>{setAvatar(avatarValue(item.index));setNotice("Аватар выбран.");}} title={item.label}>
                 <PixelAtlasTile index={item.index}/><small>{item.label}</small>
               </button>)}
-              <button type="button" className="frAvatarCustomUpload" onClick={()=>avatarInput.current?.click()}>+ СВОЁ ФОТО</button>
+              <button type="button" className="frAvatarCustomUpload" disabled={launcherIdentity} onClick={()=>avatarInput.current?.click()}>+ СВОЁ ФОТО</button>
             </> : FRAMES.map(item=><button type="button" key={item.id}
               className={displayedFrame===item.id?"is-selected":""}
               aria-label={item.label} aria-pressed={displayedFrame===item.id}
@@ -140,6 +142,5 @@ export default function Profile(){
         <div key={String(label)}><span>{label}</span><b>{number(Number(value))}</b></div>)}</div></section>
       <section className="frFantasyPanel"><h2>КАК ТЕБЯ ВИДЯТ</h2><PlayerIdentityChip/><p className="frHint">Эта карточка появляется в меню и рядом с героем во время матча.</p></section>
     </div>}
-    <details className="frCloudDetails"><summary>СИНХРОНИЗАЦИЯ АККАУНТА</summary><CloudAccountPanel/></details>
   </section>;
 }

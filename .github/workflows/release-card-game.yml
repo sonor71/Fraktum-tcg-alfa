@@ -39,22 +39,35 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Run game tests
+        run: npx vitest --run
+
       - name: Build game
-        env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: npm run build
 
       - name: Create launcher archive
         run: |
           mkdir -p release
-          cd dist
-          zip -r ../release/fraktum-game-v0.1.${{ github.run_number }}.zip .
+          test -f dist/fraktum-auth-bridge.json
+          (cd dist && zip -q -r ../release/fraktum-game-v0.1.${{ github.run_number }}.zip .)
+          (cd release && sha256sum fraktum-game-v0.1.${{ github.run_number }}.zip > SHA256SUMS)
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: game-v0.1.${{ github.run_number }}
           name: Fraktum Game v0.1.${{ github.run_number }}
-          files: release/fraktum-game-v0.1.${{ github.run_number }}.zip
+          target_commitish: ${{ github.sha }}
+          draft: false
+          prerelease: false
+          make_latest: true
+          fail_on_unmatched_files: true
+          files: |
+            release/fraktum-game-v0.1.${{ github.run_number }}.zip
+            release/SHA256SUMS
+          body: |
+            Публичная бета-версия FRAKTUM TCG с единым аккаунтом TatNet.
+            Для сетевого входа нужен совместимый Fraktum Launcher 1.5.1.
+            Внутриигровая форма входа удалена. Старые сохранения не удалены и не перенесены автоматически.
+            Реальный серверный вход и синхронизация коллекции, баланса и прогресса требуют отдельной приёмки.
           generate_release_notes: true

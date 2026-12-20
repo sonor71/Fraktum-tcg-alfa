@@ -9,6 +9,11 @@ on:
       - 'src/screens/Profile.tsx'
       - 'src/ui/fraktum-shared-scene.css'
       - 'scripts/check-scene-ui.mjs'
+      - 'scripts/check-launcher-auth.mjs'
+      - 'src/App.tsx'
+      - 'src/services/supabaseClient*.ts'
+      - 'src/services/fraktumCloudSync.ts'
+      - 'public/fraktum-auth-bridge.json'
       - '.github/workflows/scene-ui-evidence.yml'
 permissions:
   contents: read
@@ -38,11 +43,26 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/scene-ui-runner" --no-audit --no-fund playwright@1.65.1
           echo "SCENE_RUNNER_DIR=$RUNNER_TEMP/scene-ui-runner" >> "$GITHUB_ENV"
       - run: '"$SCENE_RUNNER_DIR/node_modules/.bin/playwright" install --with-deps chromium'
-      - name: Test real built app and capture screenshots
+      - name: Test launcher authentication and real built UI
         run: |
           npm run preview -- --host 127.0.0.1 --port 4175 > /tmp/scene-ui-server.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4175/ > /dev/null && break; sleep 1; done
+          node scripts/check-launcher-auth.mjs
           node scripts/check-scene-ui.mjs
+      - name: Package compatible TCG for private acceptance
+        if: github.head_ref == 'integration/tatnet-launcher-auth'
+        run: |
+          mkdir -p acceptance
+          (cd dist && zip -q -r ../acceptance/fraktum-tcg-tatnet.zip .)
+          (cd acceptance && sha256sum fraktum-tcg-tatnet.zip > SHA256SUMS)
+      - name: Upload the TCG test build
+        if: github.head_ref == 'integration/tatnet-launcher-auth'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fraktum-tcg-tatnet-acceptance
+          path: acceptance/
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4

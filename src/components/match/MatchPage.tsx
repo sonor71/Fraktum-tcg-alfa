@@ -28,7 +28,6 @@ import type { TacticalRevealEvent } from "./TacticalRevealLayer";
 import type { MatchRoulettePresentation, MatchTurnAnnouncement } from "./MatchPresentationLayer";
 import { TutorialOverlay, type TutorialStep } from "./TutorialOverlay";
 import { completeTutorial } from "./tutorialState";
-import { CloudAccountPanel } from "../../cloud/CloudAccountPanel";
 import { getCloudAuthState, onCloudAuthStateChange } from "../../services/fraktumCloudSync";
 import {
   cancelOnlineMatchmaking,
@@ -681,7 +680,7 @@ export default function MatchPage() {
 
       if (signedIn) {
         setOnlineQueueState((current) => current === "error" ? "idle" : current);
-        setOnlineQueueMessage("FRAKTUM Cloud подключён. Онлайн-матч готов.");
+        setOnlineQueueMessage("Аккаунт Fraktum Launcher подключён.");
       }
     });
 
@@ -1347,7 +1346,7 @@ export default function MatchPage() {
   const startOnlineSearch = useCallback(async () => {
     if (!onlineAuthReady) {
       setOnlineQueueState("error");
-      setOnlineQueueMessage("Сначала войди в FRAKTUM Cloud ниже. Это нужно, чтобы Supabase различал двух игроков.");
+      setOnlineQueueMessage("Открой игру из Fraktum Launcher с авторизованным аккаунтом.");
       return;
     }
 
@@ -1382,7 +1381,7 @@ export default function MatchPage() {
   const createFriendRoom = useCallback(async () => {
     if (!onlineAuthReady) {
       setOnlineQueueState("error");
-      setOnlineQueueMessage("Сначала войди в FRAKTUM Cloud ниже, затем создай комнату.");
+      setOnlineQueueMessage("Для создания комнаты запусти игру из Fraktum Launcher.");
       return;
     }
 
@@ -1408,7 +1407,7 @@ export default function MatchPage() {
   const joinFriendRoom = useCallback(async () => {
     if (!onlineAuthReady) {
       setOnlineQueueState("error");
-      setOnlineQueueMessage("Сначала войди в FRAKTUM Cloud ниже, затем введи код комнаты.");
+      setOnlineQueueMessage("Для входа в комнату запусти игру из Fraktum Launcher.");
       return;
     }
 
@@ -1694,7 +1693,7 @@ export default function MatchPage() {
     if (tutorialStep.action === "end" && state.activePlayerId === "enemy") setTutorialStepIndex((step) => step + 1);
   }, [selectedCardId, state.activePlayerId, state.currentTurn?.cardsPlayed, state.lastRoll, tutorialStep?.action]);
 
-  if (!currentDeckLoadout.isReady) {
+  if (!currentDeckLoadout.isReady && (!isOnlineMode || onlineAuthReady)) {
     return (
       <main className="matchPage onlineMatchmakingPage">
         <div className="matchBackdrop" aria-hidden="true" />
@@ -1774,10 +1773,9 @@ export default function MatchPage() {
             <div className="onlineAuthGate">
               <div className="onlineAuthGateCopy">
                 <span>НУЖНА АВТОРИЗАЦИЯ</span>
-                <b>Войди в FRAKTUM Cloud</b>
-                <p>Локальный ник «{playerName}» не является аккаунтом Supabase. Вход нужен только один раз — сессия сохранится в браузере.</p>
+                <b>Запусти игру из Fraktum Launcher</b>
+                <p>Для онлайн-матчей нужен авторизованный аккаунт лаунчера и доступ к сети.</p>
               </div>
-              <CloudAccountPanel />
             </div>
           ) : null}
 

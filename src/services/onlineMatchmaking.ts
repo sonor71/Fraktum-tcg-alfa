@@ -99,7 +99,7 @@ function onlineBackendError(error: unknown, context: string) {
     message.toLowerCase().includes("login") ||
     message.toLowerCase().includes("auth session missing")
   ) {
-    return new Error("Сначала войди в FRAKTUM Cloud в разделе «Профиль».");
+    return new Error("Открой игру из Fraktum Launcher с авторизованным аккаунтом.");
   }
 
   return new Error(`${context}: ${message}`);
@@ -145,14 +145,9 @@ function normalizeRoom(data: unknown): OnlineMatchRoom {
 
 async function requireAuthenticatedUser() {
   const client = requireSupabase();
-  await syncSupabaseSessionFromLauncher();
-
-  const { data: sessionData, error: sessionError } = await client.auth.getSession();
-  if (sessionError) throw sessionError;
-
-  const session = sessionData.session;
+  const session = await syncSupabaseSessionFromLauncher();
   if (!session?.user) {
-    throw new Error("AUTH_REQUIRED: Войди в FRAKTUM Cloud перед онлайн-матчем.");
+    throw new Error("AUTH_REQUIRED: Запусти игру из Fraktum Launcher.");
   }
 
   return { client, user: session.user };
@@ -206,7 +201,7 @@ export async function createFriendOnlineRoom(
     const playerSnapshot: OnlinePlayerSnapshot = {
       ...snapshot,
       userId: user.id,
-      playerName: snapshot.playerName || user.email || "FRAKTUM Player",
+      playerName: snapshot.playerName || "FRAKTUM Player",
       createdAt: new Date().toISOString(),
     };
 
@@ -234,7 +229,7 @@ export async function joinFriendOnlineRoom(
     const playerSnapshot: OnlinePlayerSnapshot = {
       ...snapshot,
       userId: user.id,
-      playerName: snapshot.playerName || user.email || "FRAKTUM Player",
+      playerName: snapshot.playerName || "FRAKTUM Player",
       createdAt: new Date().toISOString(),
     };
 
@@ -260,7 +255,7 @@ export async function joinOnlineMatchmaking(
     const playerSnapshot: OnlinePlayerSnapshot = {
       ...snapshot,
       userId: user.id,
-      playerName: snapshot.playerName || user.email || "FRAKTUM Player",
+      playerName: snapshot.playerName || "FRAKTUM Player",
       createdAt: new Date().toISOString(),
     };
 

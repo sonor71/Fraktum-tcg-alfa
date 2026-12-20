@@ -1,3 +1,4 @@
+import { isSupabaseConfigured } from "../../services/supabaseClient";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { splitDeckSelection } from "../../game/deckRules";
@@ -232,13 +233,17 @@ export default function TriadMatchPage() {
       <section className="triad-lobby">
         <h2>Приватный матч 1×1×1</h2>
         <p>Каждый сам за себя. Побеждает первый, кто выиграет три боя.</p>
-        <button type="button" onClick={() => void enterRoom(false)} disabled={busy}>СОЗДАТЬ КОМНАТУ</button>
-        <p>Или войди по коду друга:</p>
-        <div className="triad-lobby-join">
-          <input aria-label="Код комнаты" maxLength={6} value={roomCode} placeholder="6-ЗНАЧНЫЙ КОД"
-            onChange={(e) => setRoomCode(e.target.value.toUpperCase())} />
-          <button type="button" onClick={() => void enterRoom(true)} disabled={busy || roomCode.length !== 6}>ВОЙТИ</button>
-        </div>
+        {isSupabaseConfigured() ? (
+          <>
+            <button type="button" onClick={() => void enterRoom(false)} disabled={busy}>СОЗДАТЬ КОМНАТУ</button>
+            <p>Или войди по коду друга:</p>
+            <div className="triad-lobby-join">
+              <input aria-label="Код комнаты" maxLength={6} value={roomCode} placeholder="6-ЗНАЧНЫЙ КОД"
+                onChange={(e) => setRoomCode(e.target.value.toUpperCase())} />
+              <button type="button" onClick={() => void enterRoom(true)} disabled={busy || roomCode.length !== 6}>ВОЙТИ</button>
+            </div>
+          </>
+        ) : <p role="status">Войдите в Fraktum Launcher и запустите игру из лаунчера.</p>}
         {error && <p role="alert" className="triad-error">{error}</p>}
       </section>
     </main>
