@@ -1693,7 +1693,7 @@ export default function MatchPage() {
     if (tutorialStep.action === "end" && state.activePlayerId === "enemy") setTutorialStepIndex((step) => step + 1);
   }, [selectedCardId, state.activePlayerId, state.currentTurn?.cardsPlayed, state.lastRoll, tutorialStep?.action]);
 
-  if (!currentDeckLoadout.isReady) {
+  if (!currentDeckLoadout.isReady && (!isOnlineMode || onlineAuthReady)) {
     return (
       <main className="matchPage onlineMatchmakingPage">
         <div className="matchBackdrop" aria-hidden="true" />

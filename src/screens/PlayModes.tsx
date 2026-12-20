@@ -1,3 +1,4 @@
+import { isSupabaseConfigured } from "../services/supabaseClient";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FRAKTUM_MAIN_DECK_SIZE, splitDeckSelection } from "../game/deckRules";
@@ -12,7 +13,11 @@ export default function PlayModes() {
   const deckReady = mainDeckCount === FRAKTUM_MAIN_DECK_SIZE;
   const [tutorialEnabled, setTutorialEnabled] = useState(() => shouldDefaultTutorial("ai"));
 
-  const openMatch = (path: string) => {
+  const openMatch = (path: string, requiresLauncher = false) => {
+    if (requiresLauncher && !isSupabaseConfigured()) {
+      nav(path);
+      return;
+    }
     if (!deckReady) {
       nav("/deck");
       return;
@@ -85,7 +90,7 @@ export default function PlayModes() {
                 Создай код комнаты и отправь его другу либо найди случайного соперника.
               </p>
             </div>
-            <button className="playActionBtn isOpen" type="button" onClick={() => openMatch("/match/online")}>
+            <button className="playActionBtn isOpen" type="button" onClick={() => openMatch("/match/online", true)}>
               НАЙТИ ИГРОКА
             </button>
           </div>
@@ -111,7 +116,7 @@ export default function PlayModes() {
               <div className="playModeSubtitle">комната по коду для троих</div>
               <p className="playModeDescription">Создай комнату и передай код двум друзьям. Ходы и действия синхронизируются между участниками.</p>
             </div>
-            <button className="playActionBtn isOpen" type="button" onClick={() => openMatch("/match/triad/private")}>КОМНАТА ПО КОДУ</button>
+            <button className="playActionBtn isOpen" type="button" onClick={() => openMatch("/match/triad/private", true)}>КОМНАТА ПО КОДУ</button>
           </div>
         </section>
       </div>

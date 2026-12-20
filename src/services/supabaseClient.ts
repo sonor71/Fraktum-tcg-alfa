@@ -61,7 +61,7 @@ async function readConnection() {
     const bridge = window.fraktumGameAuth;
     if (bridge?.protocol !== 1) throw new Error("Не найден канал авторизации лаунчера.");
     const result = validateLauncherConnection(await bridge.getConnection(), pinned ?? undefined);
-    updateAuth(true);
+    if (pinned) updateAuth(true);
     return result;
   } catch (error) {
     updateAuth(false);
@@ -91,11 +91,12 @@ export function initializeLauncherConnection(): Promise<FraktumCloudSession | nu
       return null;
     }
     const connection = await readConnection();
-    pinned = { userId: connection.userId, url: connection.url, publishableKey: connection.publishableKey };
     // Only the launcher owns the refresh token. Supabase asks for an access token when needed.
-    supabase = createClient(pinned.url, pinned.publishableKey, {
+    supabase = createClient(connection.url, connection.publishableKey, {
       accessToken: async () => (await readConnection()).accessToken,
     });
+    pinned = { userId: connection.userId, url: connection.url, publishableKey: connection.publishableKey };
+    updateAuth(true);
     return { user: { id: pinned.userId } };
   })().catch(error => {
     initializing = null;

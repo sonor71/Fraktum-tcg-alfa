@@ -20,13 +20,10 @@ export async function getUnifiedFraktumIdentity(): Promise<UnifiedFraktumIdentit
 export async function syncUnifiedFraktumIdentityToGame() {
   const identity = await getUnifiedFraktumIdentity();
   if (!identity) return null;
-  // Only identity metadata is mirrored. Client-local inventory, money and progression
-  // must NOT overwrite authoritative data on TatNet.
-  const { error } = await requireSupabase().from("game_profiles").upsert({
-    user_id: identity.userId, display_name: identity.displayName,
-    avatar_url: identity.avatarUrl || null, updated_at: new Date().toISOString(),
-  }, { onConflict: "user_id" });
-  if (error) throw error;
+  // The TatNet profile owns identity; game progress remains in its account partition.
+  if ((await syncSupabaseSessionFromLauncher())?.user.id !== identity.userId) {
+    throw new Error("Сеанс лаунчера сменился. Перезапустите игру.");
+  }
   useGameStore.setState({ playerName: identity.displayName, avatar: identity.avatarUrl || "/vite.svg" });
   return identity;
 }

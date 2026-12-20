@@ -31,6 +31,10 @@ function boot() {
 }
 
 export default function App() {
+  return <HashRouter><LauncherStartup /></HashRouter>;
+}
+
+function LauncherStartup() {
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -54,7 +58,7 @@ export default function App() {
   );
 
   return (
-    <HashRouter>
+    <>
       <SceneBackground />
       <BackgroundMusic />
       <CardPassportHost />
@@ -82,6 +86,6 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Shell>
-    </HashRouter>
+    </>
   );
 }
