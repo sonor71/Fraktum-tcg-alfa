@@ -934,6 +934,42 @@ function normalizePersistedState(persisted: unknown): ReturnType<typeof createIn
   };
 }
 
+function prepareCardGrants(state: Pick<GameState, "cardSerials" | "ownedCards">, cards: IncomingCardGrant[]) {
+  const serials = { ...state.cardSerials };
+  const now = Date.now();
+  const issued = cards.map((incoming, index) => {
+    const definition = CARDS_BY_ID[incoming.baseId];
+    if (!definition) throw new Error(`Unknown card baseId: ${incoming.baseId}`);
+
+    const forcedEdition = incoming.edition !== undefined || incoming.isFoil !== undefined;
+    const isFoil = forcedEdition
+      ? incoming.edition === "foil_serial" || incoming.isFoil === true
+      : rollFoilSerial(definition.rarity);
+
+    const nextSerial = (serials[incoming.baseId] ?? 0) + 1;
+    serials[incoming.baseId] = nextSerial;
+
+    return normalizeOwned(
+      definition,
+      createUniqueCardId(incoming.baseId, nextSerial),
+      incoming.obtainedAt ?? now + index,
+      incoming.packId,
+      {
+        edition: isFoil ? "foil_serial" : "serial",
+        isFoil,
+        isNew: incoming.isNew,
+      }
+    );
+  });
+  return {
+    issued,
+    update: {
+      ownedCards: [...issued, ...state.ownedCards].sort((a, b) => b.obtainedAt - a.obtainedAt),
+      cardSerials: serials,
+    },
+  };
+}
+
 export const useGameStore = create<GameState>()(
   persist(
     (set, get) => ({
@@ -1017,37 +1053,8 @@ export const useGameStore = create<GameState>()(
       addFree: (amount) => get().addCoins(amount),
 
       addOwnedCards: (cards) => {
-        const serials = { ...get().cardSerials };
-        const now = Date.now();
-        const issued = cards.map((incoming, index) => {
-          const definition = CARDS_BY_ID[incoming.baseId];
-          if (!definition) throw new Error(`Unknown card baseId: ${incoming.baseId}`);
-
-          const forcedEdition = incoming.edition !== undefined || incoming.isFoil !== undefined;
-          const isFoil = forcedEdition
-            ? incoming.edition === "foil_serial" || incoming.isFoil === true
-            : rollFoilSerial(definition.rarity);
-
-          const nextSerial = (serials[incoming.baseId] ?? 0) + 1;
-          serials[incoming.baseId] = nextSerial;
-
-          return normalizeOwned(
-            definition,
-            createUniqueCardId(incoming.baseId, nextSerial),
-            incoming.obtainedAt ?? now + index,
-            incoming.packId,
-            {
-              edition: isFoil ? "foil_serial" : "serial",
-              isFoil,
-              isNew: incoming.isNew,
-            }
-          );
-        });
-
-        set({
-          ownedCards: [...issued, ...get().ownedCards].sort((a, b) => b.obtainedAt - a.obtainedAt),
-          cardSerials: serials,
-        });
+        const { issued, update } = prepareCardGrants(get(), cards);
+        set(update);
         return issued;
       },
 
@@ -1398,10 +1405,11 @@ export const useGameStore = create<GameState>()(
       },
 
       claimBattlePassReward: (level) => {
+        const state = get();
         const safeLevel = toNonNegativeInteger(level);
-        const currentLevel = Math.min(BATTLE_PASS_MAX_LEVEL, Math.floor(get().battlePassXp / BATTLE_PASS_XP_STEP) + 1);
+        const currentLevel = Math.min(BATTLE_PASS_MAX_LEVEL, Math.floor(state.battlePassXp / BATTLE_PASS_XP_STEP) + 1);
         const reward = BATTLE_PASS_REWARDS[safeLevel];
-        if (!reward || safeLevel > currentLevel || get().claimedBattlePassRewards.includes(safeLevel)) return false;
+        if (!reward || safeLevel > currentLevel || state.claimedBattlePassRewards.includes(safeLevel)) return false;
 
         // Check reward validity before changing any player balance/inventory.
         const fixedCard = reward.kind === "card"
@@ -1410,42 +1418,47 @@ export const useGameStore = create<GameState>()(
         if (reward.kind === "card" && !fixedCard) return false;
         const pack = reward.kind === "pack" ? PACKS.find((item) => item.id === reward.packId) : null;
         if (reward.kind === "pack" && !pack) return false;
-        const chestRoll = reward.kind === "chest" ? rollBattlePassChestReward(get().ownedMusicDiscs) : null;
+        const chestRoll = reward.kind === "chest" ? rollBattlePassChestReward(state.ownedMusicDiscs) : null;
         const chestCard = chestRoll?.kind === "card"
           ? pickRandomCard(CARDS.filter((card) => card.rarity === chestRoll.rarity))
           : null;
 
-        if (reward.kind === "coins") get().addCoins(reward.amount);
-        if (reward.kind === "premium") get().addPremium(reward.amount);
-        if (reward.kind === "card" && fixedCard) {
-          get().addOwnedCards([{ baseId: fixedCard.id, packId: "battle-pass", isNew: true }]);
+        const update: Partial<GameState> = {
+          claimedBattlePassRewards: [...state.claimedBattlePassRewards, safeLevel].sort((a, b) => a - b),
+        };
+        let coinReward = reward.kind === "coins" ? reward.amount : 0;
+        if (reward.kind === "premium") update.premium = state.premium + reward.amount;
+        if (fixedCard) {
+          Object.assign(update, prepareCardGrants(state, [{ baseId: fixedCard.id, packId: "battle-pass", isNew: true }]).update);
         }
-        if (reward.kind === "pack" && pack) {
+        if (pack) {
           const sessionId = "pass-" + createPackSessionId(pack.id);
-          set({ pendingPackPurchases: {
-            ...prunePendingPurchases(get().pendingPackPurchases),
+          update.pendingPackPurchases = {
+            ...prunePendingPurchases(state.pendingPackPurchases),
             [sessionId]: { packId: pack.id, createdAt: Date.now() },
-          } });
+          };
         }
-        if (reward.kind === "chest" && chestRoll) {
+        if (chestRoll) {
           let drop: BattlePassChestDrop;
-          if (chestRoll.kind === "coins") {
-            get().addCoins(chestRoll.amount);
-            drop = chestRoll;
-          } else if (chestRoll.kind === "disc") {
-            set({ ownedMusicDiscs: [...new Set([...get().ownedMusicDiscs, chestRoll.discId])].sort((a, b) => a - b) });
+          if (chestRoll.kind === "disc") {
+            update.ownedMusicDiscs = [...new Set([...state.ownedMusicDiscs, chestRoll.discId])].sort((a, b) => a - b);
             drop = chestRoll;
           } else if (chestCard) {
-            get().addOwnedCards([{ baseId: chestCard.id, packId: "battle-pass-chest", isNew: true }]);
+            Object.assign(update, prepareCardGrants(state, [{ baseId: chestCard.id, packId: "battle-pass-chest", isNew: true }]).update);
             drop = { kind: "card", rarity: chestCard.rarity, cardTitle: chestCard.title, cardBaseId: chestCard.id };
           } else {
-            get().addCoins(250);
-            drop = { kind: "coins", amount: 250 };
+            coinReward = chestRoll.kind === "coins" ? chestRoll.amount : 250;
+            drop = { kind: "coins", amount: coinReward };
           }
-          set({ battlePassChestDrops: { ...get().battlePassChestDrops, [safeLevel]: drop } });
+          update.battlePassChestDrops = { ...state.battlePassChestDrops, [safeLevel]: drop };
+        }
+        if (coinReward) {
+          update.coins = state.coins + coinReward;
+          update.free = update.coins;
         }
 
-        set({ claimedBattlePassRewards: [...get().claimedBattlePassRewards, safeLevel].sort((a, b) => a - b) });
+        // Publish the reward and its receipt together, including to persistence subscribers.
+        set(update);
         return true;
       },
 

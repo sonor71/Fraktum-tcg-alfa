@@ -7,8 +7,14 @@ on:
       - 'src/components/sceneBackgroundCycle.ts'
       - 'src/components/CardPassport/**'
       - 'src/screens/Profile.tsx'
+      - 'src/screens/FraktumPass.tsx'
+      - 'src/screens/fraktum-pass.css'
+      - 'src/ui/shell.tsx'
+      - 'src/ui/fraktum-menu-home-v3.css'
+      - 'src/useGameStore.ts'
       - 'src/ui/fraktum-shared-scene.css'
       - 'scripts/check-scene-ui.mjs'
+      - 'scripts/check-home-pass.mjs'
       - 'scripts/check-launcher-auth.mjs'
       - 'src/App.tsx'
       - 'src/services/supabaseClient*.ts'
@@ -48,6 +54,7 @@ jobs:
           npm run preview -- --host 127.0.0.1 --port 4175 > /tmp/scene-ui-server.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4175/ > /dev/null && break; sleep 1; done
           node scripts/check-launcher-auth.mjs
+          node scripts/check-home-pass.mjs
           node scripts/check-scene-ui.mjs
       - name: Package compatible TCG for private acceptance
         if: github.head_ref == 'integration/tatnet-launcher-auth'

@@ -38,6 +38,24 @@ describe("FRAKTUM PASS: 30 real rewards, shop packs and chest drops", () => {
     expect(store.claimBattlePassReward(12)).toBe(false);
   });
 
+  it("publishes the balance and claim marker together, even if a subscriber attempts to claim again", () => {
+    useGameStore.setState({ battlePassXp: 0, coins: 300, free: 300, claimedBattlePassRewards: [] });
+    const observed: { coins: number; claimed: number[] }[] = [];
+    let retried = false;
+    const unsubscribe = useGameStore.subscribe(state => {
+      observed.push({ coins: state.coins, claimed: state.claimedBattlePassRewards });
+      if (retried) return;
+      retried = true;
+      expect(state.claimBattlePassReward(1)).toBe(false);
+    });
+    try {
+      expect(useGameStore.getState().claimBattlePassReward(1)).toBe(true);
+      expect(observed).toEqual([{ coins: 400, claimed: [1] }]);
+    } finally {
+      unsubscribe();
+    }
+  });
+
   it("rolls a chest into real currency and saves its exact result", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     useGameStore.setState({ battlePassXp: 1100, coins: 300, free: 300,

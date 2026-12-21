@@ -37,7 +37,6 @@ const TILES: Record<string, Tile> = {
   coin: { x: 768, y: 96, w: 32, h: 32 },
   coins: { x: 800, y: 96, w: 48, h: 48 },
   chest: { x: 848, y: 96, w: 64, h: 64 },
-  claim: { x: 768, y: 160, w: 98, h: 48 },
   lvl: { x: 878, y: 160, w: 4, h: 8 },
   lineFill: { x: 768, y: 256, w: 40, h: 12 },
   lineTail: { x: 808, y: 256, w: 24, h: 12 },
@@ -79,21 +78,26 @@ function Sprite({ name, scale = 2, className = "", style }: {
   }} />;
 }
 
-function AnimatedSprite({ kind, frames, scale = 3, interval = 90, className = "" }: {
-  kind: "coinSpin" | "chestOpen" | "rewardBurst";
+function useSpriteCycle(frames: number, holdFrames = 0) {
+  const [frame, setFrame] = useState(0);
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  useEffect(() => {
+    if (reduced) return;
+    const timer = window.setInterval(() => {
+      setFrame((previous) => (previous + 1) % (frames + holdFrames));
+    }, 90);
+    return () => window.clearInterval(timer);
+  }, [frames, holdFrames, reduced]);
+  return reduced ? frames - 1 : Math.min(frames - 1, frame);
+}
+
+function AnimatedSprite({ kind, frames, scale = 3, className = "" }: {
+  kind: "coinSpin" | "rewardBurst";
   frames: number;
   scale?: number;
-  interval?: number;
   className?: string;
 }) {
-  const [frame, setFrame] = useState(0);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => {
-      setFrame((previous) => Math.min(frames - 1, previous + 1));
-    }, interval);
-    return () => window.clearInterval(timer);
-  }, [frames, interval]);
+  const frame = useSpriteCycle(frames);
   return <Sprite name={`${kind}-${frame}`} scale={scale} className={className} />;
 }
 
@@ -136,21 +140,16 @@ function chestDropLabel(drop: BattlePassChestDrop) {
 /** Show the *actual* chest drop sprite coming out of the opened chest.
  * This is a separate layer, so the chest lid moves first, then the prize rises out. */
 function ChestLootReveal({ drop }: { drop: BattlePassChestDrop }) {
-  const [uncovered, setUncovered] = useState(false);
-  useEffect(() => {
-    setUncovered(false);
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = window.setTimeout(() => setUncovered(true), reduced ? 0 : 1400);
-    return () => window.clearTimeout(timer);
-  }, [drop]);
+  const lastFrame = 15;
+  const frame = useSpriteCycle(lastFrame + 1, 16);
 
   const cardArt = drop.kind === "card"
     ? CARDS_BY_ID[drop.cardBaseId]?.frontSrc || CARDS_BY_ID[drop.cardBaseId]?.image || "/cards/card-back.png"
     : null;
 
   return <div className="fpChestLootStage">
-    <AnimatedSprite kind="chestOpen" frames={16} scale={3} className="fpChestLootBody" />
-    {uncovered ? <div className="fpChestLootItem" aria-label={chestDropLabel(drop)}>
+    <Sprite name={`chestOpen-${frame}`} scale={3} className="fpChestLootBody" />
+    {frame === lastFrame ? <div className="fpChestLootItem" aria-label={chestDropLabel(drop)}>
       {drop.kind === "coins"
         ? <Sprite name={drop.amount >= 200 ? "coins" : "coin"} scale={2.2} className="fpChestPrizeSprite" />
         : drop.kind === "disc"
@@ -168,6 +167,7 @@ const REWARDS = Array.from({ length: PASS_LEVELS }, (_, i) => ({ level: i + 1, r
 export default function FraktumPass() {
   const navigate = useNavigate();
   const track = useRef<HTMLDivElement>(null);
+  const rewardDialog = useRef<HTMLDialogElement>(null);
   const xp = useGameStore((s) => s.battlePassXp);
   const coins = useGameStore((s) => s.coins);
   const premium = useGameStore((s) => s.premium);
@@ -187,10 +187,7 @@ export default function FraktumPass() {
   const canClaim = selected <= currentLevel && !isClaimed;
 
   useEffect(() => {
-    if (!reveal) return;
-    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setReveal(null); };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
+    if (reveal && !rewardDialog.current?.open) rewardDialog.current?.showModal();
   }, [reveal]);
 
   const moveTrack = (direction: number) => {
@@ -198,18 +195,20 @@ export default function FraktumPass() {
     track.current?.scrollBy({ left: direction * 520, behavior: reduced ? "auto" : "smooth" });
   };
 
-  function handleClaim() {
-    if (!selectedReward || !canClaim) return;
-    const beforeCardIds = new Set(useGameStore.getState().ownedCards.map((card) => card.instanceId));
-    const success = claimReward(selected);
+  function selectReward(level: number, reward: Reward) {
+    setSelected(level);
+    setNotice("");
+    const before = useGameStore.getState();
+    if (reveal || level > currentLevel || before.claimedBattlePassRewards.includes(level)) return;
+    const beforeCardIds = new Set(before.ownedCards.map((card) => card.instanceId));
+    const success = claimReward(level);
     if (!success) {
       setNotice("Награду пока нельзя получить. Проверь опыт пасса и состояние инвентаря.");
       return;
     }
     const newCard = useGameStore.getState().ownedCards.find((card) => !beforeCardIds.has(card.instanceId));
-    setReveal({ reward: selectedReward, level: selected, cardName: newCard?.title, cardSrc: newCard?.frontSrc,
-      chestDrop: useGameStore.getState().battlePassChestDrops[selected] });
-    setNotice("");
+    setReveal({ reward, level, cardName: newCard?.title, cardSrc: newCard?.frontSrc,
+      chestDrop: useGameStore.getState().battlePassChestDrops[level] });
   }
 
   return <section className="fpRoot" aria-label="FRAKTUM PASS">
@@ -258,7 +257,7 @@ export default function FraktumPass() {
                 <button type="button"
                   className={`fpRewardNode ${top ? "is-top" : "is-bottom"} ${active ? "is-selected" : ""} ${locked ? "is-locked" : ""} ${taken ? "is-taken" : ""}`}
                   style={{ left: point - 79, top: top ? 0 : 308 }}
-                  onClick={() => { setSelected(level); setNotice(""); }}
+                  onClick={() => selectReward(level, reward)}
                   aria-label={`Уровень ${level}: ${kindLabel(reward)}. ${taken ? "Получено" : locked ? "Закрыто" : "Доступно"}`} aria-pressed={active}>
                   <span className="fpRewardLevel">{String(level).padStart(2, "0")}</span>
                   <span className="fpRewardVisual">{rewardIcon(reward, reward.kind === "pack" ? 3 : reward.kind === "card" ? 1.35 : reward.kind === "chest" ? 1.6 : reward.kind === "coins" && reward.amount >= 200 ? 1.8 : 2.5)}</span>
@@ -278,9 +277,6 @@ export default function FraktumPass() {
             : selectedReward?.kind === "pack" ? "Настоящий пак из магазина. После получения ищи его в Инвентарь → Общий инвентарь → Паки."
             : selectedReward?.kind === "chest" ? "При открытии сундука выпадают монеты, случайная карта или одна из десяти коллекционных пластинок."
             : selectedReward?.kind === "premium" ? "Премиальная валюта начисляется на баланс." : "Игровые монеты начисляются на баланс."}</p></div>
-        <button className="fpClaimButton" type="button" onClick={handleClaim} disabled={!canClaim} aria-label={canClaim ? `Получить: ${kindLabel(selectedReward)}` : isClaimed ? "Награда уже получена" : "Награда пока закрыта"}>
-          <Sprite name="claim" scale={1.65} /><span>{isClaimed ? "ПОЛУЧЕНО" : canClaim ? "ПОЛУЧИТЬ" : "ЗАКРЫТО"}</span>
-        </button>
       </section>
       {notice ? <div className="fpNotice" role="status">{notice}</div> : null}
       <section className="fpDiscs" aria-label="Примеры музыкальных дисков">
@@ -292,8 +288,9 @@ export default function FraktumPass() {
         <p className="fpDiscNote">ВЫБРАН ДИСК {String(activeDisc).padStart(2, "0")} · {ownedDiscs.includes(activeDisc) ? "В КОЛЛЕКЦИИ" : "НЕ НАЙДЕН"}</p>
       </section>
     </div>
-    {reveal ? <div className="fpRevealScrim" role="presentation" onClick={() => setReveal(null)}>
-      <div className="fpRevealPanel" role="dialog" aria-modal="true" aria-label="Награда получена" onClick={(event) => event.stopPropagation()}>
+    {reveal ? <dialog ref={rewardDialog} className="fpRevealScrim" aria-label="Награда получена"
+      onClose={() => setReveal(null)}>
+      <div className="fpRevealPanel">
         <span className="fpKicker">УРОВЕНЬ {reveal.level} ПРОЙДЕН</span><h2>НАГРАДА ПОЛУЧЕНА!</h2>
         <div className={`fpRevealArt ${reveal.reward.kind === "chest" ? "fpRevealArt--chest" : ""}`}>
           <AnimatedSprite kind="rewardBurst" frames={15} scale={3.3} className="fpRevealBurst" />
@@ -303,13 +300,13 @@ export default function FraktumPass() {
             : reveal.reward.kind === "card" ? <img className="fpRevealCardArt"
                 src={reveal.cardSrc ?? "/cards/card-back.png"} alt={reveal.cardName ?? "Карта"} draggable={false} />
             : reveal.reward.kind === "coins" ? <AnimatedSprite kind="coinSpin" frames={16} scale={3} className="fpRevealCoin" />
-            : <Sprite name="coin" scale={4} className="fpPremiumCoin fpRevealCoin" />}
+            : <AnimatedSprite kind="coinSpin" frames={16} scale={3} className="fpPremiumCoin fpRevealCoin" />}
         </div>
         {reveal.chestDrop ? null : <strong>{reveal.cardName ?? kindLabel(reveal.reward)}</strong>}
         {reveal.reward.kind === "pack" ? <button type="button" className="fpRevealOpenPack"
           onClick={() => navigate("/inventory", { state: { view: "items" } })}>МОИ ПАКИ В ИНВЕНТАРЕ</button> : null}
-        <button type="button" className="fpRevealClose" onClick={() => setReveal(null)}>ПРОДОЛЖИТЬ</button>
+        <button type="button" className="fpRevealClose" onClick={() => rewardDialog.current?.close()} autoFocus>ПРОДОЛЖИТЬ</button>
       </div>
-    </div> : null}
+    </dialog> : null}
   </section>;
 }

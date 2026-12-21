@@ -17,12 +17,13 @@ const NAV_ITEMS = [
 export default function Shell({ children }: PropsWithChildren) {
   const location = useLocation();
   const navigate = useNavigate();
+  const isHome = location.pathname === "/";
   const isMatch = location.pathname.startsWith("/match/");
 
   return (
     <div className={isMatch ? "coreShell coreShell--match" : "coreShell"}>
 
-      {!isMatch ? (
+      {!isHome && !isMatch ? (
         <header className="coreShellHeader">
           <button className="coreBrand" type="button" onClick={() => navigate("/")}>
             FRAKTUM
