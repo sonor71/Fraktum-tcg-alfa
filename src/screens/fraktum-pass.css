@@ -51,12 +51,6 @@
 #root .fpDetailCopy {flex:1;min-width:0}
 #root .fpDetailCopy h2 {font:900 clamp(17px,2vw,25px)/1.2 Consolas,monospace !important;color:#fff1c9!important;margin:7px 0!important}
 #root .fpDetailCopy p {font-size:11px;line-height:1.4;margin:0;color:#cbb89e}
-#root .fpClaimButton { flex: none;position:relative;border:0;padding:0;width:162px;height:80px;background:none!important;cursor:pointer;color:#fce6b0;}
-#root .fpClaimButton .fpSprite {position:absolute;top:0;left:0;}
-#root .fpClaimButton span:not(.fpSprite) {position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1;font:900 12px Consolas,monospace;text-shadow:2px 2px #2f1b1a}
-#root .fpClaimButton:hover:not(:disabled) {filter:brightness(1.25)}
-#root .fpClaimButton:active:not(:disabled) {transform:translateY(2px)}
-#root .fpClaimButton:disabled {opacity:.6;cursor:not-allowed;}
 #root .fpNotice {padding:14px 19px;margin-top:16px;background:#351b21;border:2px solid #b0584d;color:#ffe9c5;font-size:12px;}
 #root .fpDiscs {margin-top:23px;padding:22px 24px;background:#18111ce8;border:2px solid #78563b;box-shadow:4px 4px #09050d}
 #root .fpDiscsHeading {display:flex;align-items:flex-end;justify-content:space-between;gap:18px}
@@ -67,8 +61,10 @@
 #root .fpDiscChoice.is-active,#root .fpDiscChoice:hover {background:#3b2034;border-color:#dfa65e}
 #root .fpDiscChoice span:not(.fpSprite) {font-size:10px;}
 #root .fpDiscNote {color:#bba789;font-size:10px;margin:13px 0 0}
-#root .fpRevealScrim {position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;padding:15px;background:rgba(4,2,8,.86)}
-#root .fpRevealPanel {width:min(440px,100%);display:flex;align-items:center;flex-direction:column;padding:26px 18px 30px;text-align:center;border:4px solid #c99b5b;background:#271a2b;color:#fbecc3;box-shadow:8px 8px #09050b, inset 0 0 0 3px #513b39;}
+#root .fpRevealScrim {inset:0;width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;margin:0;border:0;padding:15px;background:rgba(4,2,8,.86);overflow:auto}
+#root .fpRevealScrim[open] {display:grid;place-items:safe center}
+#root .fpRevealScrim::backdrop {background:transparent}
+#root .fpRevealPanel {box-sizing:border-box;width:min(440px,100%);display:flex;align-items:center;flex-direction:column;padding:26px 18px 30px;text-align:center;border:4px solid #c99b5b;background:#271a2b;color:#fbecc3;box-shadow:8px 8px #09050b, inset 0 0 0 3px #513b39;}
 #root .fpRevealPanel h2 {margin:9px 0 4px!important;font:900 24px Consolas,monospace!important;color:#ffe3a2!important}
 #root .fpRevealArt {position:relative;width:220px;height:218px;display:flex;align-items:center;justify-content:center;}
 #root .fpRevealBurst {position:absolute;left:4px;top:3px;z-index:0}
@@ -84,7 +80,6 @@
  #root .fpProgressInfo {align-items:flex-start}
  #root .fpDetail {padding:13px 14px;flex-wrap:wrap}
  #root .fpDetailIcon {width:70px;height:76px}
- #root .fpClaimButton {margin-left:auto}
  #root .fpDiscsHeading {flex-direction:column;align-items:flex-start}
  #root .fpDiscsHeading p {text-align:left}
  #root .fpRailSection {padding:12px 7px 8px}
@@ -96,11 +91,9 @@
  #root .fpLevel {flex-direction:column;align-items:flex-start;gap:6px}
  #root .fpDetail {justify-content:center;text-align:center}
  #root .fpDetailCopy {flex-basis:200px}
- #root .fpClaimButton {margin:0 auto}
  #root .fpDiscs {padding:15px 11px}
  #root .fpDiscChoice {min-width:62px}
 }
-@media (prefers-reduced-motion:reduce) { #root .fpClaimButton:active:not(:disabled) {transform:none} }
 
 
 /* Native pixel-art alignment: the 44px rail has a 12px-high hollow

@@ -17,8 +17,8 @@
   align-items: center;
   justify-content: flex-start;
   width: 100%;
-  min-height: calc(100dvh - 52px) !important;
-  padding: 0 44px 24px 30px !important;
+  min-height: 100dvh !important;
+  padding: 24px 44px 24px 30px !important;
   overflow: hidden;
   background: #080d19 url('/ui/fraktum/menu/backgrounds/phon1.png') center / cover no-repeat !important;
 }
@@ -170,7 +170,7 @@
 /* Medium desktop: maintain readable labels while fitting both columns. */
 @media (min-width: 1051px) and (max-width: 1450px) {
   #root .coreMenuRoot.coreMenuRoot--homeV2 {
-    padding: 8px 22px 20px !important;
+    padding: 20px 22px !important;
   }
   #root .coreMenuRoot--homeV2 .coreMenuLayout {
     grid-template-columns: minmax(320px, 31fr) minmax(0, 55fr) !important;
@@ -184,9 +184,8 @@
 @media (max-width: 1050px) {
   #root .coreMenuRoot.coreMenuRoot--homeV2 {
     display: block;
-    min-height: auto !important;
     overflow: visible;
-    padding: 18px 12px calc(100px + env(safe-area-inset-bottom)) !important;
+    padding: 18px 12px calc(24px + env(safe-area-inset-bottom)) !important;
   }
   #root .coreMenuRoot--homeV2 .coreMenuLayout {
     width: min(760px, 100%) !important;
@@ -222,9 +221,6 @@
   #root .coreMenuRoot--homeV2 .coreMenuHeading h1 { font-size: 16px !important; }
 }
 @media (max-height: 740px) and (min-width: 1051px) {
-  #root .coreMenuRoot.coreMenuRoot--homeV2 {
-    min-height: calc(100dvh - 52px) !important;
-  }
   #root .coreMenuRoot--homeV2 .coreMenuPanel { height: max(540px, 80dvh); }
   #root .coreMenuRoot--homeV2 .coreMenuNews { height: max(465px, 62dvh); }
 }
