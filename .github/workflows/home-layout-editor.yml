@@ -40,6 +40,7 @@ jobs:
           test -n "$key"
           echo "::add-mask::$key"
           echo "LAYOUT_QA_KEY=$key" >> "$GITHUB_ENV"
+          echo "VITE_TATNET_PUBLISHABLE_KEY=$key" >> "$GITHUB_ENV"
           echo "LAYOUT_QA_DB_CONTAINER=supabase_db_fraktum-layout" >> "$GITHUB_ENV"
       - name: Install Chromium
         run: |

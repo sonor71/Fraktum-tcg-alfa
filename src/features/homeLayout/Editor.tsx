@@ -44,13 +44,13 @@ export default function HomeLayoutEditor() {
       if (active) setSetup({ admin, current });
     }
     void open().catch(error => { if (active) setError(message(error)); });
+    function closeAccess() {
+      if (!active) return;
+      setSetup(undefined);
+      setError("Не удалось подтвердить права администратора. Откройте редактор снова после проверки подключения к лаунчеру.");
+    }
     const timer = window.setInterval(() => {
-      void layoutAdmin().then(admin => {
-        if (active && !admin) {
-          setSetup(undefined);
-          setError("Сеанс администратора завершён. Откройте редактор снова после входа в лаунчер.");
-        }
-      }).catch(() => undefined);
+      void layoutAdmin().then(admin => { if (!admin) closeAccess(); }).catch(closeAccess);
     }, 60_000);
     return () => { active = false; window.clearInterval(timer); };
   }, []);

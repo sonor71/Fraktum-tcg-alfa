@@ -1,10 +1,10 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { publicTatNetUrl, requireSupabase, syncSupabaseSessionFromLauncher } from "../../services/supabaseClient";
+import { isPublicTatNetKey, publicTatNetUrl, requireSupabase, syncSupabaseSessionFromLauncher } from "../../services/supabaseClient";
 import { emptyLayout, parseLayout, type Layout } from "./model";
 
 const bucket = "fraktum-home-layout";
 const key = import.meta.env.VITE_TATNET_PUBLISHABLE_KEY;
-const guest = typeof key === "string" && /^sb_publishable_[\w-]+$/.test(key)
+const guest = isPublicTatNetKey(key)
   ? createClient(publicTatNetUrl, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } })
   : null;
 

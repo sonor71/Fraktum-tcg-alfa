@@ -222,8 +222,8 @@ try {
   await expect(image).toBeVisible();
   assert.deepEqual((await snapshot()).layout, published.layout);
 
-  for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
-    const visitor = await browserPage(browser, player, viewport);
+  for (const [account, viewport] of [[undefined, { width: 1440, height: 1000 }], [player, { width: 390, height: 844 }]]) {
+    const visitor = await browserPage(browser, account, viewport);
     await visitor.goto(base);
     const action = visitor.locator('[data-home-id="play"]');
     await expect(action).toBeVisible();
