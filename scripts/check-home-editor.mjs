@@ -196,7 +196,9 @@ try {
   await expect(inspector).toHaveCount(0);
   await play.click();
   await expect(page).toHaveURL(/#\/play$/);
+  await expect(page.locator(".playRoot")).toBeVisible();
   await page.goto(base + "/#/home-editor");
+  await expect(inspector).toBeVisible();
   await expect(image).toBeVisible();
 
   await button("Опубликовать").click();
