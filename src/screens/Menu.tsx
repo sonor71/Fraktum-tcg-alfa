@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PlayerIdentityChip } from "../features/PlayerIdentity";
+import { useHomeLayoutBindings } from "../features/homeLayout/bindings";
+import type { Scene } from "../features/homeLayout/model";
 import "./core-menu.css";
 
 const MAIN_ACTIONS = [
@@ -21,7 +23,10 @@ const NEWS = [
 const NEWS_INTERVAL_MS = 7000;
 const NEWS_SLIDE_TRANSITION_MS = 720;
 
-export default function Menu() {
+export default function Menu({ scene = {}, images = {}, editing = false }: {
+  scene?: Scene; images?: Record<string, string>; editing?: boolean;
+}) {
+  const { root, bind } = useHomeLayoutBindings(scene);
   const navigate = useNavigate();
   const [newsIndex, setNewsIndex] = useState(0);
   const [newsPaused, setNewsPaused] = useState(false);
@@ -58,10 +63,10 @@ export default function Menu() {
   const visibleNewsIndex = newsIndex % NEWS.length;
 
   return (
-    <section className="coreMenuRoot coreMenuRoot--homeV2">
+    <section ref={root} className="coreMenuRoot coreMenuRoot--homeV2">
       <div className="coreMenuLayout">
         <div className="coreMenuPanel">
-          <div className="coreMenuHeading">
+          <div className="coreMenuHeading" {...bind("heading")}>
             <div className="frMenuIdentity"><PlayerIdentityChip /></div>
             <p>FRAKTUM TCG</p>
             <h1>Собери колоду. Выйди на арену.</h1>
@@ -75,6 +80,7 @@ export default function Menu() {
                 type="button"
                 className={action.primary ? "coreMenuAction is-primary" : "coreMenuAction"}
                 data-icon={action.icon}
+                {...bind(action.icon)}
                 onClick={() => navigate(action.path)}
               >
                 <strong>{action.title}</strong>
@@ -83,13 +89,13 @@ export default function Menu() {
             ))}
           </div>
 
-          <button className="coreMenuSettings" type="button" onClick={() => navigate("/settings")}>
+          <button className="coreMenuSettings" {...bind("settings")} type="button" onClick={() => navigate("/settings")}>
             НАСТРОЙКИ
           </button>
         </div>
 
         <div className="coreMenuRightColumn">
-          <section className="coreMenuPassPreview" aria-label="Предпросмотр FRAKTUM PASS">
+          <section className="coreMenuPassPreview" {...bind("pass")} aria-label="Предпросмотр FRAKTUM PASS">
             <img
               className="coreMenuPassArt"
               src="/ui/fraktum/menu/pass/pass-packs.webp"
@@ -115,6 +121,7 @@ export default function Menu() {
 
           <aside
           className="coreMenuNews"
+          {...bind("news")}
           aria-label="Новости FRAKTUM TCG"
           onMouseEnter={() => setNewsPaused(true)}
           onMouseLeave={() => setNewsPaused(false)}
@@ -160,6 +167,15 @@ export default function Menu() {
           </div>
           </aside>
         </div>
+        {Object.entries(scene).map(([id, item]) => item.asset && (editing || images[item.asset]) ? (
+          <span key={id} data-home-id={id} data-home-decoration="" aria-hidden="true"
+            style={{ position: "absolute", left: item.x, top: item.y, width: item.width, height: item.height,
+              rotate: `${item.rotation}deg`, transformOrigin: "top left", zIndex: item.layer,
+              opacity: editing && !images[item.asset] ? 1 : item.opacity / 100,
+              pointerEvents: editing ? "auto" : "none" }}>
+            {images[item.asset] ? <img src={images[item.asset]} alt="" draggable={false} /> : null}
+          </span>
+        ) : null)}
       </div>
     </section>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import BackgroundMusic from "./components/BackgroundMusic";
 import SceneBackground from "./components/SceneBackground";
@@ -10,7 +10,8 @@ import Clubs from "./screens/Clubs";
 import Deck from "./screens/Deck";
 import Inventory from "./screens/Inventory";
 import Market from "./screens/Market";
-import Menu from "./screens/Menu";
+import HomePage from "./features/homeLayout/HomePage";
+import "./features/homeLayout/editor.css";
 import FraktumPass from "./screens/FraktumPass";
 import PackOpen from "./screens/PackOpen";
 import PlayModes from "./screens/PlayModes";
@@ -21,6 +22,8 @@ import SeasonCardsPreview from "./screens/SeasonCardsPreview";
 import { initializeLauncherConnection } from "./services/supabaseClient";
 import { syncUnifiedFraktumIdentityToGame } from "./services/fraktumCloudSync";
 import Shell from "./ui/shell";
+
+const HomeLayoutEditor = lazy(() => import("./features/homeLayout/Editor"));
 
 let bootPromise: Promise<void> | null = null;
 function boot() {
@@ -65,7 +68,10 @@ function LauncherStartup() {
 
       <Shell>
         <Routes>
-          <Route path="/" element={<Menu />} />
+          <Route path="/" element={<HomePage />} />
+          <Route path="/home-editor" element={
+            <Suspense fallback={<p role="status">Загрузка редактора…</p>}><HomeLayoutEditor /></Suspense>
+          } />
           <Route path="/pass" element={<FraktumPass />} />
           <Route path="/play" element={<PlayModes />} />
           <Route path="/inventory" element={<Inventory />} />

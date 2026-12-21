@@ -1,0 +1,253 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+
+const require = createRequire(process.env.SCENE_RUNNER_DIR ? process.env.SCENE_RUNNER_DIR + "/package.json" : import.meta.url);
+const { chromium, expect } = require("playwright/test");
+const api = new URL(process.env.LAYOUT_QA_API ?? "http://127.0.0.1:54321");
+const key = process.env.LAYOUT_QA_KEY;
+const database = process.env.LAYOUT_QA_DB_CONTAINER;
+const base = "http://127.0.0.1:4175";
+const tatnet = "https://16c0d51e8c6d8e76fa515c676ad928de.supa.tatnet.cloud";
+assert.equal(api.hostname, "127.0.0.1", "Run against a disposable local Supabase stack");
+assert(key && database?.startsWith("supabase_db_"), "Supply LAYOUT_QA_KEY and LAYOUT_QA_DB_CONTAINER");
+const sql = input => execFileSync("docker", ["exec", "-i", database, "psql", "-X", "-U", "postgres", "-v", "ON_ERROR_STOP=1"], {
+  input, encoding: "utf8",
+});
+const client = () => createClient(api.href, key, { auth: { persistSession: false, autoRefreshToken: false } });
+const uid = randomUUID();
+async function signup(kind) {
+  const account = client();
+  const result = await account.auth.signUp({ email: `${kind}-${uid}@example.com`, password: randomUUID() });
+  assert.ifError(result.error);
+  assert(result.data.session, "Enable autoconfirm for email on the disposable stack");
+  return { client: account, session: result.data.session };
+}
+const admin = await signup("editor");
+const player = await signup("player");
+for (const { session } of [admin, player]) assert.match(session.user.id, /^[0-9a-f-]{36}$/);
+sql(`
+  create table if not exists public.profiles(id uuid primary key, display_name text, username text, avatar_url text);
+  grant select on public.profiles to authenticated;
+  insert into public.profiles (id, display_name, username) values
+    ('${admin.session.user.id}', 'Layout admin', 'qa_admin'), ('${player.session.user.id}', 'Layout player', 'qa_player');
+  insert into fraktum_home_private.admins values ('${admin.session.user.id}');
+`);
+const guest = client();
+const snapshot = async () => {
+  const result = await guest.rpc("fraktum_home_current");
+  assert.ifError(result.error);
+  return result.data;
+};
+let beforeVersion = (await snapshot())?.version ?? 0;
+if (beforeVersion) {
+  const reset = await admin.client.rpc("fraktum_home_publish", {
+    expected_version: beforeVersion, document: { schema: 1, desktop: {}, compact: {} },
+  });
+  assert.ifError(reset.error);
+  beforeVersion = reset.data;
+}
+const denied = await player.client.rpc("fraktum_home_publish", {
+  expected_version: beforeVersion, document: { schema: 1, desktop: {}, compact: {} },
+});
+assert.equal(denied.error?.code, "42501");
+assert.equal((await player.client.rpc("fraktum_home_history")).error?.code, "42501");
+assert.equal((await guest.rpc("fraktum_home_can_edit")).error?.code, "42501");
+const png = await readFile(new URL("../public/ui/fraktum/menu/backgrounds/phon1.png", import.meta.url));
+const bucket = "fraktum-home-layout";
+const reserved = randomUUID() + ".png";
+assert((await player.client.storage.from(bucket).upload(reserved, png, { contentType: "image/png" })).error);
+assert.ifError((await admin.client.storage.from(bucket).upload(reserved, png, { contentType: "image/png" })).error);
+assert((await guest.storage.from(bucket).createSignedUrl(reserved, 60)).error, "Guest must not sign a draft image");
+assert((await admin.client.storage.from(bucket).upload(reserved, png, { contentType: "image/png", upsert: true })).error,
+  "Published files and undo references must be immutable");
+const invalid = await admin.client.rpc("fraktum_home_publish", {
+  expected_version: beforeVersion, document: { schema: 1, desktop: { made_up: { x: 5 } }, compact: {} },
+});
+assert.equal(invalid.error?.code, "22023");
+
+async function browserPage(browser, account, viewport = { width: 1440, height: 1000 }) {
+  const page = await browser.newPage({ viewport });
+  if (account) {
+    await page.addInitScript(connection => {
+      window.fraktumGameAuth = { protocol: 1, getConnection: async () => connection };
+    }, { userId: account.session.user.id, accessToken: account.session.access_token,
+      expiresAt: account.session.expires_at, url: tatnet, publishableKey: key });
+  }
+  await page.route("**/*", async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.origin === base) return route.continue();
+    if (url.origin !== tatnet) return route.abort();
+    const endpoint = new URL(url.pathname + url.search, api);
+    const headers = await request.allHeaders();
+    delete headers.host;
+    delete headers["content-length"];
+    delete headers["accept-encoding"];
+    const response = await fetch(endpoint, { method: request.method(), headers, body: request.postDataBuffer() ?? undefined });
+    const output = Object.fromEntries(response.headers);
+    delete output["content-encoding"];
+    delete output["content-length"];
+    await route.fulfill({ status: response.status, headers: output, body: Buffer.from(await response.arrayBuffer()) });
+  });
+  return page;
+}
+
+const browser = await chromium.launch();
+let page;
+try {
+  const ordinary = await browserPage(browser, player);
+  await ordinary.goto(base + "/#/home-editor");
+  await expect(ordinary.getByRole("status")).toContainText("Редактор доступен администраторам");
+  await ordinary.close();
+
+  page = await browserPage(browser, admin);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto(base);
+  await page.getByRole("link", { name: "Редактор главной" }).click();
+  await expect(page.getByRole("heading", { name: "Иерархия" })).toBeVisible();
+  const play = page.locator('[data-home-id="play"]');
+  const inspector = page.locator(".homeEditorInspector");
+  const field = name => inspector.getByLabel(name, { exact: true });
+  const button = name => page.getByRole("button", { name, exact: true });
+  const status = page.locator(".homeEditorToolbar").getByRole("status");
+
+  const rect = await play.boundingBox();
+  assert(rect);
+  const x = rect.x + rect.width * 0.4;
+  const y = rect.y + rect.height * 0.4;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 42, y + 22, { steps: 4 });
+  await page.mouse.up();
+  await expect(inspector.getByRole("heading", { name: "Арена" })).toBeVisible();
+  await expect(field("X")).toHaveValue("64");
+  await expect(field("Y")).toHaveValue("32");
+  await button("Отмена").click();
+  await expect(field("X")).toHaveValue("0");
+  await button("Повтор").click();
+  await expect(field("X")).toHaveValue("64");
+
+  async function dragHandle(axis, dx, dy) {
+    const handle = page.locator(`[data-handle="${axis}"]`);
+    const position = await handle.boundingBox();
+    assert(position);
+    const x = position.x + position.width / 2;
+    const y = position.y + position.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 4 });
+    await page.mouse.up();
+  }
+  const widthBefore = Number(await field("Ширина").inputValue());
+  const heightBefore = await field("Высота").inputValue();
+  await dragHandle("x", 32, 0);
+  assert(Number(await field("Ширина").inputValue()) > widthBefore);
+  await expect(field("Высота")).toHaveValue(heightBefore);
+
+  const setField = async (name, value) => {
+    await field(name).fill(String(value));
+    await field(name).press("Enter");
+  };
+  await setField("Ширина", 240);
+  await setField("Высота", 120);
+  await field("Пропорционально").check();
+  await setField("Ширина", 300);
+  await expect(field("Высота")).toHaveValue("150");
+  await dragHandle("scale", 20, 10);
+  const [scaledWidth, scaledHeight] = await Promise.all([field("Ширина").inputValue(), field("Высота").inputValue()]);
+  assert(Number(scaledWidth) > 300 && Math.abs(Number(scaledWidth) - 2 * Number(scaledHeight)) <= 1);
+  await setField("Ширина", 300);
+  await setField("Слой", 12);
+  await setField("Поворот, °", 8);
+  await setField("Непрозрачность, %", 80);
+  await expect(play).toHaveCSS("opacity", "0.8");
+  await expect(play).toHaveCSS("z-index", "12");
+
+  await page.getByLabel("Добавить PNG или WebP").setInputFiles({ name: "wall.png", mimeType: "image/png", buffer: png });
+  await expect(status).toHaveText("Изображение загружено");
+  const image = page.locator("[data-home-decoration] img");
+  await expect(image).toBeVisible();
+  assert(await image.evaluate(el => el.decode().then(() => el.naturalWidth > 0)));
+  const original = await image.getAttribute("src");
+  const webp = await page.evaluate(async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 32;
+    canvas.getContext("2d").fillRect(0, 0, 32, 32);
+    return canvas.toDataURL("image/webp").split(",")[1];
+  });
+  await page.getByLabel("Заменить изображение").setInputFiles({ name: "wall.webp", mimeType: "image/webp", buffer: Buffer.from(webp, "base64") });
+  await expect(status).toHaveText("Изображение загружено");
+  await expect(image).not.toHaveAttribute("src", original);
+  await button("Удалить изображение").click();
+  await expect(image).toHaveCount(0);
+  await button("Отмена").click();
+  await expect(image).toBeVisible();
+
+  await button("Сохранить черновик").click();
+  await expect(status).toHaveText("Черновик сохранён на этом устройстве");
+  await page.reload();
+  await expect(image).toBeVisible();
+  await button("Предпросмотр").click();
+  await expect(inspector).toHaveCount(0);
+  await play.click();
+  await expect(page).toHaveURL(/#\/play$/);
+  await page.goto(base + "/#/home-editor");
+  await expect(image).toBeVisible();
+
+  await button("Опубликовать").click();
+  await expect(status).toHaveText(`Опубликована версия ${beforeVersion + 1}`);
+  const published = await snapshot();
+  const imagePath = Object.values(published.layout.desktop).find(item => item.asset)?.asset;
+  assert(imagePath?.endsWith(".webp"));
+  assert.ifError((await guest.storage.from(bucket).createSignedUrl(imagePath, 60)).error);
+  assert.equal(published.layout.desktop.play.x, 64);
+  assert.equal(published.layout.desktop.play.width, 300);
+
+  const rival = await admin.client.rpc("fraktum_home_publish", { expected_version: beforeVersion, document: published.layout });
+  assert.equal(rival.error?.code, "40001");
+  await button("Сбросить вариант").click();
+  await expect(image).toHaveCount(0);
+  await button("Опубликовать").click();
+  await expect(status).toHaveText(`Опубликована версия ${beforeVersion + 2}`);
+  assert((await guest.storage.from(bucket).createSignedUrl(imagePath, 60)).error);
+  await page.getByRole("combobox", { name: "Версия для восстановления" }).selectOption(String(beforeVersion + 1));
+  page.once("dialog", dialog => dialog.accept());
+  await button("Восстановить для всех").click();
+  await expect(status).toHaveText(`Восстановление опубликовано как версия ${beforeVersion + 3}`);
+  await expect(image).toBeVisible();
+  assert.deepEqual((await snapshot()).layout, published.layout);
+
+  for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
+    const visitor = await browserPage(browser, player, viewport);
+    await visitor.goto(base);
+    const action = visitor.locator('[data-home-id="play"]');
+    await expect(action).toBeVisible();
+    if (viewport.width > 1050) {
+      await expect(action).toHaveCSS("translate", "64px 32px");
+      await expect(visitor.locator("[data-home-decoration] img")).toBeVisible();
+    } else await expect(action).toHaveCSS("translate", "none");
+    await action.click();
+    await expect(visitor).toHaveURL(/#\/play$/);
+    await visitor.close();
+  }
+  assert.deepEqual(errors, []);
+  const overlapping = await Promise.all([0, 1].map(() => admin.client.rpc("fraktum_home_publish", {
+    expected_version: beforeVersion + 3, document: published.layout,
+  })));
+  assert.equal(overlapping.filter(result => !result.error).length, 1);
+  assert.equal(overlapping.find(result => result.error)?.error?.code, "40001");
+  sql(`delete from fraktum_home_private.admins where user_id = '${admin.session.user.id}';`);
+  assert.equal((await admin.client.rpc("fraktum_home_can_edit")).data, false);
+  assert.equal((await admin.client.rpc("fraktum_home_restore", { expected_version: beforeVersion + 3, source_version: beforeVersion + 1 })).error?.code, "42501");
+  console.log("PASS local TatNet-compatible Auth, Postgres RPC, private Storage and Chromium editor");
+} catch (error) {
+  if (page) await page.screenshot({ path: process.env.LAYOUT_QA_FAILURE ?? "/tmp/fraktum-home-editor-failure.png" }).catch(() => undefined);
+  throw error;
+} finally {
+  await browser.close();
+}
