@@ -278,12 +278,7 @@ try {
     const node = page.locator(`${root} [data-layout-id="${id}"]`);
     await expect(node).toBeVisible();
     await expect(inspector).toBeVisible();
-    const marker = {
-      arena: "Заголовок арены", profile: "Паспорт игрока", inventory: "Заголовок и переходы",
-      collection: "Заголовок", deck: "Управление колодой", pass: "Прогресс",
-      market: "Заголовок", shop: "Баланс и переходы", settings: "Настройки", pack: "Название пака",
-    }[screen];
-    await page.locator(".homeEditorHierarchy").getByRole("button", { name: marker, exact: true }).click();
+    await page.locator(`[data-editor-layer="${id}"]`).click();
     await setField("X", 16);
     await expect(node).toHaveCSS("translate", "16px");
     if (screen === "arena") {
@@ -336,7 +331,7 @@ try {
   await expect(page.locator('[data-layout-id="header"]')).toHaveCSS("translate", "16px");
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('[data-layout-id="header"]')).toHaveCSS("translate", "none");
-  await page.locator(".homeEditorHierarchy").getByRole("button", { name: "Заголовок арены" }).click();
+  await page.locator('[data-editor-layer="header"]').click();
   await setField("X", 8);
   await expect(page.locator('[data-layout-id="header"]')).toHaveCSS("translate", "8px");
   await page.reload();

@@ -291,7 +291,7 @@ function Workspace({ admin, current, screen, changeScreen }: { admin: Admin; cur
     {!preview && <aside className="homeEditorHierarchy">
       <h2>Иерархия</h2>
       <ul>{[...Object.keys(elements), ...Object.keys(scene).filter(id => id.startsWith("dec-"))].map(id =>
-        <li key={id}><button type="button" aria-pressed={selected === id} onClick={() => setSelected(id)}>{label(id)}</button></li>
+        <li key={id}><button type="button" data-editor-layer={id} aria-pressed={selected === id} onClick={() => setSelected(id)}>{label(id)}</button></li>
       )}</ul>
       <label>Добавить PNG или WebP<input type="file" accept="image/png,image/webp" disabled={busy} onChange={event => {
         upload(event.currentTarget.files?.[0], false);
