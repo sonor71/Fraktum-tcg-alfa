@@ -243,6 +243,126 @@ try {
   })));
   assert.equal(overlapping.filter(result => !result.error).length, 1);
   assert.equal(overlapping.find(result => result.error)?.error?.code, "40001");
+  const sections = [
+    ["arena", "/play", "header"], ["profile", "/profile", "hero"],
+    ["inventory", "/inventory", "header"], ["collection", "/collection", "header"],
+    ["deck", "/deck", "actions"], ["pass", "/pass", "progress"], ["market", "/market", "header"],
+    ["shop", "/shop", "header"], ["settings", "/settings", "options"], ["pack", "/pack", "brand"],
+  ];
+  const rpcScreen = (account, operation, screen, args = {}) => account.rpc("fraktum_ui_" + operation, { screen, ...args });
+  const doc = { schema: 1, desktop: {}, compact: {} };
+  assert.equal((await rpcScreen(player.client, "publish", "arena", { expected_version: 0, document: doc })).error?.code, "42501");
+  assert.equal((await rpcScreen(player.client, "history", "arena")).error?.code, "42501");
+  assert.equal((await rpcScreen(admin.client, "publish", "arena", {
+    expected_version: 0, document: { ...doc, desktop: { hero: { x: 16, y: 0, width: 100, height: 80, layer: 0, opacity: 100, rotation: 0 } } },
+  })).error?.code, "22023");
+  assert.equal((await rpcScreen(admin.client, "publish", "missing", { expected_version: 0, document: doc })).error?.code, "22023");
+  const snapshots = new Map();
+  const visitor = await browserPage(browser, player);
+  await visitor.addInitScript(() => {
+    if (!localStorage.getItem("fraktum-game-store")) {
+      localStorage.setItem("fraktum-game-store", JSON.stringify({ version: 13, state: { coins: 10000 } }));
+    }
+  });
+  const standardButton = page.getByRole("button", { name: "Сбросить макет", exact: true });
+  const screenPicker = page.getByLabel("Экран", { exact: true });
+  const gameBefore = await page.evaluate(() => localStorage.getItem("fraktum-game-store"));
+
+  for (const [screen, path, id] of sections) {
+    await screenPicker.selectOption(screen);
+    await expect(page).toHaveURL(new RegExp("screen=" + screen));
+    const node = page.locator(`[data-layout-id="${id}"]`);
+    await expect(node).toBeVisible();
+    await expect(inspector).toBeVisible();
+    const marker = {
+      arena: "Заголовок арены", profile: "Паспорт игрока", inventory: "Заголовок и переходы",
+      collection: "Заголовок", deck: "Управление колодой", pass: "Прогресс",
+      market: "Заголовок", shop: "Баланс и переходы", settings: "Настройки", pack: "Название пака",
+    }[screen];
+    await page.locator(".homeEditorHierarchy").getByRole("button", { name: marker, exact: true }).click();
+    await setField("X", 16);
+    await expect(node).toHaveCSS("translate", "16px");
+    if (screen === "arena") {
+      await page.getByLabel("Добавить PNG или WebP").setInputFiles({ name: "arena.png", mimeType: "image/png", buffer: png });
+      await expect(status).toHaveText("Изображение загружено");
+    }
+    const before = (await rpcScreen(guest, "current", screen)).data?.version ?? 0;
+    await button("Опубликовать").click();
+    await expect(status).toHaveText(`Опубликована версия ${before + 1}`);
+    const value = await rpcScreen(guest, "current", screen);
+    assert.ifError(value.error);
+    assert.equal(value.data.layout.desktop[id].x, 16);
+    snapshots.set(screen, value.data);
+
+    if (screen !== "pack") {
+      await visitor.goto(base + "/#" + path);
+      await expect(visitor.locator(`[data-layout-id="${id}"]`)).toHaveCSS("translate", "16px");
+      if (screen === "arena") {
+        const image = visitor.locator("[data-home-decoration] img");
+        await expect(image).toBeVisible();
+        assert(await image.evaluate(el => el.decode().then(() => el.naturalWidth > 0)));
+      }
+    }
+    console.log("PASS independent editor and publication:", screen);
+  }
+  assert.equal(await page.evaluate(() => localStorage.getItem("fraktum-game-store")), gameBefore, "Editing must not write game progress");
+
+  await page.getByLabel("Стадия").selectOption("reveal");
+  await expect(page.locator('[data-layout-id="card"]')).toBeVisible();
+  await page.getByLabel("Стадия").selectOption("summary");
+  await expect(page.locator('[data-layout-id="actions"]')).toBeVisible();
+  await page.getByLabel("Стадия").selectOption("live");
+  await button("Предпросмотр").click();
+  await page.getByRole("button", { name: /Открыть бустер/ }).click();
+  await expect(page.locator(".phase-opening[data-layout-embedded]")).toBeVisible();
+  await expect(page.locator(".phase-reveal[data-layout-embedded]")).toBeVisible();
+  await button("Продолжить правки").click();
+  assert.equal(await page.evaluate(() => localStorage.getItem("fraktum-game-store")), gameBefore);
+
+  await visitor.goto(base + "/#/shop");
+  await visitor.getByRole("button", { name: "КУПИТЬ И ОТКРЫТЬ", exact: true }).first().click();
+  await expect(visitor.locator("body > .hpo-root")).toBeVisible();
+  await expect(visitor.locator('[data-layout-id="brand"]')).toHaveCSS("translate", "16px");
+  await visitor.getByRole("button", { name: /Открыть бустер/ }).click();
+  await expect(visitor.locator("body > .hpo-root.phase-reveal")).toBeVisible();
+
+  await screenPicker.selectOption("arena");
+  await expect(page.locator('[data-layout-id="header"]')).toHaveCSS("translate", "16px");
+  await page.reload();
+  await expect(page.locator('[data-layout-id="header"]')).toHaveCSS("translate", "16px");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('[data-layout-id="header"]')).toHaveCSS("translate", "none");
+  await page.locator(".homeEditorHierarchy").getByRole("button", { name: "Заголовок арены" }).click();
+  await setField("X", 8);
+  await expect(page.locator('[data-layout-id="header"]')).toHaveCSS("translate", "8px");
+  await page.reload();
+  await expect(page.locator('[data-layout-id="header"]')).toHaveCSS("translate", "8px");
+  await button("Опубликовать").click();
+  await expect(status).toHaveText(`Опубликована версия ${snapshots.get("arena").version + 1}`);
+  const afterCompact = await rpcScreen(guest, "current", "arena");
+  assert.equal(afterCompact.data.layout.compact.header.x, 8);
+  assert.equal(afterCompact.data.layout.desktop.header.x, 16);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await standardButton.click();
+  await expect(page.locator('[data-layout-id="header"]')).toHaveCSS("translate", "none");
+  await button("Опубликовать").click();
+  await expect(status).toHaveText(`Опубликована версия ${afterCompact.data.version + 1}`);
+
+  await visitor.goto(base + "/#/play");
+  await expect(visitor.locator('[data-layout-id="header"]')).toHaveCSS("translate", "none");
+  await expect(visitor.locator("[data-home-decoration]")).toHaveCount(0);
+  assert.deepEqual((await rpcScreen(guest, "current", "profile")).data, snapshots.get("profile"));
+
+  await page.getByRole("combobox", { name: "Версия для восстановления" }).selectOption(String(afterCompact.data.version));
+  page.once("dialog", dialog => dialog.accept());
+  await button("Восстановить для всех").click();
+  await expect(status).toHaveText(`Восстановление опубликовано как версия ${afterCompact.data.version + 2}`);
+  await visitor.reload();
+  await expect(visitor.locator('[data-layout-id="header"]')).toHaveCSS("translate", "16px");
+  await expect(visitor.locator("[data-home-decoration] img")).toBeVisible();
+  await visitor.close();
+  assert.deepEqual(errors, []);
+  console.log("PASS wide/compact drafts, reload, public layout, stock reset and restore");
   sql(`delete from fraktum_home_private.admins where user_id = '${admin.session.user.id}';`);
   assert.equal((await admin.client.rpc("fraktum_home_can_edit")).data, false);
   assert.equal((await admin.client.rpc("fraktum_home_restore", { expected_version: beforeVersion + 3, source_version: beforeVersion + 1 })).error?.code, "42501");

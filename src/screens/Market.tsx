@@ -1,3 +1,5 @@
+import Decorations from "../features/homeLayout/Decorations";
+import { useLayoutRoot, useLayoutSurface } from "../features/homeLayout/surface";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { matchesMarketCardSearch } from "../game/marketCatalog";
@@ -191,6 +193,8 @@ function AuctionRow({
 }
 
 export default function Market() {
+  const layoutRoot = useLayoutRoot();
+  const layoutEditor = useLayoutSurface()?.editor;
   const nav = useNavigate();
   const premium = useGameStore((state) => state.premium);
   const ownedCards = useGameStore((state) => state.ownedCards);
@@ -220,6 +224,7 @@ export default function Market() {
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
+    if (layoutEditor) return;
     processAuctionMarket(Date.now());
     const timer = window.setInterval(() => {
       const current = Date.now();
@@ -228,7 +233,7 @@ export default function Market() {
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, [processAuctionMarket]);
+  }, [processAuctionMarket, layoutEditor]);
 
   const catalogOffers = useMemo(() => {
     const query = buySearch.trim();
@@ -378,8 +383,8 @@ export default function Market() {
   }
 
   return (
-    <div className="marketRoot">
-      <header className="marketHero">
+    <div ref={layoutRoot} data-layout-root className="marketRoot">
+      <header data-layout-id="header" className="marketHero">
         <div>
           <p className="marketKicker">FRAKTUM EXCHANGE</p>
           <h1>Аукционный дом</h1>
@@ -395,24 +400,24 @@ export default function Market() {
         </div>
       </header>
 
-      <section className="marketStats">
+      <section data-layout-id="stats" className="marketStats">
         <div><span>Premium баланс</span><strong>{formatPremium(premium)}</strong></div>
         <div><span>Активные лоты</span><strong>{activeCount}</strong></div>
         <div><span>Ожидают действия</span><strong>{pendingCount}</strong></div>
         <div><span>Получено с продаж</span><strong>{formatPremium(auctionSalesTotal)}</strong></div>
       </section>
 
-      <div className="marketTabs" role="tablist" aria-label="Разделы рынка">
-        <button type="button" className={tab === "buy" ? "is-active" : ""} onClick={() => setTab("buy")}>Купить карты</button>
-        <button type="button" className={tab === "sell" ? "is-active" : ""} onClick={() => setTab("sell")}>Продать карту</button>
-        <button type="button" className={tab === "auctions" ? "is-active" : ""} onClick={() => setTab("auctions")}>Мои аукционы</button>
+      <div data-layout-id="tabs" className="marketTabs" role="tablist" aria-label="Разделы рынка">
+        <button type="button" className={tab === "buy" ? "is-active" : ""} data-layout-safe onClick={() => setTab("buy")}>Купить карты</button>
+        <button type="button" className={tab === "sell" ? "is-active" : ""} data-layout-safe onClick={() => setTab("sell")}>Продать карту</button>
+        <button type="button" className={tab === "auctions" ? "is-active" : ""} data-layout-safe onClick={() => setTab("auctions")}>Мои аукционы</button>
       </div>
 
       {notice ? <div className="marketNotice">{notice}</div> : null}
 
       {tab === "buy" ? (
         <div className="marketSellLayout marketBuyLayout">
-          <section className="marketInventoryPanel marketCatalogPanel">
+          <section data-layout-id="catalog" className="marketInventoryPanel marketCatalogPanel">
             <div className="marketPanelHead">
               <div>
                 <span>MARKET CATALOG</span>
@@ -467,7 +472,7 @@ export default function Market() {
             )}
           </section>
 
-          <aside className="marketCreatePanel marketPurchasePanel">
+          <aside data-layout-id="purchase" className="marketCreatePanel marketPurchasePanel">
             <div className="marketPanelHead">
               <div>
                 <span>BUY CARD</span>
@@ -519,7 +524,7 @@ export default function Market() {
 
       {tab === "sell" ? (
         <div className="marketSellLayout">
-          <section className="marketInventoryPanel">
+          <section data-layout-id="inventory" className="marketInventoryPanel">
             <div className="marketPanelHead">
               <div>
                 <span>INVENTORY</span>
@@ -567,7 +572,7 @@ export default function Market() {
             )}
           </section>
 
-          <aside className="marketCreatePanel">
+          <aside data-layout-id="listing" className="marketCreatePanel">
             <div className="marketPanelHead">
               <div>
                 <span>NEW LOT</span>
@@ -627,7 +632,7 @@ export default function Market() {
       ) : null}
 
       {tab === "auctions" ? (
-        <section className="marketAuctionsPanel">
+        <section data-layout-id="auctions" className="marketAuctionsPanel">
           <div className="marketPanelHead">
             <div>
               <span>MY LOTS</span>
@@ -658,6 +663,7 @@ export default function Market() {
         <strong>Важно:</strong> тестовые ставки ботов отключены. Локальный рынок сейчас позволяет выставлять и возвращать лоты;
         реальные ставки игроков нужно подключать через Supabase Auth, таблицу auctions/bids и серверную проверку Premium-транзакций.
       </div>
+      <Decorations />
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import Decorations from "../features/homeLayout/Decorations";
+import { useLayoutRoot } from "../features/homeLayout/surface";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -82,27 +84,7 @@ export default function PackOpen() {
     setSessionId(nextSessionId);
   }
 
-  if (notice) {
-    return (
-      <div
-        className="pack-open-notice"
-        style={{
-          minHeight: "100%",
-          display: "grid",
-          placeItems: "center",
-          padding: 24,
-        }}
-      >
-        <div style={{ maxWidth: 560, textAlign: "center" }}>
-          <h2>Открытие пака недоступно</h2>
-          <p>{notice}</p>
-          <button type="button" onClick={() => navigate("/shop")}>
-            Вернуться в магазин
-          </button>
-        </div>
-      </div>
-    );
-  }
+  if (notice) return <PackOpenNotice notice={notice} onBack={() => navigate("/shop")} />;
 
   if (!cards.length) {
     return (
@@ -123,3 +105,27 @@ export default function PackOpen() {
     />
   );
 }
+
+export function PackOpenNotice({ notice, onBack }: { notice: string; onBack: () => void }) {
+  const layoutRoot = useLayoutRoot();
+    return (
+      <div ref={layoutRoot} data-layout-root
+        className="pack-open-notice"
+        style={{
+          minHeight: "100%",
+          display: "grid",
+          placeItems: "center",
+          padding: 24,
+        }}
+      >
+        <div data-layout-id="notice" style={{ maxWidth: 560, textAlign: "center" }}>
+          <h2>Открытие пака недоступно</h2>
+          <p>{notice}</p>
+          <button type="button" onClick={onBack}>
+            Вернуться в магазин
+          </button>
+        </div>
+        <Decorations />
+      </div>
+    );
+  }

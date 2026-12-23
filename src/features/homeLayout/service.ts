@@ -2,6 +2,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { isPublicTatNetKey, publicTatNetUrl, requireSupabase, syncSupabaseSessionFromLauncher } from "../../services/supabaseClient";
 import { emptyLayout, parseLayout, type Layout } from "./model";
 
+import type { Screen } from "./screens";
+
 const bucket = "fraktum-home-layout";
 const key = import.meta.env.VITE_TATNET_PUBLISHABLE_KEY;
 const guest = isPublicTatNetKey(key)
@@ -16,13 +18,19 @@ async function rpc(client: SupabaseClient, name: string, args?: Record<string, u
   return data;
 }
 
-export async function publishedLayout(client?: SupabaseClient): Promise<Published> {
+function screenRpc(client: SupabaseClient, screen: Screen, operation: string, args?: Record<string, unknown>) {
+  return screen === "home"
+    ? rpc(client, "fraktum_home_" + operation, args)
+    : rpc(client, "fraktum_ui_" + operation, { screen, ...args });
+}
+
+export async function publishedLayout(client?: SupabaseClient, screen: Screen = "home"): Promise<Published> {
   const connection = client ?? guest;
   if (!connection) return { version: 0, layout: emptyLayout };
-  const row = await rpc(connection, "fraktum_home_current");
+  const row = await screenRpc(connection, screen, "current");
   if (!row) return { version: 0, layout: emptyLayout };
   if (!Number.isSafeInteger(row.version) || row.version < 1) throw new Error("Некорректная версия макета");
-  return { version: row.version, layout: parseLayout(row.layout) };
+  return { version: row.version, layout: parseLayout(row.layout, screen) };
 }
 
 export async function layoutAdmin() {
@@ -32,16 +40,16 @@ export async function layoutAdmin() {
   return await rpc(client, "fraktum_home_can_edit") === true ? { userId: session.user.id, client } : null;
 }
 
-export async function recentLayouts(client: SupabaseClient, before?: number): Promise<Revision[]> {
-  return await rpc(client, "fraktum_home_history", before ? { before_version: before } : undefined);
+export async function recentLayouts(client: SupabaseClient, before?: number, screen: Screen = "home"): Promise<Revision[]> {
+  return await screenRpc(client, screen, "history", before ? { before_version: before } : undefined);
 }
 
-export async function publishLayout(client: SupabaseClient, expected: number, layout: Layout) {
-  return await rpc(client, "fraktum_home_publish", { expected_version: expected, document: parseLayout(layout) });
+export async function publishLayout(client: SupabaseClient, expected: number, layout: Layout, screen: Screen = "home") {
+  return await screenRpc(client, screen, "publish", { expected_version: expected, document: parseLayout(layout, screen) });
 }
 
-export async function restoreLayout(client: SupabaseClient, expected: number, version: number) {
-  return await rpc(client, "fraktum_home_restore", { expected_version: expected, source_version: version });
+export async function restoreLayout(client: SupabaseClient, expected: number, version: number, screen: Screen = "home") {
+  return await screenRpc(client, screen, "restore", { expected_version: expected, source_version: version });
 }
 
 export async function layoutImages(client: SupabaseClient | undefined, paths: string[]) {

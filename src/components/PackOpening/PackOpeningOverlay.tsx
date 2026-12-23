@@ -1,3 +1,5 @@
+import Decorations from "../../features/homeLayout/Decorations";
+import { useLayoutRoot } from "../../features/homeLayout/surface";
 import {
   useEffect,
   useReducer,
@@ -77,11 +79,18 @@ export function PackOpeningOverlay({
   onClose,
   onBackToShop,
   onBuyAnother,
+  embedded = false,
+  samplePhase,
 }: PackOpeningOverlayProps) {
-  const [state, dispatch] = useReducer(
+  const layoutRoot = useLayoutRoot();
+  const [liveState, dispatch] = useReducer(
     packOpeningReducer,
     initialPackOpeningState,
   );
+  const state = samplePhase ? {
+    phase: samplePhase, currentCardIndex: 0,
+    revealedCardIndexes: samplePhase === "summary" ? cards.map((_, index) => index) : [],
+  } : liveState;
   const [canAdvance, setCanAdvance] = useState(false);
 
   useEffect(() => {
@@ -89,24 +98,24 @@ export function PackOpeningOverlay({
   }, [cards, packData.packId]);
 
   useEffect(() => {
-    if (state.phase !== "opening") return undefined;
+    if (samplePhase || state.phase !== "opening") return undefined;
 
     const timer = window.setTimeout(() => {
       dispatch({ type: "OPENING_COMPLETE" });
     }, 1650);
 
     return () => window.clearTimeout(timer);
-  }, [state.phase]);
+  }, [state.phase, samplePhase]);
 
   useEffect(() => {
-    if (state.phase !== "transition") return undefined;
+    if (samplePhase || state.phase !== "transition") return undefined;
 
     const timer = window.setTimeout(() => {
       dispatch({ type: "SHOW_NEXT_CARD" });
     }, 420);
 
     return () => window.clearTimeout(timer);
-  }, [state.phase]);
+  }, [state.phase, samplePhase]);
 
   useEffect(() => {
     setCanAdvance(false);
@@ -145,6 +154,7 @@ export function PackOpeningOverlay({
   }, [cards, state.currentCardIndex, state.phase]);
 
   useEffect(() => {
+    if (embedded) return;
     const previousOverflow = document.body.style.overflow;
     const previousOverscrollBehavior = document.body.style.overscrollBehavior;
     document.body.style.overflow = "hidden";
@@ -154,16 +164,17 @@ export function PackOpeningOverlay({
       document.body.style.overflow = previousOverflow;
       document.body.style.overscrollBehavior = previousOverscrollBehavior;
     };
-  }, []);
+  }, [embedded]);
 
   function continueReveal() {
-    if (state.phase !== "reveal" || !canAdvance) return;
+    if (samplePhase || state.phase !== "reveal" || !canAdvance) return;
 
     setCanAdvance(false);
     dispatch({ type: "NEXT_CARD", totalCards: cards.length });
   }
 
   useEffect(() => {
+    if (embedded) return;
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         onClose();
@@ -182,20 +193,20 @@ export function PackOpeningOverlay({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [canAdvance, cards.length, onClose, state.phase]);
+  }, [canAdvance, cards.length, embedded, onClose, state.phase]);
 
   if (!cards.length || typeof document === "undefined") return null;
 
   const activeCard = cards[state.currentCardIndex];
 
   function startOpening() {
-    if (state.phase !== "sealed") return;
+    if (samplePhase || state.phase !== "sealed") return;
     playPackOpen();
     dispatch({ type: "START_OPENING" });
   }
 
   function handleOverlayClick(event: ReactMouseEvent<HTMLDivElement>) {
-    if (state.phase !== "reveal" || !canAdvance) return;
+    if (samplePhase || state.phase !== "reveal" || !canAdvance) return;
 
     const target = event.target;
     if (
@@ -210,8 +221,8 @@ export function PackOpeningOverlay({
     continueReveal();
   }
 
-  return createPortal(
-    <div
+  const content = (
+    <div ref={layoutRoot} data-layout-root data-layout-embedded={embedded ? "" : undefined}
       className={`hpo-root phase-${state.phase} ${
         canAdvance ? "is-ready-to-advance" : ""
       }`}
@@ -226,19 +237,19 @@ export function PackOpeningOverlay({
       </div>
 
       <header className="hpo-header">
-        <div className="hpo-brandBlock">
+        <div data-layout-id="brand" className="hpo-brandBlock">
           <span>FRAKTUM // PACK OPENING</span>
           <strong>{packData.title}</strong>
         </div>
 
-        <div className="hpo-progressBlock">
+        <div data-layout-id="progress" className="hpo-progressBlock">
           <span>ОТКРЫТО</span>
           <strong>{state.revealedCardIndexes.length}/{cards.length}</strong>
         </div>
 
         <button
           type="button"
-          className="hpo-exitButton"
+          data-layout-id="exit" className="hpo-exitButton"
           onClick={onClose}
           data-hpo-no-advance
         >
@@ -267,7 +278,7 @@ export function PackOpeningOverlay({
       </main>
 
       {state.phase === "opening" ? (
-        <div className="hpo-openingCaption" aria-live="polite">
+        <div data-layout-id="caption" className="hpo-openingCaption" aria-live="polite">
           <span>SEAL BREAK</span>
           <strong>ВСКРЫТИЕ БУСТЕРА</strong>
         </div>
@@ -275,7 +286,7 @@ export function PackOpeningOverlay({
 
       {state.phase === "summary" ? (
         <section className="hpo-summary">
-          <div className="hpo-summaryHeading">
+          <div data-layout-id="summary" className="hpo-summaryHeading">
             <span>PACK REVEALED</span>
             <h1>{packData.title}</h1>
             <p>Все карты добавлены в инвентарь.</p>
@@ -287,7 +298,7 @@ export function PackOpeningOverlay({
             ))}
           </div>
 
-          <div className="hpo-summaryActions">
+          <div data-layout-id="actions" className="hpo-summaryActions">
             <button
               type="button"
               className="hpo-actionButton hpo-actionButtonSecondary"
@@ -315,7 +326,8 @@ export function PackOpeningOverlay({
           </div>
         </section>
       ) : null}
-    </div>,
-    document.body,
+      <Decorations />
+    </div>
   );
+  return embedded ? content : createPortal(content, document.body);
 }

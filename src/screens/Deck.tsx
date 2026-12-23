@@ -1,3 +1,5 @@
+import Decorations from "../features/homeLayout/Decorations";
+import { useLayoutRoot } from "../features/homeLayout/surface";
 import { DeckWillUpgradePanel } from "../components/match/DeckWillUpgradePanel";
 import { useMemo, useState, type DragEvent } from "react";
 import { useNavigate } from "react-router-dom";
@@ -103,6 +105,7 @@ type SlotsSnapshot = {
 };
 
 export default function Deck() {
+  const layoutRoot = useLayoutRoot();
   const nav = useNavigate();
 
   const owned = useGameStore((s) => s.ownedCards);
@@ -398,10 +401,10 @@ export default function Deck() {
   const charsPool = notInDeck.filter((c) => c.kind === "character").slice(0, 6);
 
   return (
-    <div className="deckRoot">
+    <div ref={layoutRoot} data-layout-root className="deckRoot">
       <aside className="deckLeft">
         {/* character */}
-        <div className="deckLeftBlock deckCharacterBlock">
+        <div data-layout-id="loadout" className="deckLeftBlock deckCharacterBlock">
           <div
             className={`deckCharSlot ${hoverSlot === "character" ? "isHover" : ""}`}
             onDragOver={allowDrop}
@@ -430,7 +433,7 @@ export default function Deck() {
         </div>
 
         {/* boosts */}
-        <div className="deckLeftBlock deckBoostsBlock">
+        <div data-layout-id="boosts" className="deckLeftBlock deckBoostsBlock">
           <div className="deckBoostsGrid">
             {Array.from({ length: FRAKTUM_MAX_BONUS_CARDS }).map((_, i) => {
               const key = `boost_${i}` as const;
@@ -468,7 +471,7 @@ export default function Deck() {
           </div>
         </div>
 
-        <div className="deckLeftButtons">
+        <div data-layout-id="actions" className="deckLeftButtons">
           <button className="deckBtn" onClick={save}>
             СОХРАНИТЬ
           </button>
@@ -481,7 +484,7 @@ export default function Deck() {
         </div>
 
         {/* пул */}
-        <div className="deckDemoPool">
+        <div data-layout-id="pool" className="deckDemoPool">
           <div className="deckDemoTitle">Инвентарь (тапни или перетащи)</div>
 
           <div className="deckDemoRow">
@@ -575,7 +578,7 @@ export default function Deck() {
 
       {/* mains grid */}
       <section className="deckRight">
-        <div className="deckMainGrid">
+        <div data-layout-id="slots" className="deckMainGrid">
           {mainSlots.map((c, i) => {
             const key = `main_${i}` as const;
             return (
@@ -611,7 +614,7 @@ export default function Deck() {
         </div>
 
         <div
-          className="deckWillUpgradeDock"
+          data-layout-id="will" className="deckWillUpgradeDock"
           style={{
             width: "min(860px, 100%)",
             margin: "28px auto 0",
@@ -621,6 +624,7 @@ export default function Deck() {
           <DeckWillUpgradePanel />
         </div>
       </section>
+      <Decorations />
     </div>
   );
 }

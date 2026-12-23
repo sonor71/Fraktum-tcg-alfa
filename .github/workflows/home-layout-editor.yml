@@ -1,4 +1,4 @@
-name: Home layout editor
+name: FRAKTUM UI Editor
 on:
   pull_request:
     branches: [main]
@@ -8,7 +8,7 @@ on:
       - 'src/services/supabaseClient.ts'
       - 'src/ui/fraktum-shared-scene.css'
       - 'scripts/check-home-editor.mjs'
-      - 'supabase/migrations/*_home_layout_editor.sql'
+      - 'supabase/migrations/**'
       - '.github/workflows/home-layout-editor.yml'
 permissions:
   contents: read
@@ -34,7 +34,7 @@ jobs:
           mkdir -p "$project"
           supabase init --workdir "$project"
           mkdir -p "$project/supabase/migrations"
-          cp supabase/migrations/*_home_layout_editor.sql "$project/supabase/migrations/"
+          cp supabase/migrations/*.sql "$project/supabase/migrations/"
           supabase start --workdir "$project" -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/layout-stack.log" 2>&1 || { tail -40 "$RUNNER_TEMP/layout-stack.log"; exit 1; }
           key="$(supabase status --workdir "$project" -o env | sed -n 's/^ANON_KEY="\(.*\)"$/\1/p')"
           test -n "$key"

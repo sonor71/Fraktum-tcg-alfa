@@ -1,3 +1,5 @@
+import Decorations from "../features/homeLayout/Decorations";
+import { useLayoutRoot } from "../features/homeLayout/surface";
 import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { isSupabaseConfigured } from "../services/supabaseClient";
@@ -12,6 +14,7 @@ function number(n:number){return Math.max(0,Math.floor(n)).toLocaleString("ru-RU
 function cardImage(card:OwnedCard){return card.frontSrc||card.image||"/cards/card-back.png";}
 
 export default function Profile(){
+  const layoutRoot = useLayoutRoot();
   const navigate=useNavigate(), avatarInput=useRef<HTMLInputElement>(null);
   const launcherIdentity=isSupabaseConfigured();
   const name=useGameStore(s=>s.playerName),setName=useGameStore(s=>s.setPlayerName);
@@ -58,8 +61,8 @@ export default function Profile(){
     img.onerror=()=>{URL.revokeObjectURL(url);setNotice("Ошибка загрузки фото.");};
     img.src=url;e.target.value="";
   }
-  return <section className="frProfilePage" data-banner={banner}>
-    <header className="frProfileHero">
+  return <section ref={layoutRoot} data-layout-root className="frProfilePage" data-banner={banner}>
+    <header data-layout-id="hero" className="frProfileHero">
       <div className="frProfileHeroTop"><span>FRAKTUM / ПАСПОРТ ИГРОКА</span><button type="button" onClick={()=>navigate("/")}>← МЕНЮ</button></div>
       <div className="frProfileHeroMain">
         <PlayerPortrait size="large" />
@@ -71,12 +74,12 @@ export default function Profile(){
         </div>
       </div>
     </header>
-    <nav className="frProfileTabs" role="tablist" aria-label="Профиль">
+    <nav data-layout-id="tabs" className="frProfileTabs" role="tablist" aria-label="Профиль">
       {([["appearance","ОФОРМЛЕНИЕ"],["cards","ВИТРИНА КАРТ"],["progress","ПРОГРЕСС"]] as const).map(([id,label])=>
-        <button key={id} type="button" role="tab" aria-selected={tab===id} className={tab===id?"is-active":""} onClick={()=>setTab(id)}>{label}</button>)}
+        <button key={id} type="button" role="tab" data-layout-safe aria-selected={tab===id} className={tab===id?"is-active":""} onClick={()=>setTab(id)}>{label}</button>)}
     </nav>
     {tab==="appearance"&&<div className="frProfileColumns">
-      <section className="frFantasyPanel">
+      <section data-layout-id="identity" className="frFantasyPanel">
         <h2>НАСТРОЙКА ИГРОКА</h2>
         <label className="frFieldLabel">НИКНЕЙМ<input maxLength={28} readOnly={launcherIdentity} value={name} onChange={e=>setName(e.target.value)}/></label>
         {launcherIdentity&&<p className="frHint">Никнейм и аватар меняются в профиле Fraktum Launcher.</p>}
@@ -88,12 +91,12 @@ export default function Profile(){
           className={banner===item.id?"is-selected":""} onClick={()=>setBanner(item.id as BannerId)}>{item.label}</button>)}</div>
         </section>
       </section>
-      <section className="frFantasyPanel frAppearancePanel">
+      <section data-layout-id="appearance" className="frFantasyPanel frAppearancePanel">
         <h2>ВНЕШНИЙ ВИД</h2>
         <div className="frAppearancePreview"><PlayerPortrait size="large" /><span>ПРЕДПРОСМОТР</span></div>
         <div className="frAppearanceTabs" role="tablist" aria-label="Категории внешнего вида">
-          <button type="button" role="tab" id="fr-appearance-avatars" aria-controls="fr-appearance-grid" aria-selected={appearanceCategory==="avatars"} className={appearanceCategory==="avatars"?"is-active":""} onClick={()=>setAppearanceCategory("avatars")}>АВАТАРКИ</button>
-          <button type="button" role="tab" id="fr-appearance-frames" aria-controls="fr-appearance-grid" aria-selected={appearanceCategory==="frames"} className={appearanceCategory==="frames"?"is-active":""} onClick={()=>setAppearanceCategory("frames")}>РАМКИ</button>
+          <button type="button" role="tab" data-layout-safe id="fr-appearance-avatars" aria-controls="fr-appearance-grid" aria-selected={appearanceCategory==="avatars"} className={appearanceCategory==="avatars"?"is-active":""} onClick={()=>setAppearanceCategory("avatars")}>АВАТАРКИ</button>
+          <button type="button" role="tab" data-layout-safe id="fr-appearance-frames" aria-controls="fr-appearance-grid" aria-selected={appearanceCategory==="frames"} className={appearanceCategory==="frames"?"is-active":""} onClick={()=>setAppearanceCategory("frames")}>РАМКИ</button>
         </div>
         <div id="fr-appearance-grid" role="tabpanel" aria-labelledby={"fr-appearance-"+appearanceCategory}>
           <div className={"frAppearanceGrid "+(appearanceCategory==="avatars"?"frAvatarPicker":"frFrameGrid")} role="group" aria-label={appearanceCategory==="avatars"?"Выбор аватарки":"Выбор рамки"}>
@@ -123,7 +126,7 @@ export default function Profile(){
       </section>
 
     </div>}
-    {tab==="cards"&&<section className="frFantasyPanel frShowcasePanel">
+    {tab==="cards"&&<section data-layout-id="showcase" className="frFantasyPanel frShowcasePanel">
       <header><h2>ВИТРИНА КАРТ</h2><p>Нажмите на слот, чтобы выбрать карту из своей коллекции.</p></header>
       <div className="frShowcaseGrid">{chosen.map((card,i)=><button type="button" className="frShowcaseSlot" key={i} onClick={()=>setEditSlot(i)}>
         {card?<img src={cardImage(card)} alt={card.title}/>:<span className="frShowcaseEmpty">✦</span>}
@@ -138,9 +141,10 @@ export default function Profile(){
       </div>}
     </section>}
     {tab==="progress"&&<div className="frProfileColumns">
-      <section className="frFantasyPanel"><h2>ДОСТИЖЕНИЯ</h2><div className="frStatGrid">{stats.map(([label,value])=>
+      <section data-layout-id="achievements" className="frFantasyPanel"><h2>ДОСТИЖЕНИЯ</h2><div className="frStatGrid">{stats.map(([label,value])=>
         <div key={String(label)}><span>{label}</span><b>{number(Number(value))}</b></div>)}</div></section>
-      <section className="frFantasyPanel"><h2>КАК ТЕБЯ ВИДЯТ</h2><PlayerIdentityChip/><p className="frHint">Эта карточка появляется в меню и рядом с героем во время матча.</p></section>
+      <section data-layout-id="public" className="frFantasyPanel"><h2>КАК ТЕБЯ ВИДЯТ</h2><PlayerIdentityChip/><p className="frHint">Эта карточка появляется в меню и рядом с героем во время матча.</p></section>
     </div>}
+      <Decorations />
   </section>;
 }

@@ -33,4 +33,6 @@ export type PackOpeningOverlayProps = {
   onClose: () => void;
   onBackToShop: () => void;
   onBuyAnother: () => void;
+  embedded?: boolean;
+  samplePhase?: PackOpeningPhase;
 };

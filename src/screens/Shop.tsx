@@ -1,3 +1,5 @@
+import Decorations from "../features/homeLayout/Decorations";
+import { useLayoutRoot } from "../features/homeLayout/surface";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PACKS, type PackMeta } from "../data/packs";
@@ -71,6 +73,7 @@ function SkinsCard() {
 }
 
 export default function Shop() {
+  const layoutRoot = useLayoutRoot();
   const nav = useNavigate();
   const coins = useGameStore((state) => state.coins);
   const purchasePack = useGameStore((state) => state.purchasePack);
@@ -93,8 +96,8 @@ export default function Shop() {
   const [firstPack, secondPack, ...remainingPacks] = PACKS;
 
   return (
-    <div className="shopRoot">
-      <div className="shopHeader">
+    <div ref={layoutRoot} data-layout-root className="shopRoot">
+      <div data-layout-id="header" className="shopHeader">
         <button className="shopBack" onClick={() => nav(-1)} type="button">НАЗАД</button>
         <div className="shopBalance">Баланс: {coins} монет</div>
         <button className="shopBack" type="button" onClick={()=>nav("/inventory")}>МОИ ПАКИ</button>
@@ -102,13 +105,14 @@ export default function Shop() {
 
       {warning ? <div className="shopNotice">{warning}</div> : null}
 
-      <div className="shopGrid">
+      <div data-layout-id="packs" className="shopGrid">
         {firstPack ? <PackCard pack={firstPack} onBuy={handleBuy} /> : null}
         {secondPack ? <PackCard pack={secondPack} onBuy={handleBuy} /> : null}
         <CurrencyCard />
         {remainingPacks.map((pack) => <PackCard key={pack.id} pack={pack} onBuy={handleBuy} />)}
         <SkinsCard />
       </div>
+      <Decorations />
     </div>
   );
 }

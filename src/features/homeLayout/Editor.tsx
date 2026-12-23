@@ -1,7 +1,10 @@
-import { useEffect, useLayoutEffect, useReducer, useRef, useState, type PointerEvent } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type PointerEvent, type SyntheticEvent } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import SceneBackground from "../../components/SceneBackground";
 import Menu from "../../screens/Menu";
+import ScreenCanvas from "./ScreenCanvas";
+import { isScreen, packStages, screenElements, screens, type PackStage, type Screen } from "./screens";
+import { SurfaceContext } from "./surface";
 import { useLayoutVariant } from "./bindings";
 import {
   assetPaths, editHistory, emptyLayout, homeElements, limit, limits, parseLayout, resizeItem,
@@ -14,8 +17,10 @@ import {
 
 type Admin = NonNullable<Awaited<ReturnType<typeof layoutAdmin>>>;
 const message = (error: unknown) => error instanceof Error ? error.message : "Операция не выполнена";
-const label = (id: string) => Object.hasOwn(homeElements, id)
-  ? homeElements[id as keyof typeof homeElements] : `Изображение ${id.slice(4, 12)}`;
+const nodeSelector = "[data-home-id], [data-layout-id]";
+const nodeId = (node: HTMLElement | null | undefined) => node?.dataset.homeId ?? node?.dataset.layoutId;
+const selectedNode = (root: HTMLElement | null, id: string) =>
+  root?.querySelector<HTMLElement>(`[data-home-id="${id}"], [data-layout-id="${id}"]`);
 const fields: Record<Field, string> = {
   x: "X", y: "Y", width: "Ширина", height: "Высота", layer: "Слой", opacity: "Непрозрачность, %", rotation: "Поворот, °",
 };
@@ -23,25 +28,28 @@ type Draft = Published;
 type Handle = "move" | "x" | "y" | "scale";
 type Drag = { id: string; start: LayoutItem; x: number; y: number; mode: Handle; pointer: number };
 
-function readDraft(key: string, published: Published): Draft {
+function readDraft(key: string, published: Published, screen: Screen): Draft {
   try {
     const raw = JSON.parse(localStorage.getItem(key) ?? "null");
     if (raw && Number.isSafeInteger(raw.version) && raw.version >= 0)
-      return { version: raw.version, layout: parseLayout(raw.layout) };
+      return { version: raw.version, layout: parseLayout(raw.layout, screen) };
   } catch { /* An invalid draft falls back to the current publication. */ }
   return published;
 }
 
 export default function HomeLayoutEditor() {
-  const [setup, setSetup] = useState<{ admin: Admin; current: Published }>();
+  const [query, setQuery] = useSearchParams();
+  const requested = query.get("screen") ?? "home";
+  const screen = isScreen(requested) ? requested : "home";
+  const [setup, setSetup] = useState<{ admin: Admin; current: Published; screen: Screen }>();
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
     async function open() {
       const admin = await layoutAdmin();
       if (!admin) throw new Error("Редактор доступен администраторам. Войдите через Fraktum Launcher.");
-      const current = await publishedLayout(admin.client);
-      if (active) setSetup({ admin, current });
+      const current = await publishedLayout(admin.client, screen);
+      if (active) setSetup({ admin, current, screen });
     }
     void open().catch(error => { if (active) setError(message(error)); });
     function closeAccess() {
@@ -53,29 +61,35 @@ export default function HomeLayoutEditor() {
       void layoutAdmin().then(admin => { if (!admin) closeAccess(); }).catch(closeAccess);
     }, 60_000);
     return () => { active = false; window.clearInterval(timer); };
-  }, []);
-  return setup ? <Workspace admin={setup.admin} current={setup.current} /> :
-    <main className="homeEditorGate"><h1>Редактор главной</h1>
+  }, [screen]);
+  return setup?.screen === screen ? <Workspace key={screen} admin={setup.admin} current={setup.current} screen={screen}
+    changeScreen={next => { setError(""); setQuery(next === "home" ? {} : { screen: next }, { replace: true }); }} /> :
+    <section className="homeEditorGate"><h1>FRAKTUM UI Editor</h1>
       <p role="status">{error || "Проверка доступа TatNet…"}</p><Link to="/">На главную</Link>
-    </main>;
+    </section>;
 }
 
-function Workspace({ admin, current }: { admin: Admin; current: Published }) {
+function Workspace({ admin, current, screen, changeScreen }: { admin: Admin; current: Published;
+  screen: Screen; changeScreen: (next: Screen) => void }) {
   const { client } = admin;
-  const draftKey = "fraktum-home-draft-v1:" + admin.userId;
-  const [initial] = useState(() => readDraft(draftKey, current));
+  const draftKey = (screen === "home" ? "fraktum-home-draft-v1:" : `fraktum-ui-draft-v1:${screen}:`) + admin.userId;
+  const elements: Record<string, string> = screen === "home" ? homeElements : screenElements[screen];
+  const first = Object.keys(elements)[0];
+  const label = (id: string) => elements[id] ?? `Изображение ${id.slice(4, 12)}`;
+  const [initial] = useState(() => readDraft(draftKey, current, screen));
   const [version, setVersion] = useState(initial.version);
   const [history, dispatch] = useReducer(editHistory, { past: [], layout: initial.layout, future: [] });
   const variant = useLayoutVariant();
   const scene = history.layout[variant];
   const files = assetPaths(history.layout).sort().join(",");
-  const [selected, setSelected] = useState("heading");
+  const [selected, setSelected] = useState(first);
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
   const [revisions, setRevisions] = useState<Revision[]>([]);
   const [revision, setRevision] = useState(0);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [stage, setStage] = useState<PackStage>("sealed");
   const [grid, setGrid] = useState(16);
   const [showGrid, setShowGrid] = useState(true);
   const [snap, setSnap] = useState(true);
@@ -89,7 +103,7 @@ function Workspace({ admin, current }: { admin: Admin; current: Published }) {
 
   const activeScene = working ? { ...scene, [working.id]: working.item } : scene;
   const saved = activeScene[selected];
-  const element = () => art.current?.querySelector<HTMLElement>(`[data-home-id="${selected}"]`);
+  const element = () => selectedNode(art.current, selected);
   const item = saved ?? (box ? { x: 0, y: 0, width: box.width, height: box.height, layer: 0, opacity: 100, rotation: 0 } : undefined);
 
   useEffect(() => {
@@ -115,13 +129,13 @@ function Workspace({ admin, current }: { admin: Admin; current: Published }) {
 
   useEffect(() => {
     let active = true;
-    void recentLayouts(client).then(rows => { if (active) setRevisions(rows); })
+    void recentLayouts(client, undefined, screen).then(rows => { if (active) setRevisions(rows); })
       .catch(error => { if (active) setStatus(message(error)); });
     return () => { active = false; };
-  }, [client, version]);
+  }, [client, version, screen]);
 
   useLayoutEffect(() => {
-    const node = art.current?.querySelector<HTMLElement>(`[data-home-id="${selected}"]`);
+    const node = selectedNode(art.current, selected);
     const host = art.current;
     if (!node || !host) {
       setBox(undefined);
@@ -138,7 +152,7 @@ function Workspace({ admin, current }: { admin: Admin; current: Published }) {
     observer.observe(node);
     observer.observe(host);
     return () => observer.disconnect();
-  }, [selected, working, scene, zoom, variant, preview]);
+  }, [selected, working, scene, zoom, variant, preview, stage]);
 
   useEffect(() => {
     function keyboard(event: KeyboardEvent) {
@@ -163,15 +177,15 @@ function Workspace({ admin, current }: { admin: Admin; current: Published }) {
     const next = { ...scene };
     delete next[selected];
     commit(next);
-    if (item?.asset) setSelected("heading");
+    if (item?.asset) setSelected(first);
   }
 
   function begin(event: PointerEvent<HTMLDivElement>) {
     if (preview || busy || event.button !== 0 || drag.current) return;
     const target = event.target as HTMLElement;
     const handle = target.closest<HTMLElement>("[data-handle]")?.dataset.handle as Handle | undefined;
-    const node = handle ? element() : target.closest<HTMLElement>("[data-home-id]");
-    const id = node?.dataset.homeId;
+    const node = handle ? element() : target.closest<HTMLElement>(nodeSelector);
+    const id = nodeId(node);
     if (!id || !node) return;
     event.preventDefault();
     setSelected(id);
@@ -234,17 +248,31 @@ function Workspace({ admin, current }: { admin: Admin; current: Published }) {
     });
   }
 
-  async function loadPublished() {
-    const fresh = await publishedLayout(client);
-    dispatch({ replace: fresh.layout });
-    setVersion(fresh.version);
-    setSelected("heading");
+  function guardCanvas(event: SyntheticEvent) {
+    if (preview && (screen === "home" || (event.target as Element).closest("[data-layout-safe]"))) return;
+    event.preventDefault();
+    event.stopPropagation();
   }
 
-  return <section className={preview ? "homeEditor is-preview" : "homeEditor"} aria-label="Редактор главной">
+  async function loadPublished() {
+    const fresh = await publishedLayout(client, screen);
+    dispatch({ replace: fresh.layout });
+    setVersion(fresh.version);
+    setSelected(first);
+  }
+
+  return <section className={preview ? "homeEditor is-preview" : "homeEditor"} aria-label="FRAKTUM UI Editor">
     <header className="homeEditorToolbar">
       <Link to="/">← Главная</Link>
-      <h1>Редактор главной</h1>
+      <h1>FRAKTUM UI Editor</h1>
+      <label className="homeEditorScreenPicker">Экран<select aria-label="Экран" value={screen} disabled={busy}
+        onChange={event => { if (isScreen(event.target.value)) changeScreen(event.target.value); }}>
+        {Object.entries(screens).map(([id, entry]) => <option value={id} key={id}>{entry.title}</option>)}
+      </select></label>
+      {screen === "pack" && <label className="homeEditorScreenPicker">Стадия<select aria-label="Стадия" value={stage} disabled={busy}
+        onChange={event => setStage(event.target.value as PackStage)}>
+        {Object.entries(packStages).map(([id, title]) => <option value={id} key={id}>{title}</option>)}
+      </select></label>}
       <span>{variant === "desktop" ? "Широкий экран" : "Компактный экран"} · версия {version}</span>
       <button type="button" onClick={() => setPreview(!preview)}>{preview ? "Продолжить правки" : "Предпросмотр"}</button>
       <button type="button" disabled={busy || !history.past.length} onClick={() => dispatch("undo")}>Отмена</button>
@@ -254,7 +282,7 @@ function Workspace({ admin, current }: { admin: Admin; current: Published }) {
         setStatus("Черновик сохранён на этом устройстве");
       })}>Сохранить черновик</button>
       <button type="button" disabled={busy || preview} onClick={() => void run(async () => {
-        const next = await publishLayout(client, version, history.layout);
+        const next = await publishLayout(client, version, history.layout, screen);
         setVersion(next);
         setStatus(`Опубликована версия ${next}`);
       })}>Опубликовать</button>
@@ -262,7 +290,7 @@ function Workspace({ admin, current }: { admin: Admin; current: Published }) {
     </header>
     {!preview && <aside className="homeEditorHierarchy">
       <h2>Иерархия</h2>
-      <ul>{[...Object.keys(homeElements), ...Object.keys(scene).filter(id => id.startsWith("dec-"))].map(id =>
+      <ul>{[...Object.keys(elements), ...Object.keys(scene).filter(id => id.startsWith("dec-"))].map(id =>
         <li key={id}><button type="button" aria-pressed={selected === id} onClick={() => setSelected(id)}>{label(id)}</button></li>
       )}</ul>
       <label>Добавить PNG или WebP<input type="file" accept="image/png,image/webp" disabled={busy} onChange={event => {
@@ -278,9 +306,15 @@ function Workspace({ admin, current }: { admin: Admin; current: Published }) {
         onPointerUp={finishPointer => finish(finishPointer)}
         onPointerCancel={event => finish(event, true)}
         onLostPointerCapture={event => finish(event, true)}
-        onClickCapture={event => { if (!preview) { event.preventDefault(); event.stopPropagation(); } }}>
+        onClickCapture={guardCanvas}
+        onChangeCapture={guardCanvas}
+        onSubmitCapture={guardCanvas}
+        onDragStartCapture={guardCanvas}>
         <SceneBackground />
-        <Menu scene={activeScene} images={imageUrls} editing={!preview} />
+        {screen === "home" ? <Menu scene={activeScene} images={imageUrls} editing={!preview} /> :
+          <SurfaceContext value={{ scene: activeScene, images: imageUrls, editor: true, preview }}>
+            <ScreenCanvas screen={screen} stage={stage} />
+          </SurfaceContext>}
         {!preview && <>
           {showGrid && <div className="homeEditorGrid" style={{ backgroundSize: `${grid}px ${grid}px` }} />}
           {box && <div className="homeEditorOutline" style={box} aria-hidden="true">
@@ -320,8 +354,8 @@ function Workspace({ admin, current }: { admin: Admin; current: Published }) {
           e.currentTarget.value = "";
         }} /></label>}
         <button type="button" disabled={!saved} onClick={removeSelected}>{item?.asset ? "Удалить изображение" : "Сбросить элемент"}</button>
-        <button type="button" onClick={() => { commit({}); setSelected("heading"); }}>Сбросить вариант</button>
-        <button type="button" onClick={() => { dispatch(emptyLayout); setSelected("heading"); }}>Сбросить макет</button>
+        <button type="button" onClick={() => { commit({}); setSelected(first); }}>Сбросить вариант</button>
+        <button type="button" onClick={() => { dispatch(emptyLayout); setSelected(first); }}>Сбросить макет</button>
       </fieldset>
       <h3>Опубликованные версии</h3>
       <select aria-label="Версия для восстановления" value={revision || ""} onChange={e => setRevision(Number(e.target.value))}>
@@ -329,14 +363,14 @@ function Workspace({ admin, current }: { admin: Admin; current: Published }) {
         {revisions.map(row => <option key={row.version} value={row.version}>№{row.version} · {new Date(row.created_at).toLocaleString("ru-RU")}{row.restored_from ? ` ↶ №${row.restored_from}` : ""}</option>)}
       </select>
       {revisions.length > 0 && <button type="button" disabled={busy} onClick={() => void run(async () => {
-        const rows = await recentLayouts(client, revisions.at(-1)?.version);
+        const rows = await recentLayouts(client, revisions.at(-1)?.version, screen);
         setRevisions(previous => [...previous, ...rows]);
         if (!rows.length) setStatus("Более ранних версий нет");
       })}>Более ранние версии</button>}
       <button type="button" disabled={!revision || busy} onClick={() => {
         if (!window.confirm(`Восстановить версию №${revision} для всех игроков?`)) return;
         void run(async () => {
-          const next = await restoreLayout(client, version, revision);
+          const next = await restoreLayout(client, version, revision, screen);
           await loadPublished();
           setStatus(`Восстановление опубликовано как версия ${next}`);
         });

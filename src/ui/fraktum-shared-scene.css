@@ -43,7 +43,7 @@
 
 /* Pack opening is a body portal: hide the underlying shop, but not the scene layer.
    Keep the existing rarity bursts, card animations, and stage effects. */
-body:has(.hpo-root) #root > .coreShell { visibility: hidden; }
+body:has(> .hpo-root) #root > .coreShell { visibility: hidden; }
 body .hpo-root, #root .hpo-root,
 body .hpo-root .hpo-background, #root .hpo-root .hpo-background {
   background: transparent !important;

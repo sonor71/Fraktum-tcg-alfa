@@ -1,3 +1,5 @@
+import { screenElements, type Screen } from "./screens";
+
 export const homeElements = {
   heading: "Заголовок и профиль", play: "Арена", inventory: "Инвентарь",
   market: "Маркет", shop: "Магазин", clubs: "Клубы", profile: "Профиль",
@@ -25,10 +27,11 @@ export function limit(field: Field, value: number) {
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
-export function parseLayout(value: unknown): Layout {
+export function parseLayout(value: unknown, screen: Screen = "home"): Layout {
   if (!value || typeof value !== "object") throw new Error("Повреждённый макет");
   const layout = value as Layout;
   if (layout.schema !== 1 || Object.keys(layout).length !== 3) throw new Error("Неизвестный формат макета");
+  const elements = screen === "home" ? homeElements : screenElements[screen];
   for (const variant of ["desktop", "compact"] as const) {
     const scene = layout[variant];
     if (!scene || typeof scene !== "object" || Array.isArray(scene) || Object.keys(scene).length > 40) throw new Error("Недопустимый набор слоёв");
@@ -36,7 +39,7 @@ export function parseLayout(value: unknown): Layout {
       if (!item || typeof item !== "object") throw new Error("Недопустимый слой");
       const decoration = decorationPattern.test(id);
       if (decoration ? typeof item.asset !== "string" || !assetPattern.test(item.asset) :
-        !Object.hasOwn(homeElements, id) || Object.hasOwn(item, "asset")) throw new Error("Недопустимый ID или файл");
+        !Object.hasOwn(elements, id) || Object.hasOwn(item, "asset")) throw new Error("Недопустимый ID или файл");
       if (Object.keys(item).length !== (decoration ? 8 : 7)) throw new Error("Неизвестное свойство слоя");
       for (const field of Object.keys(limits) as Field[]) {
         const n = item[field];

@@ -1,3 +1,5 @@
+import Decorations from "../features/homeLayout/Decorations";
+import { useLayoutRoot } from "../features/homeLayout/surface";
 import { isSupabaseConfigured } from "../services/supabaseClient";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -6,6 +8,7 @@ import { useGameStore } from "../useGameStore";
 import { shouldDefaultTutorial } from "../components/match/tutorialState";
 
 export default function PlayModes() {
+  const layoutRoot = useLayoutRoot();
   const nav = useNavigate();
   const ownedCards = useGameStore((state) => state.ownedCards);
   const deckIds = useGameStore((state) => state.deckIds);
@@ -26,10 +29,10 @@ export default function PlayModes() {
   };
 
   return (
-    <div className="playRoot playRootV2">
+    <div ref={layoutRoot} data-layout-root className="playRoot playRootV2">
       <div className="playBackdrop" aria-hidden="true" />
 
-      <header className="playHeader playHeaderV2">
+      <header data-layout-id="header" className="playHeader playHeaderV2">
         <span className="playKicker">АРЕНА FRAKTUM</span>
         <h1 className="playTitle">Выбери матч</h1>
         <p className="playLead">
@@ -48,7 +51,7 @@ export default function PlayModes() {
       </header>
 
       <div className="playGrid playGridV2">
-        <section className="playCard playCardV2 isOpen">
+        <section data-layout-id="practice" className="playCard playCardV2 isOpen">
           <div className="playCardGlow" aria-hidden="true" />
           <div className="playCardInner">
             <div className="playCardTop">
@@ -76,7 +79,7 @@ export default function PlayModes() {
           </div>
         </section>
 
-        <section className="playCard playCardV2 isOpen is-ranked">
+        <section data-layout-id="online" className="playCard playCardV2 isOpen is-ranked">
           <div className="playCardGlow" aria-hidden="true" />
           <div className="playCardInner">
             <div className="playCardTop">
@@ -95,7 +98,7 @@ export default function PlayModes() {
             </button>
           </div>
         </section>
-        <section className="playCard playCardV2 isOpen">
+        <section data-layout-id="triad" className="playCard playCardV2 isOpen">
           <div className="playCardGlow" aria-hidden="true" />
           <div className="playCardInner">
             <div className="playCardTop"><span className="playBadge isOpen">НОВЫЙ РЕЖИМ</span><span className="playModeLine" /></div>
@@ -107,7 +110,7 @@ export default function PlayModes() {
             <button className="playActionBtn isOpen" type="button" onClick={() => openMatch("/match/triad/ai")}>ИГРАТЬ 1×1×1</button>
           </div>
         </section>
-        <section className="playCard playCardV2 isOpen is-ranked">
+        <section data-layout-id="friends" className="playCard playCardV2 isOpen is-ranked">
           <div className="playCardGlow" aria-hidden="true" />
           <div className="playCardInner">
             <div className="playCardTop"><span className="playBadge isOpen">ПРИВАТНЫЙ МАТЧ</span><span className="playModeLine" /></div>
@@ -120,6 +123,7 @@ export default function PlayModes() {
           </div>
         </section>
       </div>
+      <Decorations />
     </div>
   );
 }

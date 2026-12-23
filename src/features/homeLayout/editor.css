@@ -17,23 +17,23 @@
   padding: 10px 12px; border-bottom: 1px solid #53677d; background: #202c3d;
 }
 #root .homeEditorToolbar h1 { font: 700 16px system-ui, sans-serif; margin: 0; }
-#root .homeEditor :is(button,input,select) { font: inherit; }
-#root .homeEditor :is(button,select,input[type="number"]) {
+#root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) :is(button,input,select) { font: inherit; }
+#root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) :is(button,select,input[type="number"]) {
   background: #243248; border: 1px solid #5b7292; color: #eff3fb; padding: 5px 8px;
 }
-#root .homeEditor :is(button,select):disabled { opacity: .5; }
-#root .homeEditor button[aria-pressed="true"] { border-color: #ffce75; color: #ffce75; }
-#root .homeEditor :focus-visible { outline: 2px solid #ffce75; outline-offset: 2px; }
+#root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) :is(button,select):disabled { opacity: .5; }
+#root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) button[aria-pressed="true"] { border-color: #ffce75; color: #ffce75; }
+#root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) :focus-visible { outline: 2px solid #ffce75; outline-offset: 2px; }
 #root .homeEditor :is(aside) { padding: 10px; overflow: auto; min-width: 0; background: #172131; }
-#root .homeEditor h2 { font: 700 16px system-ui, sans-serif; margin: 0 0 12px; }
-#root .homeEditor h3 { font: 700 14px system-ui, sans-serif; margin: 12px 0 6px; }
-#root .homeEditor ul { list-style: none; margin: 0 0 12px; padding: 0; }
-#root .homeEditor li { margin-bottom: 4px; }
-#root .homeEditor li button { width: 100%; text-align: left; }
-#root .homeEditor input[type="file"], #root .homeEditor select { width: 100%; }
-#root .homeEditor fieldset { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
-#root .homeEditor fieldset label { display: flex; gap: 6px; justify-content: space-between; align-items: center; }
-#root .homeEditor fieldset input[type="number"] { width: 78px; }
+#root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) h2 { font: 700 16px system-ui, sans-serif; margin: 0 0 12px; }
+#root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) h3 { font: 700 14px system-ui, sans-serif; margin: 12px 0 6px; }
+#root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) ul { list-style: none; margin: 0 0 12px; padding: 0; }
+#root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) li { margin-bottom: 4px; }
+#root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) li button { width: 100%; text-align: left; }
+#root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) input[type="file"], #root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) select { width: 100%; }
+#root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) fieldset { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+#root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) fieldset label { display: flex; gap: 6px; justify-content: space-between; align-items: center; }
+#root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) fieldset input[type="number"] { width: 78px; }
 #root .homeEditorInspector > button { display: block; margin-top: 6px; }
 #root .homeEditorViewport { overflow: auto; min-width: 0; min-height: 0; background: #0c1421; }
 #root .homeEditorArt { position: relative; isolation: isolate; overflow: hidden; background: #161f31; }
@@ -58,3 +58,20 @@
   #root .homeEditorViewport { grid-area: 2 / 1 / 3 / -1; }
   #root .homeEditor.is-preview .homeEditorViewport { grid-row: 2 / -1; }
 }
+
+[data-layout-root]:has(> [data-home-decoration]):not(.hpo-root) { position: relative; }
+[data-layout-applied] {
+  translate: var(--layout-x) var(--layout-y);
+  rotate: var(--layout-rotation);
+  scale: var(--layout-sx) var(--layout-sy);
+  transform-origin: top left;
+  opacity: var(--layout-opacity);
+  z-index: var(--layout-layer);
+}
+[data-layout-static] { position: relative; }
+#root .homeEditorArt.is-editing [data-layout-id] { cursor: move; touch-action: none; }
+#root .homeEditorArt .hpo-root[data-layout-embedded] {
+  position: relative; inset: auto; width: 100%; height: 100dvh; z-index: 1;
+}
+#root .homeEditorScreenPicker { display: flex; align-items: center; gap: 6px; }
+#root .homeEditorToolbar .homeEditorScreenPicker select { width: auto; }

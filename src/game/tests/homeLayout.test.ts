@@ -20,6 +20,14 @@ describe("Home layout model", () => {
     } })).toThrow();
   });
 
+  it("validates the stable IDs of each screen independently", () => {
+    const arena = { ...emptyLayout, desktop: { online: element } };
+    expect(parseLayout(arena, "arena")).toEqual(arena);
+    expect(() => parseLayout(arena, "market")).toThrow();
+    expect(parseLayout({ ...emptyLayout, compact: { actions: element } }, "pack").compact.actions).toEqual(element);
+    expect(() => parseLayout({ ...emptyLayout, compact: { actions: element } }, "pass")).toThrow();
+  });
+
   it("preserves the ratio at size limits and supports independent resizing", () => {
     expect(resizeItem(element, "x", 256, false)).toMatchObject({ width: 256, height: 100 });
     expect(resizeItem(element, "y", 300, true, 16)).toMatchObject({ width: 608, height: 304 });
