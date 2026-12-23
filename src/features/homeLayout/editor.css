@@ -1,5 +1,5 @@
-#root [data-home-decoration] { display: block; }
-#root [data-home-decoration] img {
+[data-home-decoration] { display: block; }
+[data-home-decoration] img {
   display: block; width: 100%; height: 100%; max-width: none; object-fit: fill; image-rendering: pixelated;
 }
 #root .homeLayoutEntry {
@@ -24,7 +24,7 @@
 #root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) :is(button,select):disabled { opacity: .5; }
 #root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) button[aria-pressed="true"] { border-color: #ffce75; color: #ffce75; }
 #root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) :focus-visible { outline: 2px solid #ffce75; outline-offset: 2px; }
-#root .homeEditor :is(aside) { padding: 10px; overflow: auto; min-width: 0; background: #172131; }
+#root .homeEditor :is(.homeEditorHierarchy,.homeEditorInspector) { padding: 10px; overflow: auto; min-width: 0; background: #172131; }
 #root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) h2 { font: 700 16px system-ui, sans-serif; margin: 0 0 12px; }
 #root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) h3 { font: 700 14px system-ui, sans-serif; margin: 12px 0 6px; }
 #root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) ul { list-style: none; margin: 0 0 12px; padding: 0; }

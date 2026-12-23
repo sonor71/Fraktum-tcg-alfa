@@ -109,23 +109,16 @@ export default function PackOpen() {
 export function PackOpenNotice({ notice, onBack }: { notice: string; onBack: () => void }) {
   const layoutRoot = useLayoutRoot();
   return (
-      <div ref={layoutRoot} data-layout-root
-        className="pack-open-notice"
-        style={{
-          minHeight: "100%",
-          display: "grid",
-          placeItems: "center",
-          padding: 24,
-        }}
-      >
-        <div data-layout-id="notice" style={{ maxWidth: 560, textAlign: "center" }}>
-          <h2>Открытие пака недоступно</h2>
-          <p>{notice}</p>
-          <button type="button" onClick={onBack}>
-            Вернуться в магазин
-          </button>
-        </div>
-        <Decorations />
+    <div ref={layoutRoot} data-layout-root
+      className="pack-open-notice"
+      style={{ minHeight: "100%", display: "grid", placeItems: "center", padding: 24 }}
+    >
+      <div data-layout-id="notice" style={{ maxWidth: 560, textAlign: "center" }}>
+        <h2>Открытие пака недоступно</h2>
+        <p>{notice}</p>
+        <button type="button" onClick={onBack}>Вернуться в магазин</button>
       </div>
+      <Decorations />
+    </div>
   );
 }
