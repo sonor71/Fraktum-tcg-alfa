@@ -317,8 +317,10 @@ try {
       const detached = await visual.boundingBox();
       assert(Math.abs(detached.x - original.x) < 2 && Math.abs(detached.y - original.y) < 2);
       await page.getByLabel("Привязка к объекту", { exact: true }).selectOption(shopIds[0]);
-      const reattached = await visual.boundingBox();
-      assert(Math.abs(reattached.x - original.x) < 2 && Math.abs(reattached.y - original.y) < 2);
+      await expect.poll(async () => {
+        const reattached = await visual.boundingBox();
+        return Boolean(reattached && Math.abs(reattached.x - original.x) < 2 && Math.abs(reattached.y - original.y) < 2);
+      }).toBe(true);
       await page.reload();
       await expect(visual).toBeVisible();
       console.log("PASS nested product objects, independent textures, detach/reattach and reload");
