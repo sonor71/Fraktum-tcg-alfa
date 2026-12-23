@@ -1,7 +1,8 @@
 export type NodeKind = "object" | "image" | "background" | "border" | "before" | "after" | "decoration" | "group";
-export type TreeNode = { id: string; parent: string | null; label: string; kind: NodeKind; element: HTMLElement };
+export type EditableElement = HTMLElement | SVGSVGElement;
+export type TreeNode = { id: string; parent: string | null; label: string; kind: NodeKind; element: EditableElement };
 
-function segment(node: HTMLElement) {
+function segment(node: EditableElement) {
   const identity = node.dataset.uiKey || node.dataset.cardInstanceId || node.dataset.invInstanceId || node.dataset.cardBaseId || node.getAttribute("data-instance-id") ||
     node.id || node.getAttribute("aria-label") || [node.tagName, node.classList[0]].filter(Boolean).join("-");
   const clean = identity.toLowerCase().replace(/[^a-z0-9_-]+/g, "-");
@@ -19,10 +20,10 @@ function compact(path: string) {
 
 export function scanTree(root: HTMLElement, textures: boolean): TreeNode[] {
   const result: TreeNode[] = [];
-  function walk(host: HTMLElement, path: string, parent: string | null) {
+  function walk(host: EditableElement, path: string, parent: string | null) {
     const siblings = new Map<string, number>();
     for (const element of host.children) {
-      if (!(element instanceof HTMLElement) || element.matches("script, style, source, [data-ui-generated], [data-home-decoration]")) continue;
+      if (!(element instanceof HTMLElement || element instanceof SVGSVGElement) || element.matches("script, style, source, [data-ui-generated], [data-home-decoration]")) continue;
       const name = segment(element);
       const n = (siblings.get(name) ?? 0) + 1;
       siblings.set(name, n);
@@ -41,7 +42,7 @@ export function scanTree(root: HTMLElement, textures: boolean): TreeNode[] {
             label: paint === "background" ? "Текстура фона" : paint === "border" ? "Текстура рамки" : "Текстура ::" + paint });
         }
       }
-      walk(element, element.dataset.uiKey ? "/key/" + name : local, id);
+      if (!(element instanceof SVGSVGElement)) walk(element, element.dataset.uiKey ? "/key/" + name : local, id);
     }
   }
   if (textures) {
@@ -54,4 +55,9 @@ export function scanTree(root: HTMLElement, textures: boolean): TreeNode[] {
   }
   walk(root, "", null);
   return result;
+}
+
+export function naturalSize(node: EditableElement) {
+  return node instanceof SVGSVGElement ? { width: node.width.baseVal.value, height: node.height.baseVal.value } :
+    { width: node.offsetWidth, height: node.offsetHeight };
 }

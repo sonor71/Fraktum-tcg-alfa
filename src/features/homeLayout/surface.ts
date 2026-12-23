@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useState } from "react";
 import type { LayoutItem, Scene } from "./model";
-import { scanTree, type TreeNode } from "./tree";
+import { naturalSize, scanTree, type EditableElement, type TreeNode } from "./tree";
 
 export const SurfaceContext = createContext<{ scene: Scene; images: Record<string, string>; editor?: boolean; preview?: boolean } | null>(null);
 export const useLayoutSurface = () => useContext(SurfaceContext);
@@ -20,7 +20,7 @@ export function useLayoutRoot() {
     if (!host || !scene || !images || !active) return;
     let frame = 0;
     const cleanup: (() => void)[] = [];
-    function apply(node: HTMLElement, values: Record<string, string>) {
+    function apply(node: EditableElement, values: Record<string, string>) {
       for (const [key, value] of Object.entries(values)) {
         const previous = node.style.getPropertyValue(key);
         const priority = node.style.getPropertyPriority(key);
@@ -28,7 +28,7 @@ export function useLayoutRoot() {
         cleanup.push(() => previous ? node.style.setProperty(key, previous, priority) : node.style.removeProperty(key));
       }
     }
-    function mark(el: HTMLElement, name: string) {
+    function mark(el: EditableElement, name: string) {
       el.setAttribute(name, "");
       cleanup.push(() => el.removeAttribute(name));
     }
@@ -44,11 +44,12 @@ export function useLayoutRoot() {
       const layer = document.createElement("div");
       layer.dataset.uiGenerated = "";
       layer.className = "uiVisualLayer";
-      function rect(el: HTMLElement) {
+      function rect(el: EditableElement) {
         const box = el.getBoundingClientRect();
         return { x: (box.left - origin.left) / zoom, y: (box.top - origin.top) / zoom };
       }
-      function paint(source: TreeNode, target: HTMLElement, fit?: LayoutItem["fit"]) {
+      function paint(source: TreeNode, target: HTMLElement, item: LayoutItem) {
+        const fit = item.fit;
         const el = source.element;
         const css = getComputedStyle(el, source.kind === "before" || source.kind === "after" ? "::" + source.kind : null);
         if (source.kind === "image" && el instanceof HTMLImageElement) {
@@ -73,6 +74,26 @@ export function useLayoutRoot() {
           target.style.borderWidth = css.borderWidth;
           target.style.borderStyle = css.borderStyle;
           target.style.borderColor = "transparent";
+          const pixels = /^(-?[\d.]+)px (-?[\d.]+)px$/;
+          const atlasSize = pixels.exec(css.backgroundSize);
+          const atlasPosition = pixels.exec(css.backgroundPosition);
+          const size = naturalSize(el);
+          if (atlasSize && atlasPosition && size.width && size.height) {
+            const tile = document.createElement("span");
+            const x = item.width / size.width, y = item.height / size.height;
+            const ratio = fit === "cover" ? Math.max(x, y) : fit === "contain" ? Math.min(x, y) : null;
+            Object.assign(tile.style, {
+              position: "absolute", left: ratio ? (item.width - size.width * ratio) / 2 + "px" : "0",
+              top: ratio ? (item.height - size.height * ratio) / 2 + "px" : "0",
+              width: size.width + "px", height: size.height + "px",
+              backgroundImage: css.backgroundImage, backgroundSize: css.backgroundSize,
+              backgroundPosition: css.backgroundPosition, backgroundRepeat: css.backgroundRepeat,
+              transformOrigin: "top left", scale: `${ratio ?? x} ${ratio ?? y}`,
+            });
+            target.style.backgroundImage = "none";
+            target.style.overflow = "hidden";
+            target.append(tile);
+          }
         }
       }
       for (const [id, item] of Object.entries(scene)) {
@@ -83,13 +104,16 @@ export function useLayoutRoot() {
           translate: `${item.x}px ${item.y}px`, rotate: item.rotation + "deg", "transform-origin": "top left",
           "z-index": String(item.layer), opacity: String(item.opacity / 100),
         };
-        if (getComputedStyle(el).position === "static") values.position = "relative";
+        const style = getComputedStyle(el);
+        if (style.position === "static") values.position = "relative";
+        if (style.display === "inline" && el instanceof HTMLElement && node.kind !== "image") values.display = "inline-block";
         if (item.padding !== undefined) values.padding = item.padding + "px";
         if (item.margin !== undefined) values.margin = item.margin + "px";
         if (item.hidden) { values.visibility = "hidden"; values["pointer-events"] = "none"; }
         if (item.fit && node.kind === "image") values["object-fit"] = item.fit === "stretch" || item.fit === "repeat" ? "fill" : item.fit;
         apply(el, values);
-        apply(el, { scale: `${item.width / Math.max(1, el.offsetWidth)} ${item.height / Math.max(1, el.offsetHeight)}` });
+        const size = naturalSize(el);
+        apply(el, { scale: `${item.width / Math.max(1, size.width)} ${item.height / Math.max(1, size.height)}` });
       }
       const suppress: (() => void)[] = [];
       function visual(id: string): HTMLElement | undefined {
@@ -110,7 +134,7 @@ export function useLayoutRoot() {
         const p = ownPaint || parentOverlay ? { x: 0, y: 0 } :
           parentNode ? rect(parentNode) : node?.kind === "image" && !("parent" in item) ? rect(node.element) : legacyHome ? rect(legacyHome) : { x: 0, y: 0 };
         const clone = !item.group && (item.source || node?.kind === "image" || isPaint(node?.kind));
-        if (clone && source) paint(source, el, item.fit);
+        if (clone && source) paint(source, el, item);
         if (item.asset && images[item.asset]) {
           el.dataset.homeDecoration = "";
           if (item.fit === "repeat") {
@@ -132,7 +156,7 @@ export function useLayoutRoot() {
           left: p.x + item.x + "px", top: p.y + item.y + "px", width: item.width + "px", height: item.height + "px",
           rotate: item.rotation + "deg", zIndex: String(ownPaint ? Math.min(-1, item.layer - 1) : item.layer), opacity: String(item.opacity / 100),
           padding: (item.padding ?? 0) + "px", margin: (item.margin ?? 0) + "px",
-          visibility: item.hidden ? "hidden" : "visible",
+          visibility: item.hidden ? "hidden" : "inherit",
           pointerEvents: selecting ? "auto" : "none",
           outline: selecting && item.group ? "1px dashed #a5b8ce" : "",
         });

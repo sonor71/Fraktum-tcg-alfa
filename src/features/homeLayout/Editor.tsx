@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import SceneBackground from "../../components/SceneBackground";
 import Menu from "../../screens/Menu";
 import TreePanel, { type TreeRow } from "./TreePanel";
-import { scanTree, type TreeNode } from "./tree";
+import { naturalSize, scanTree, type TreeNode } from "./tree";
 import ScreenCanvas from "./ScreenCanvas";
 import { isScreen, packStages, screenElements, screens, type PackStage, type Screen } from "./screens";
 import { SurfaceContext } from "./surface";
@@ -221,15 +221,16 @@ function Workspace({ admin, current, screen, changeScreen }: { admin: Admin; cur
     const target = event.target as HTMLElement;
     const handle = target.closest<HTMLElement>("[data-handle]")?.dataset.handle as Handle | undefined;
     const visual = target.closest<HTMLElement>("[data-ui-visual]");
-    const found = registry.current.find(entry => entry.element === target && (event.altKey ? ["background", "border", "before", "after"].includes(entry.kind) : entry.kind === "object" || entry.kind === "image"));
+    const found = registry.current.find(entry => entry.element === (target instanceof SVGElement ? target.closest("svg") : target) && (event.altKey ? ["background", "border", "before", "after"].includes(entry.kind) : entry.kind === "object" || entry.kind === "image"));
     const id = handle ? selected : visual?.dataset.uiVisual ?? found?.id;
     const node = id ? element(id) : null;
     if (!id || !node) return;
     event.preventDefault();
     setSelected(id);
     if (scene[id]?.locked) return;
+    const size = naturalSize(node);
     drag.current = {
-      id, start: scene[id] ?? { x: 0, y: 0, width: limit("width", node.offsetWidth), height: limit("height", node.offsetHeight), opacity: 100, layer: 0, rotation: 0 },
+      id, start: scene[id] ?? { x: 0, y: 0, width: limit("width", size.width), height: limit("height", size.height), opacity: 100, layer: 0, rotation: 0 },
       x: event.clientX, y: event.clientY, mode: handle ?? "move", pointer: event.pointerId,
     };
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -314,6 +315,22 @@ function Workspace({ admin, current, screen, changeScreen }: { admin: Admin; cur
     delete next[selected];
     commit(next);
     setSelected(first);
+  }
+
+  function duplicateGroup() {
+    const next = { ...scene };
+    function copy(id: string, parentOverride?: string) {
+      const current = scene[id];
+      const newId = (current.group ? "group-" : "dec-") + crypto.randomUUID();
+      next[newId] = parentOverride ? { ...current, parent: parentOverride } :
+        { ...current, x: limit("x", current.x + 16), y: limit("y", current.y + 16) };
+      for (const [child, childItem] of Object.entries(scene)) if (childItem.parent === id) copy(child, newId);
+      return newId;
+    }
+    const groupId = copy(selected);
+    if (Object.keys(next).length > 200) { setStatus("Достигнут лимит слоёв в варианте"); return; }
+    commit(next);
+    setSelected(groupId);
   }
 
   function duplicate() {
@@ -451,7 +468,10 @@ function Workspace({ admin, current, screen, changeScreen }: { admin: Admin; cur
               <button type="button" disabled={item.locked} onClick={duplicate}>Дублировать оформление</button>
               <button type="button" disabled={item.locked} onClick={group}>Создать группу</button>
             </>}
-            {item.group && <button type="button" disabled={item.locked} onClick={ungroup}>Разгруппировать</button>}
+            {item.group && <>
+              <button type="button" disabled={item.locked} onClick={duplicateGroup}>Дублировать группу</button>
+              <button type="button" disabled={item.locked} onClick={ungroup}>Разгруппировать</button>
+            </>}
           </>}
         </>}
         <label><input type="checkbox" checked={proportional} onChange={e => setProportional(e.target.checked)} /> Пропорционально</label>
