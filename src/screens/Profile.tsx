@@ -1,4 +1,3 @@
-import Decorations from "../features/homeLayout/Decorations";
 import { useLayoutRoot } from "../features/homeLayout/surface";
 import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useNavigate } from "react-router-dom";
@@ -128,14 +127,14 @@ export default function Profile(){
     </div>}
     {tab==="cards"&&<section data-layout-id="showcase" className="frFantasyPanel frShowcasePanel">
       <header><h2>ВИТРИНА КАРТ</h2><p>Нажмите на слот, чтобы выбрать карту из своей коллекции.</p></header>
-      <div className="frShowcaseGrid">{chosen.map((card,i)=><button type="button" className="frShowcaseSlot" key={i} onClick={()=>setEditSlot(i)}>
+      <div className="frShowcaseGrid">{chosen.map((card,i)=><button type="button" className="frShowcaseSlot" key={i} data-ui-key={`showcase-${i}`} onClick={()=>setEditSlot(i)}>
         {card?<img src={cardImage(card)} alt={card.title}/>:<span className="frShowcaseEmpty">✦</span>}
         <strong>{card?card.title:"ВЫБРАТЬ КАРТУ "+(i+1)}</strong><small>СЛОТ {i+1}</small>
       </button>)}</div>
       {editSlot!==null&&<div className="frCardPicker">
         <div className="frPanelHeading"><h3>КАРТА ДЛЯ СЛОТА {editSlot+1}</h3><button type="button" onClick={()=>setEditSlot(null)}>ЗАКРЫТЬ</button></div>
         <input value={query} placeholder="Поиск по коллекции..." onChange={e=>setQuery(e.target.value)}/>
-        <div className="frCardPickerGrid">{filtered.map(card=><button key={card.instanceId} type="button" onClick={()=>{setShowcaseCard(editSlot,card.instanceId);setEditSlot(null);}}>
+        <div className="frCardPickerGrid">{filtered.map(card=><button key={card.instanceId} data-ui-key={`showcase-card-${card.instanceId}`} type="button" onClick={()=>{setShowcaseCard(editSlot,card.instanceId);setEditSlot(null);}}>
           <img alt="" src={cardImage(card)}/><span>{card.title}</span></button>)}</div>
         {!filtered.length&&<p>Нет карт для выбора. Получите их в магазине.</p>}
       </div>}
@@ -145,6 +144,5 @@ export default function Profile(){
         <div key={String(label)}><span>{label}</span><b>{number(Number(value))}</b></div>)}</div></section>
       <section data-layout-id="public" className="frFantasyPanel"><h2>КАК ТЕБЯ ВИДЯТ</h2><PlayerIdentityChip/><p className="frHint">Эта карточка появляется в меню и рядом с героем во время матча.</p></section>
     </div>}
-      <Decorations />
   </section>;
 }

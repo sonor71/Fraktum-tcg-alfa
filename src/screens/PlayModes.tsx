@@ -1,4 +1,3 @@
-import Decorations from "../features/homeLayout/Decorations";
 import { useLayoutRoot } from "../features/homeLayout/surface";
 import { isSupabaseConfigured } from "../services/supabaseClient";
 import { useState } from "react";
@@ -123,7 +122,6 @@ export default function PlayModes() {
           </div>
         </section>
       </div>
-      <Decorations />
     </div>
   );
 }

@@ -1,4 +1,3 @@
-import Decorations from "../features/homeLayout/Decorations";
 import { useLayoutRoot, useLayoutSurface } from "../features/homeLayout/surface";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
@@ -256,7 +255,7 @@ export default function FraktumPass() {
               const locked = level > currentLevel;
               const taken = claimed.includes(level);
               const active = selected === level;
-              return <div key={level}>
+              return <div key={level} data-ui-key={`pass-level-${level}`}>
                 <Sprite name="lvl" scale={3} className={`fpNotch ${locked ? "is-locked" : "is-unlocked"}`}
                   style={{ position: "absolute", left: point - 6, top: top ? TRACK_TOP - 12 : TRACK_TOP + TRACK_HEIGHT, zIndex: 4 }} />
                 <button type="button"
@@ -313,6 +312,5 @@ export default function FraktumPass() {
         <button type="button" className="fpRevealClose" onClick={() => rewardDialog.current?.close()} autoFocus>ПРОДОЛЖИТЬ</button>
       </div>
     </dialog> : null}
-      <Decorations />
   </section>;
 }

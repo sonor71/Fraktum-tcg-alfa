@@ -1,4 +1,3 @@
-import Decorations from "../features/homeLayout/Decorations";
 import { useLayoutRoot, useLayoutSurface } from "../features/homeLayout/surface";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -449,7 +448,7 @@ export default function Market() {
                   return (
                     <button
                       className={`marketInventoryCard ${isSelected ? "is-selected" : ""} ${affordable ? "" : "is-unaffordable"}`}
-                      key={offer.key}
+                      key={offer.key} data-ui-key={`offer-${offer.key}`}
                       type="button"
                       onClick={() => {
                         setSelectedOfferKey(offer.key);
@@ -553,7 +552,7 @@ export default function Market() {
                 {sellableCards.map((card) => (
                   <button
                     className={`marketInventoryCard ${selectedId === card.instanceId ? "is-selected" : ""}`}
-                    key={card.instanceId}
+                    key={card.instanceId} data-ui-key={`sale-${card.instanceId}`}
                     type="button"
                     onClick={() => selectCard(card)}
                   >
@@ -663,7 +662,6 @@ export default function Market() {
         <strong>Важно:</strong> тестовые ставки ботов отключены. Локальный рынок сейчас позволяет выставлять и возвращать лоты;
         реальные ставки игроков нужно подключать через Supabase Auth, таблицу auctions/bids и серверную проверку Premium-транзакций.
       </div>
-      <Decorations />
     </div>
   );
 }

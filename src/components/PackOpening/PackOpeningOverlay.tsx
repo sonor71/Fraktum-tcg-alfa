@@ -1,4 +1,3 @@
-import Decorations from "../../features/homeLayout/Decorations";
 import { useLayoutRoot } from "../../features/homeLayout/surface";
 import {
   useEffect,
@@ -326,7 +325,6 @@ export function PackOpeningOverlay({
           </div>
         </section>
       ) : null}
-      <Decorations />
     </div>
   );
   return embedded ? content : createPortal(content, document.body);

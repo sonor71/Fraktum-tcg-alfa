@@ -1,4 +1,3 @@
-import Decorations from "../features/homeLayout/Decorations";
 import { useLayoutRoot, useLayoutSurface } from "../features/homeLayout/surface";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -197,7 +196,7 @@ export default function Inventory() {
                 const isFoil = Boolean(card.isFoil || card.edition === "foil_serial");
                 return (
                   <button
-                    key={card.instanceId}
+                    key={card.instanceId} data-ui-key={`card-${card.instanceId}`}
                     type="button"
                     className={`invCard invCardV2 ${isFoil ? "hasFoil" : ""}`}
                     data-card-base-id={card.baseId} data-card-id={card.instanceId} data-card-foil={isFoil}
@@ -234,7 +233,7 @@ export default function Inventory() {
 
           <div className="invCraftListV2">
             {craftRows.map((row) => (
-              <article key={row.rarity} className="invCraftRowV2">
+              <article key={row.rarity} data-ui-key={`craft-${row.rarity}`} className="invCraftRowV2">
                 <div className="invCraftRarityV2">
                   <strong>{rarityLabel(row.rarity)}</strong>
                   <span>→ {row.nextRarity ? rarityLabel(row.nextRarity) : "MAX"}</span>
@@ -285,7 +284,6 @@ export default function Inventory() {
           </section>
         </div>
       ) : null}
-      <Decorations />
     </div>
   );
 }

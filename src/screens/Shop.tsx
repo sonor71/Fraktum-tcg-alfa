@@ -1,4 +1,3 @@
-import Decorations from "../features/homeLayout/Decorations";
 import { useLayoutRoot } from "../features/homeLayout/surface";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -9,11 +8,11 @@ function PackCard({ pack, onBuy }: { pack: PackMeta; onBuy: (pack: PackMeta, sav
   const [artSrc, setArtSrc] = useState(pack.artSrc);
 
   return (
-    <div className="shopCard packCard">
+    <div className="shopCard packCard" data-ui-key={`shop-pack-${pack.id}`} data-ui-label={pack.title}>
       <div className="packLeft">
         <div className="packArt">
           <img
-            className="packArtImg"
+            className="packArtImg" data-ui-label="Изображение пака"
             src={artSrc}
             alt={pack.title}
             draggable={false}
@@ -22,17 +21,17 @@ function PackCard({ pack, onBuy }: { pack: PackMeta; onBuy: (pack: PackMeta, sav
         </div>
 
         <div className="packNameWrap">
-          <div className="packName" title={pack.title}>{pack.title}</div>
+          <div className="packName" data-ui-label="Название товара" title={pack.title}>{pack.title}</div>
           <div className="line lineShort" />
         </div>
       </div>
 
       <div className="packRight">
-        <button className="buyBtn" onClick={() => onBuy(pack)} type="button">КУПИТЬ И ОТКРЫТЬ</button>
-        <button className="buyBtn frSavePack" onClick={() => onBuy(pack, true)} type="button">СОХРАНИТЬ В ИНВЕНТАРЬ</button>
+        <button className="buyBtn" data-ui-key={`buy-${pack.id}`} data-ui-label="Кнопка покупки" onClick={() => onBuy(pack)} type="button"><span data-ui-label="Текст покупки">КУПИТЬ И ОТКРЫТЬ</span></button>
+        <button className="buyBtn frSavePack" data-ui-key={`save-${pack.id}`} data-ui-label="Кнопка сохранения" onClick={() => onBuy(pack, true)} type="button"><span data-ui-label="Текст сохранения">СОХРАНИТЬ В ИНВЕНТАРЬ</span></button>
         <div className="packInfoBlock">
-          <div className="packInfoText">{pack.description}</div>
-          <div className="packPrice">{pack.price} монет</div>
+          <div className="packInfoText" data-ui-label="Описание товара">{pack.description}</div>
+          <div className="packPrice" data-ui-label="Цена товара">{pack.price} монет</div>
           <div className="line lineLong" />
         </div>
       </div>
@@ -112,7 +111,6 @@ export default function Shop() {
         {remainingPacks.map((pack) => <PackCard key={pack.id} pack={pack} onBuy={handleBuy} />)}
         <SkinsCard />
       </div>
-      <Decorations />
     </div>
   );
 }

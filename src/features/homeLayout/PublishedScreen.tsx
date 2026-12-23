@@ -34,7 +34,7 @@ export default function PublishedScreen({ screen, children }: PropsWithChildren<
   const { layout, images } = snapshot?.screen === screen ? snapshot.data : empty;
   const scene = layout[variant];
   if (screen === "home") return <>
-    <Menu scene={scene} images={images} />
+    <SurfaceContext value={{ scene, images }}><Menu /></SurfaceContext>
     {canEdit && <Link className="homeLayoutEntry" to="/home-editor">Редактор главной</Link>}
   </>;
   return <SurfaceContext value={{ scene, images }}>{children}</SurfaceContext>;

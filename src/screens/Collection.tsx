@@ -1,4 +1,3 @@
-import Decorations from "../features/homeLayout/Decorations";
 import { useLayoutRoot } from "../features/homeLayout/surface";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -166,7 +165,7 @@ export default function Collection() {
 
             return (
               <button
-                key={card.id}
+                key={card.id} data-ui-key={`collection-${card.id}`}
                 type="button"
                 onClick={() => setSelectedId(card.id)}
                 className="glass-panel"
@@ -375,7 +374,6 @@ export default function Collection() {
           )}
         </aside>
       </div>
-      <Decorations />
     </section>
   );
 }

@@ -39,7 +39,7 @@ export default function InventoryItems(){
     {show("packs")&&<section className="frItemsSection"><h3>НЕОТКРЫТЫЕ ПАКИ</h3>
       {packs.length?<div className="frItemGrid">{packs.map(([session,purchase])=>{
         const meta=getPackById(purchase.packId);
-        return <article key={session} className="frItemTile frItemTile--pack">
+        return <article key={session} data-ui-key={`session-${session}`} className="frItemTile frItemTile--pack">
           <img className="frItemPackImage" src={meta.artSrc} alt={meta.title} draggable={false}
             onError={(event) => {
               const img = event.currentTarget;
@@ -56,7 +56,7 @@ export default function InventoryItems(){
     {show("chests")&&<section className="frItemsSection"><h3>ОТКРЫТЫЕ СУНДУКИ ПАССА</h3>
       {Object.entries(openedChests).length ? <div className="frItemGrid">
         {Object.entries(openedChests).sort((a,b)=>Number(a[0])-Number(b[0])).map(([level, drop])=>
-          <article className="frItemTile frItemTile--chest" key={level}>
+          <article className="frItemTile frItemTile--chest" key={level} data-ui-key={`level-${level}`}>
             <span className="frItemPassChestArt" aria-hidden="true" />
             <h4>Уровень {level}</h4>
             <p>{drop.kind==="coins" ? "Получено монет: "+drop.amount :
@@ -91,7 +91,7 @@ export default function InventoryItems(){
           const x = 768 + (index % 5) * 48;
           const y = Math.floor(index / 5) * 48;
           const scale = 1.5;
-          return <article key={discId} className="frItemTile frCollectedDisc">
+          return <article key={discId} data-ui-key={`discId-${discId}`} className="frItemTile frCollectedDisc">
             <span aria-hidden="true" style={{ display: "block", width: 72, height: 72, margin: "auto",
               backgroundImage: 'url("/ui/fraktum/pass/pass-atlas.webp")',
               backgroundSize: (1024 * scale) + "px " + (512 * scale) + "px",

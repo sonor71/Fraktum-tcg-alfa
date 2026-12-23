@@ -119,8 +119,8 @@ try {
 
   const rect = await play.boundingBox();
   assert(rect);
-  const x = rect.x + rect.width * 0.4;
-  const y = rect.y + rect.height * 0.4;
+  const x = rect.x + rect.width * 0.08;
+  const y = rect.y + rect.height * 0.15;
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x + 42, y + 22, { steps: 4 });
@@ -146,7 +146,7 @@ try {
   }
   const widthBefore = Number(await field("Ширина").inputValue());
   const heightBefore = await field("Высота").inputValue();
-  await dragHandle("x", 32, 0);
+  await dragHandle("e", 32, 0);
   assert(Number(await field("Ширина").inputValue()) > widthBefore);
   await expect(field("Высота")).toHaveValue(heightBefore);
 
@@ -159,7 +159,7 @@ try {
   await field("Пропорционально").check();
   await setField("Ширина", 300);
   await expect(field("Высота")).toHaveValue("150");
-  await dragHandle("scale", 20, 10);
+  await dragHandle("se", 20, 10);
   const [scaledWidth, scaledHeight] = await Promise.all([field("Ширина").inputValue(), field("Высота").inputValue()]);
   assert(Number(scaledWidth) > 300 && Math.abs(Number(scaledWidth) - 2 * Number(scaledHeight)) <= 1);
   await setField("Ширина", 300);
@@ -285,6 +285,48 @@ try {
       await page.getByLabel("Добавить PNG или WebP").setInputFiles({ name: "arena.png", mimeType: "image/png", buffer: png });
       await expect(status).toHaveText("Изображение загружено");
     }
+    if (screen === "shop") {
+      const shopIds = [
+        "ui-div-shopgrid.shop-pack-egypt", "tx-border-ui-div-shopgrid.shop-pack-egypt",
+        "ui-key.shop-pack-egypt.div-packleft.div-packart.img-packartimg",
+        "ui-key.shop-pack-egypt.div-packleft.div-packnamewrap.div-packname",
+        "ui-key.shop-pack-egypt.div-packright.div-packinfoblock.div-packinfotext",
+        "ui-key.shop-pack-egypt.div-packright.div-packinfoblock.div-packprice",
+        "ui-key.shop-pack-egypt.div-packright.buy-egypt", "ui-key.buy-egypt.span",
+        "tx-border-ui-key.shop-pack-egypt.div-packright.buy-egypt",
+        "ui-key.shop-pack-egypt.div-packright.save-egypt", "ui-key.save-egypt.span",
+        "tx-border-ui-key.shop-pack-egypt.div-packright.save-egypt",
+      ];
+      for (const [index, layer] of shopIds.entries()) {
+        const row = page.locator(`[data-editor-layer="${layer}"]`);
+        await row.evaluate(element => {
+          for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+            if (parent instanceof HTMLDetailsElement) parent.open = true;
+          }
+        });
+        await row.click();
+        await setField("X", index + 2);
+      }
+      const art = page.locator(`[data-editor-layer="${shopIds[2]}"]`);
+      await art.click();
+      const pack = page.locator('.packCard').first();
+      const original = await pack.locator(".packArtImg").boundingBox();
+      assert(original);
+      const visual = page.locator(`[data-ui-visual="${shopIds[2]}"]`);
+      const checkPosition = async () => {
+        await expect.poll(async () => {
+          const box = await visual.boundingBox();
+          return Boolean(box && Math.abs(box.x - original.x) < 2 && Math.abs(box.y - original.y) < 2);
+        }).toBe(true);
+      };
+      await button("Отсоединить оформление").click();
+      await checkPosition();
+      await page.getByLabel("Привязка к объекту", { exact: true }).selectOption(shopIds[0]);
+      await checkPosition();
+      await page.reload();
+      await expect(visual).toBeVisible();
+      console.log("PASS nested product objects, independent textures, detach/reattach and reload");
+    }
     const before = (await rpcScreen(guest, "current", screen)).data?.version ?? 0;
     await button("Опубликовать").click();
     await expect(status).toHaveText(`Опубликована версия ${before + 1}`);
@@ -325,6 +367,24 @@ try {
   await visitor.getByRole("button", { name: /Открыть бустер/ }).press("Enter");
   await expect(visitor.locator("body > .hpo-root.phase-reveal")).toBeVisible();
 
+  await screenPicker.selectOption("shop");
+  await expect(page.locator(".shopRoot")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const title = page.locator('.packCard .packName').first();
+  const titleLayer = page.locator('[data-editor-layer="ui-key.shop-pack-egypt.div-packleft.div-packnamewrap.div-packname"]');
+  await titleLayer.evaluate(element => {
+    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+      if (parent instanceof HTMLDetailsElement) parent.open = true;
+    }
+  });
+  await titleLayer.click();
+  await setField("X", 8);
+  await expect(title).toHaveCSS("translate", "8px");
+  await page.reload();
+  await expect(title).toHaveCSS("translate", "8px");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await expect(title).toHaveCSS("translate", "5px");
+  console.log("PASS independent compact product draft");
   await screenPicker.selectOption("arena");
   await expect(page.locator('[data-layout-id="header"]')).toHaveCSS("translate", "16px");
   await page.reload();
