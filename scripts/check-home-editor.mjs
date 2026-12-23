@@ -311,16 +311,18 @@ try {
       await art.click();
       const pack = page.locator('.packCard').first();
       const original = await pack.locator(".packArtImg").boundingBox();
-      await button("Отсоединить оформление").click();
+      assert(original);
       const visual = page.locator(`[data-ui-visual="${shopIds[2]}"]`);
-      await expect(visual).toBeVisible();
-      const detached = await visual.boundingBox();
-      assert(Math.abs(detached.x - original.x) < 2 && Math.abs(detached.y - original.y) < 2);
+      const checkPosition = async () => {
+        await expect.poll(async () => {
+          const box = await visual.boundingBox();
+          return Boolean(box && Math.abs(box.x - original.x) < 2 && Math.abs(box.y - original.y) < 2);
+        }).toBe(true);
+      };
+      await button("Отсоединить оформление").click();
+      await checkPosition();
       await page.getByLabel("Привязка к объекту", { exact: true }).selectOption(shopIds[0]);
-      await expect.poll(async () => {
-        const reattached = await visual.boundingBox();
-        return Boolean(reattached && Math.abs(reattached.x - original.x) < 2 && Math.abs(reattached.y - original.y) < 2);
-      }).toBe(true);
+      await checkPosition();
       await page.reload();
       await expect(visual).toBeVisible();
       console.log("PASS nested product objects, independent textures, detach/reattach and reload");
