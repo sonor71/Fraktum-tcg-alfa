@@ -71,6 +71,7 @@ assert.equal(invalid.error?.code, "22023");
 
 async function browserPage(browser, account, viewport = { width: 1440, height: 1000 }) {
   const page = await browser.newPage({ viewport });
+  page.setDefaultTimeout(12_000);
   if (account) {
     await page.addInitScript(connection => {
       window.fraktumGameAuth = { protocol: 1, getConnection: async () => connection };
@@ -211,7 +212,8 @@ try {
   assert.equal(published.layout.desktop.play.width, 300);
 
   const rival = await admin.client.rpc("fraktum_home_publish", { expected_version: beforeVersion, document: published.layout });
-  assert.equal(rival.error?.code, "40001");
+  assert.equal(rival.status, 409, JSON.stringify(rival.error));
+  assert.equal(rival.error?.code, "PT409");
   await button("Сбросить вариант").click();
   await expect(image).toHaveCount(0);
   await button("Опубликовать").click();
@@ -238,16 +240,18 @@ try {
     await visitor.close();
   }
   assert.deepEqual(errors, []);
+  console.log("PASS home publishing, public layout, assets and restoration");
   const overlapping = await Promise.all([0, 1].map(() => admin.client.rpc("fraktum_home_publish", {
     expected_version: beforeVersion + 3, document: published.layout,
   })));
   assert.equal(overlapping.filter(result => !result.error).length, 1);
-  assert.equal(overlapping.find(result => result.error)?.error?.code, "40001");
+  assert.equal(overlapping.find(result => result.error)?.status, 409);
+  assert.equal(overlapping.find(result => result.error)?.error?.code, "PT409");
   const sections = [
-    ["arena", "/play", "header"], ["profile", "/profile", "hero"],
-    ["inventory", "/inventory", "header"], ["collection", "/collection", "header"],
-    ["deck", "/deck", "actions"], ["pass", "/pass", "progress"], ["market", "/market", "header"],
-    ["shop", "/shop", "header"], ["settings", "/settings", "options"], ["pack", "/pack", "brand"],
+    ["arena", "/play", "header", ".playRoot"], ["profile", "/profile", "hero", ".frProfilePage"],
+    ["inventory", "/inventory", "header", ".invRoot"], ["collection", "/collection", "header", ".demo-page"],
+    ["deck", "/deck", "actions", ".deckRoot"], ["pass", "/pass", "progress", ".fpRoot"], ["market", "/market", "header", ".marketRoot"],
+    ["shop", "/shop", "header", ".shopRoot"], ["settings", "/settings", "options", ".demo-page"], ["pack", "/pack", "brand", ".hpo-root"],
   ];
   const rpcScreen = (account, operation, screen, args = {}) => account.rpc("fraktum_ui_" + operation, { screen, ...args });
   const doc = { schema: 1, desktop: {}, compact: {} };
@@ -268,10 +272,10 @@ try {
   const screenPicker = page.getByLabel("Экран", { exact: true });
   const gameBefore = await page.evaluate(() => localStorage.getItem("fraktum-game-store"));
 
-  for (const [screen, path, id] of sections) {
+  for (const [screen, path, id, root] of sections) {
     await screenPicker.selectOption(screen);
     await expect(page).toHaveURL(new RegExp("screen=" + screen));
-    const node = page.locator(`[data-layout-id="${id}"]`);
+    const node = page.locator(`${root} [data-layout-id="${id}"]`);
     await expect(node).toBeVisible();
     await expect(inspector).toBeVisible();
     const marker = {
@@ -296,7 +300,7 @@ try {
 
     if (screen !== "pack") {
       await visitor.goto(base + "/#" + path);
-      await expect(visitor.locator(`[data-layout-id="${id}"]`)).toHaveCSS("translate", "16px");
+      await expect(visitor.locator(`${root} [data-layout-id="${id}"]`)).toHaveCSS("translate", "16px");
       if (screen === "arena") {
         const image = visitor.locator("[data-home-decoration] img");
         await expect(image).toBeVisible();

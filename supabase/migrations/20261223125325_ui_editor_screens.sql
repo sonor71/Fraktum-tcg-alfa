@@ -111,7 +111,7 @@ begin
   end if;
   select coalesce(version, 0) into current_version from fraktum_home_private.head where singleton for update;
   if expected_version is distinct from current_version then
-    raise exception 'Опубликована более новая версия. Загрузите её перед публикацией.' using errcode = '40001';
+    raise exception 'Опубликована более новая версия. Загрузите её перед публикацией.' using errcode = 'PT409';
   end if;
   if source_version is not null then
     select layout into strict document from fraktum_home_private.versions where version = source_version;
@@ -180,7 +180,7 @@ begin
     raise exception 'Неизвестный экран' using errcode = '22023';
   end if;
   if expected_version is distinct from current_number then
-    raise exception 'Опубликована более новая версия этого экрана. Загрузите её перед публикацией.' using errcode = '40001';
+    raise exception 'Опубликована более новая версия этого экрана. Загрузите её перед публикацией.' using errcode = 'PT409';
   end if;
   if source_version is not null then
     select layout into strict document from fraktum_home_private.screen_versions
