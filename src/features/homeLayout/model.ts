@@ -56,7 +56,7 @@ export function parseLayout(value: unknown, screen: Screen = "home"): Layout {
             (item.asset !== undefined && (!decoration || !assetPattern.test(item.asset))) ||
             (item.source !== undefined && (!decoration || !nodePattern.test(item.source) || /^(dec|group)-/.test(item.source))) ||
             (decoration && Boolean(item.asset) === Boolean(item.source)) ||
-            (item.parent != null && (!nodePattern.test(item.parent) || item.parent.startsWith("tx-") || (!decoration && !group && !id.startsWith("tx-") && !id.startsWith("ui-")))) ||
+            (item.parent != null && (!nodePattern.test(item.parent) || item.parent.startsWith("tx-"))) ||
             (item.fit !== undefined && !fits.includes(item.fit)) ||
             [item.locked, item.hidden].some(value => value !== undefined && typeof value !== "boolean") ||
             [item.padding, item.margin].some(value => value !== undefined && (!Number.isInteger(value) || value < 0 || value > 256))) throw new Error("Недопустимые параметры объекта");

@@ -322,7 +322,8 @@ function Workspace({ admin, current, screen, changeScreen }: { admin: Admin; cur
     function copy(id: string, parentOverride?: string) {
       const current = scene[id];
       const newId = (current.group ? "group-" : "dec-") + crypto.randomUUID();
-      next[newId] = parentOverride ? { ...current, parent: parentOverride } :
+      next[newId] = parentOverride ? { ...current, parent: parentOverride,
+        source: current.group || current.asset ? undefined : current.source ?? id } :
         { ...current, x: limit("x", current.x + 16), y: limit("y", current.y + 16) };
       for (const [child, childItem] of Object.entries(scene)) if (childItem.parent === id) copy(child, newId);
       return newId;
@@ -344,7 +345,9 @@ function Workspace({ admin, current, screen, changeScreen }: { admin: Admin; cur
 
   function isChild(id: string) {
     let parent = rows.get(id)?.parent;
-    while (parent) {
+    const visited = new Set<string>();
+    while (parent && !visited.has(parent)) {
+      visited.add(parent);
       if (parent === selected) return true;
       parent = rows.get(parent)?.parent;
     }
@@ -451,13 +454,15 @@ function Workspace({ admin, current, screen, changeScreen }: { admin: Admin; cur
               onBlur={event => { if (Number.isFinite(event.target.valueAsNumber)) storeItem(selected, { ...item, [field]: Math.max(0, Math.min(256, Math.round(event.target.valueAsNumber))) }); }}
               onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }} />
           </label>)}
-          {picked && picked.kind !== "object" && <>
+          {picked && <>
             <label>Привязка к объекту<select aria-label="Привязка к объекту" disabled={item.locked} value={"parent" in item ? item.parent ?? "" : picked.parent ?? ""}
               onChange={event => storeItem(selected, attached(selected, item, event.target.value || null))}>
               <option value="">Рабочая область</option>
-              {[...rows.values()].filter(node => (node.kind === "object" || node.kind === "group") && node.id !== selected && !isChild(node.id))
+              {[...rows.values()].filter(node => (node.kind === "object" || (picked.kind !== "object" && node.kind === "group")) && node.id !== selected && !isChild(node.id))
                 .map(node => <option value={node.id} key={node.id}>{label(node.id)} · {node.id}</option>)}
             </select></label>
+          </>}
+          {picked && picked.kind !== "object" && <>
             {picked.kind !== "group" && <>
               <button type="button" disabled={item.locked || item.parent === null} onClick={() => storeItem(selected, attached(selected, item, null))}>Отсоединить оформление</button>
               <label>Режим текстуры<select aria-label="Режим текстуры" disabled={item.locked} value={item.fit ?? ""}

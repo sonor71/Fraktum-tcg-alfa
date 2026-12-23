@@ -96,12 +96,13 @@ export function useLayoutRoot() {
           }
         }
       }
+      const anchored = new Map<string, { el: EditableElement; item: LayoutItem }>();
       for (const [id, item] of Object.entries(scene)) {
         const node = nodes.get(id);
         if (!node || isPaint(node.kind) || (node.kind === "image" && ("parent" in item || item.fit === "repeat"))) continue;
         const el = node.element;
         const values: Record<string, string> = {
-          translate: `${item.x}px ${item.y}px`, rotate: item.rotation + "deg", "transform-origin": "top left",
+          translate: "parent" in item ? "none" : `${item.x}px ${item.y}px`, rotate: item.rotation + "deg", "transform-origin": "top left",
           "z-index": String(item.layer), opacity: String(item.opacity / 100),
         };
         const style = getComputedStyle(el);
@@ -112,9 +113,27 @@ export function useLayoutRoot() {
         if (item.hidden) { values.visibility = "hidden"; values["pointer-events"] = "none"; }
         if (item.fit && node.kind === "image") values["object-fit"] = item.fit === "stretch" || item.fit === "repeat" ? "fill" : item.fit;
         apply(el, values);
+        if ("parent" in item) anchored.set(id, { el, item });
         const size = naturalSize(el);
         apply(el, { scale: `${item.width / Math.max(1, size.width)} ${item.height / Math.max(1, size.height)}` });
       }
+      const positioned = new Set<string>();
+      function anchor(id: string) {
+        const binding = anchored.get(id);
+        if (!binding || positioned.has(id)) return;
+        positioned.add(id);
+        const { item, el } = binding;
+        if (item.parent) anchor(item.parent);
+        const parent = item.parent ? nodes.get(item.parent)?.element : host;
+        if (!parent || !el.parentElement) return;
+        const target = rect(parent);
+        const start = rect(el);
+        const parentBox = el.parentElement.getBoundingClientRect();
+        const scaleX = parentBox.width / (el.parentElement.offsetWidth || 1) / zoom || 1;
+        const scaleY = parentBox.height / (el.parentElement.offsetHeight || 1) / zoom || 1;
+        apply(el, { translate: `${(target.x + item.x - start.x) / scaleX}px ${(target.y + item.y - start.y) / scaleY}px` });
+      }
+      anchored.forEach((_, id) => anchor(id));
       const suppress: (() => void)[] = [];
       function visual(id: string): HTMLElement | undefined {
         if (!scene || !host || !images) return undefined;
