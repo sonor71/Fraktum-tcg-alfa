@@ -1,4 +1,3 @@
-import Decorations from "../features/homeLayout/Decorations";
 import { useLayoutRoot } from "../features/homeLayout/surface";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -118,7 +117,6 @@ export function PackOpenNotice({ notice, onBack }: { notice: string; onBack: () 
         <p>{notice}</p>
         <button type="button" onClick={onBack}>Вернуться в магазин</button>
       </div>
-      <Decorations />
     </div>
   );
 }

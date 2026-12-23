@@ -1,4 +1,3 @@
-import Decorations from "../features/homeLayout/Decorations";
 import { useLayoutRoot } from "../features/homeLayout/surface";
 import { DeckWillUpgradePanel } from "../components/match/DeckWillUpgradePanel";
 import { useMemo, useState, type DragEvent } from "react";
@@ -441,7 +440,7 @@ export default function Deck() {
 
               return (
                 <div
-                  key={key}
+                  key={key} data-ui-key={`slot-${key}`}
                   className={`deckBoostSlot ${hoverSlot === key ? "isHover" : ""}`}
                   onDragOver={allowDrop}
                   onDrop={(e) => dropToSlot(e, key)}
@@ -492,7 +491,7 @@ export default function Deck() {
             <div className="deckMiniRow">
               {charsPool.map((c) => (
                 <div
-                  key={c.id}
+                  key={c.id} data-ui-key={`deck-card-${c.id}`}
                   className={`deckMiniCard ${c.isFoil ? "isFoilMini" : ""} ${dragId === c.id ? "isDragging" : ""}`}
                   draggable
                   role="button"
@@ -521,7 +520,7 @@ export default function Deck() {
             <div className="deckMiniRow">
               {boostsPool.map((c) => (
                 <div
-                  key={c.id}
+                  key={c.id} data-ui-key={`deck-card-${c.id}`}
                   className={`deckMiniCard ${c.isFoil ? "isFoilMini" : ""} ${dragId === c.id ? "isDragging" : ""}`}
                   draggable
                   role="button"
@@ -550,7 +549,7 @@ export default function Deck() {
             <div className="deckMiniRow">
               {mainsPool.map((c) => (
                 <div
-                  key={c.id}
+                  key={c.id} data-ui-key={`deck-card-${c.id}`}
                   className={`deckMiniCard ${c.isFoil ? "isFoilMini" : ""} ${dragId === c.id ? "isDragging" : ""}`}
                   draggable
                   role="button"
@@ -583,7 +582,7 @@ export default function Deck() {
             const key = `main_${i}` as const;
             return (
               <div
-                key={key}
+                key={key} data-ui-key={`slot-${key}`}
                 className={`deckMainSlot ${hoverSlot === key ? "isHover" : ""}`}
                 onDragOver={allowDrop}
                 onDrop={(e) => dropToSlot(e, key)}
@@ -624,7 +623,6 @@ export default function Deck() {
           <DeckWillUpgradePanel />
         </div>
       </section>
-      <Decorations />
     </div>
   );
 }

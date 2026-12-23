@@ -1,68 +1,190 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useState } from "react";
-import type { Scene } from "./model";
+import type { LayoutItem, Scene } from "./model";
+import { scanTree, type TreeNode } from "./tree";
 
 export const SurfaceContext = createContext<{ scene: Scene; images: Record<string, string>; editor?: boolean; preview?: boolean } | null>(null);
 export const useLayoutSurface = () => useContext(SurfaceContext);
 
-const properties = ["x", "y", "sx", "sy", "rotation", "opacity", "layer"] as const;
+const isPaint = (kind?: TreeNode["kind"]) => kind === "background" || kind === "border" || kind === "before" || kind === "after";
+const sizing = { stretch: "100% 100%", cover: "cover", contain: "contain", repeat: "auto" } as const;
 
-/** Only observe authored sections. React and CSS keep ownership of gameplay and animation. */
 export function useLayoutRoot() {
   const surface = useLayoutSurface();
   const scene = surface?.scene;
-  const geometry = scene && Object.values(scene).some(item => !item.asset);
+  const images = surface?.images;
+  const selecting = surface?.editor && !surface.preview;
+  const active = Boolean(scene && Object.keys(scene).length);
   const [host, setHost] = useState<HTMLElement | null>(null);
   const ref = useCallback((element: HTMLElement | null) => { setHost(element); }, []);
   useLayoutEffect(() => {
-    if (!host || !geometry) return;
+    if (!host || !scene || !images || !active) return;
     let frame = 0;
-    const active = new Set<HTMLElement>();
-    function clear(node: HTMLElement) {
-      node.removeAttribute("data-layout-applied");
-      node.removeAttribute("data-layout-static");
-      properties.forEach(name => node.style.removeProperty("--layout-" + name));
+    const cleanup: (() => void)[] = [];
+    function apply(node: HTMLElement, values: Record<string, string>) {
+      for (const [key, value] of Object.entries(values)) {
+        const previous = node.style.getPropertyValue(key);
+        const priority = node.style.getPropertyPriority(key);
+        node.style.setProperty(key, value, "important");
+        cleanup.push(() => previous ? node.style.setProperty(key, previous, priority) : node.style.removeProperty(key));
+      }
     }
+    function mark(el: HTMLElement, name: string) {
+      el.setAttribute(name, "");
+      cleanup.push(() => el.removeAttribute(name));
+    }
+    function clear() { while (cleanup.length) cleanup.pop()?.(); }
     function sync() {
-      if (!host) return;
-      const next = new Set<HTMLElement>();
-      for (const node of host.querySelectorAll<HTMLElement>("[data-layout-id]:not([data-home-decoration])")) {
-        const item = scene?.[node.dataset.layoutId!];
-        if (!item || item.asset) continue;
-        next.add(node);
-        if (!active.has(node)) {
-          if (getComputedStyle(node).position === "static") node.setAttribute("data-layout-static", "");
-          size.observe(node);
-          active.add(node);
+      if (!host || !scene || !images) return;
+      clear();
+      const nodes = new Map(scanTree(host, Object.keys(scene).some(id => id.startsWith("tx-") || scene[id].source)).map(node => [node.id, node]));
+      const origin = host.getBoundingClientRect();
+      const zoom = origin.width / (host.offsetWidth || 1) || 1;
+      const overlays = new Map<string, HTMLElement>();
+      const generated = new Set<string>();
+      const layer = document.createElement("div");
+      layer.dataset.uiGenerated = "";
+      layer.className = "uiVisualLayer";
+      function rect(el: HTMLElement) {
+        const box = el.getBoundingClientRect();
+        return { x: (box.left - origin.left) / zoom, y: (box.top - origin.top) / zoom };
+      }
+      function paint(source: TreeNode, target: HTMLElement, fit?: LayoutItem["fit"]) {
+        const el = source.element;
+        const css = getComputedStyle(el, source.kind === "before" || source.kind === "after" ? "::" + source.kind : null);
+        if (source.kind === "image" && el instanceof HTMLImageElement) {
+          target.style.backgroundImage = `url(${JSON.stringify(el.currentSrc || el.src)})`;
+          target.style.backgroundSize = fit ? sizing[fit] : css.objectFit === "fill" ? "100% 100%" : css.objectFit;
+          target.style.backgroundRepeat = fit === "repeat" ? "repeat" : "no-repeat";
+          target.style.backgroundPosition = css.objectPosition;
+        } else if (source.kind === "border") {
+          target.style.border = [css.borderTopWidth, css.borderRightWidth, css.borderBottomWidth, css.borderLeftWidth].join(" ");
+          target.style.borderStyle = "solid";
+          target.style.borderColor = "transparent";
+          target.style.borderImage = css.borderImage;
+          if (fit) target.style.borderImageRepeat = fit === "repeat" ? "repeat" : "stretch";
+        } else {
+          target.style.backgroundImage = css.backgroundImage;
+          target.style.backgroundSize = fit ? sizing[fit] : css.backgroundSize;
+          target.style.backgroundRepeat = fit ? fit === "repeat" ? "repeat" : "no-repeat" : css.backgroundRepeat;
+          target.style.backgroundPosition = css.backgroundPosition;
+          target.style.backgroundOrigin = css.backgroundOrigin;
+          target.style.backgroundClip = css.backgroundClip;
+          target.style.borderRadius = css.borderRadius;
+          target.style.borderWidth = css.borderWidth;
+          target.style.borderStyle = css.borderStyle;
+          target.style.borderColor = "transparent";
         }
-        const values = {
-          x: item.x + "px", y: item.y + "px", rotation: item.rotation + "deg", layer: String(item.layer),
-          sx: String(item.width / Math.max(1, node.offsetWidth)), sy: String(item.height / Math.max(1, node.offsetHeight)),
-          opacity: String(item.opacity / 100),
+      }
+      for (const [id, item] of Object.entries(scene)) {
+        const node = nodes.get(id);
+        if (!node || isPaint(node.kind) || (node.kind === "image" && ("parent" in item || item.fit === "repeat"))) continue;
+        const el = node.element;
+        const values: Record<string, string> = {
+          translate: `${item.x}px ${item.y}px`, rotate: item.rotation + "deg", "transform-origin": "top left",
+          "z-index": String(item.layer), opacity: String(item.opacity / 100),
         };
-        for (const name of properties) node.style.setProperty("--layout-" + name, values[name]);
-        node.setAttribute("data-layout-applied", "");
+        if (getComputedStyle(el).position === "static") values.position = "relative";
+        if (item.padding !== undefined) values.padding = item.padding + "px";
+        if (item.margin !== undefined) values.margin = item.margin + "px";
+        if (item.hidden) { values.visibility = "hidden"; values["pointer-events"] = "none"; }
+        if (item.fit && node.kind === "image") values["object-fit"] = item.fit === "stretch" || item.fit === "repeat" ? "fill" : item.fit;
+        apply(el, values);
+        apply(el, { scale: `${item.width / Math.max(1, el.offsetWidth)} ${item.height / Math.max(1, el.offsetHeight)}` });
       }
-      for (const node of active) {
-        if (next.has(node)) continue;
-        size.unobserve(node);
-        clear(node);
-        active.delete(node);
+      const suppress: (() => void)[] = [];
+      function visual(id: string): HTMLElement | undefined {
+        if (!scene || !host || !images) return undefined;
+        if (generated.has(id)) return overlays.get(id);
+        generated.add(id);
+        const item = scene[id];
+        const node = nodes.get(id);
+        const source = item.source ? nodes.get(item.source) : node;
+        if (!item.group && !item.asset && !source) return undefined;
+        if (item.asset && !images[item.asset] && !selecting) return undefined;
+        const el = document.createElement("span");
+        const parent = item.parent;
+        const parentOverlay = parent && scene[parent]?.group ? visual(parent) : undefined;
+        const parentNode = parent ? nodes.get(parent)?.element : undefined;
+        const ownPaint = !("parent" in item) && node && isPaint(node.kind) && node.element !== host;
+        const legacyHome = item.asset && !("parent" in item) ? host.querySelector<HTMLElement>(".coreMenuLayout") : null;
+        const p = ownPaint || parentOverlay ? { x: 0, y: 0 } :
+          parentNode ? rect(parentNode) : node?.kind === "image" && !("parent" in item) ? rect(node.element) : legacyHome ? rect(legacyHome) : { x: 0, y: 0 };
+        const clone = !item.group && (item.source || node?.kind === "image" || isPaint(node?.kind));
+        if (clone && source) paint(source, el, item.fit);
+        if (item.asset && images[item.asset]) {
+          el.dataset.homeDecoration = "";
+          if (item.fit === "repeat") {
+            el.style.backgroundImage = `url(${JSON.stringify(images[item.asset])})`;
+            el.style.backgroundRepeat = "repeat";
+          } else {
+            const img = document.createElement("img");
+            img.src = images[item.asset];
+            img.alt = "";
+            img.draggable = false;
+            img.style.objectFit = item.fit === "cover" || item.fit === "contain" ? item.fit : "fill";
+            el.append(img);
+          }
+        }
+        el.dataset.uiVisual = id;
+        el.className = "uiVisual";
+        el.setAttribute("aria-hidden", "true");
+        Object.assign(el.style, {
+          left: p.x + item.x + "px", top: p.y + item.y + "px", width: item.width + "px", height: item.height + "px",
+          rotate: item.rotation + "deg", zIndex: String(ownPaint ? Math.min(-1, item.layer - 1) : item.layer), opacity: String(item.opacity / 100),
+          padding: (item.padding ?? 0) + "px", margin: (item.margin ?? 0) + "px",
+          visibility: item.hidden ? "hidden" : "visible",
+          pointerEvents: selecting ? "auto" : "none",
+          outline: selecting && item.group ? "1px dashed #a5b8ce" : "",
+        });
+        if (ownPaint) {
+          const owner = node.element;
+          if (getComputedStyle(owner).position === "static") apply(owner, { position: "relative" });
+          apply(owner, { isolation: "isolate" });
+          owner.prepend(el);
+          el.dataset.uiGenerated = "";
+          cleanup.push(() => el.remove());
+        } else (parentOverlay ?? layer).append(el);
+        overlays.set(id, el);
+        if (node?.kind === "background") suppress.push(() => { mark(node.element, "data-ui-paint-background"); apply(node.element, { "background-image": "none" }); });
+        if (node?.kind === "border") suppress.push(() => { mark(node.element, "data-ui-paint-border"); apply(node.element, { "border-image-source": "none", "border-color": "transparent" }); });
+        if (node?.kind === "before" || node?.kind === "after") suppress.push(() => mark(node.element, "data-ui-paint-" + node.kind));
+        if (node?.kind === "image" && ("parent" in item || item.fit === "repeat")) suppress.push(() => apply(node.element, { opacity: "0" }));
+        return el;
       }
+      for (const [id, item] of Object.entries(scene)) {
+        const kind = nodes.get(id)?.kind;
+        if (item.asset || item.source || item.group || isPaint(kind) || (kind === "image" && ("parent" in item || item.fit === "repeat"))) visual(id);
+      }
+      if (layer.childElementCount) {
+        if (getComputedStyle(host).position === "static") apply(host, { position: "relative" });
+        host.append(layer);
+        cleanup.push(() => layer.remove());
+      }
+      suppress.forEach(fn => fn());
     }
     function schedule() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(sync);
     }
-    const size = new ResizeObserver(schedule);
-    const mutations = new MutationObserver(schedule);
-    mutations.observe(host, { childList: true, subtree: true });
+    const observer = new MutationObserver(records => {
+      if (records.some(record => !(record.target instanceof Element && record.target.closest("[data-ui-generated]")) &&
+        [...record.addedNodes, ...record.removedNodes].some(node => !(node instanceof Element && node.hasAttribute("data-ui-generated"))))) schedule();
+    });
+    observer.observe(host, { childList: true, subtree: true });
+    const resize = new ResizeObserver(schedule);
+    resize.observe(host);
+    window.addEventListener("resize", schedule);
+    const imageLoaded = (event: Event) => { if (!(event.target instanceof Element && event.target.closest("[data-ui-generated]"))) schedule(); };
+    host.addEventListener("load", imageLoaded, true);
     sync();
     return () => {
-      mutations.disconnect();
-      size.disconnect();
+      observer.disconnect();
+      resize.disconnect();
+      window.removeEventListener("resize", schedule);
+      host.removeEventListener("load", imageLoaded, true);
       cancelAnimationFrame(frame);
-      active.forEach(clear);
+      clear();
     };
-  }, [host, scene, geometry]);
-  return geometry ? ref : undefined;
+  }, [host, scene, images, active, selecting]);
+  return active ? ref : undefined;
 }

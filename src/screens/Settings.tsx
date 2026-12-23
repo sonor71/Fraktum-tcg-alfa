@@ -1,4 +1,3 @@
-import Decorations from "../features/homeLayout/Decorations";
 import { useLayoutRoot } from "../features/homeLayout/surface";
 import { useNavigate } from "react-router-dom";
 import { isSupabaseConfigured } from "../services/supabaseClient";
@@ -20,7 +19,6 @@ export default function Settings() {
         <section className="glass-panel"><h2>Settings</h2><label><input type="checkbox" checked={settings.sound} onChange={(event) => setSettings({ sound: event.target.checked })} /> Sound</label><label><input type="checkbox" checked={settings.music} onChange={(event) => setSettings({ music: event.target.checked })} /> Music</label><label><input type="checkbox" checked={settings.reducedMotion} onChange={(event) => setSettings({ reducedMotion: event.target.checked })} /> Reduced motion</label></section>
         {!isSupabaseConfigured() && <section className="glass-panel"><h2>Demo Seed Data</h2><button onClick={giveDemoCoins} type="button">Give Demo Coins</button><button onClick={giveStarterCards} type="button">Give Starter Cards</button><button className="danger" onClick={resetProgress} type="button">Reset Progress</button></section>}
       </div>
-      <Decorations />
     </section>
   );
 }
