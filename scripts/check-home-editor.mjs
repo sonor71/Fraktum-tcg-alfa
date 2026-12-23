@@ -313,7 +313,7 @@ try {
   await expect(page.locator('[data-layout-id="actions"]')).toBeVisible();
   await page.getByLabel("Стадия").selectOption("live");
   await button("Предпросмотр").click();
-  await page.getByRole("button", { name: /Открыть бустер/ }).click();
+  await page.getByRole("button", { name: /Открыть бустер/ }).press("Enter");
   await expect(page.locator(".phase-opening[data-layout-embedded]")).toBeVisible();
   await expect(page.locator(".phase-reveal[data-layout-embedded]")).toBeVisible();
   await button("Продолжить правки").click();
@@ -323,7 +323,7 @@ try {
   await visitor.getByRole("button", { name: "КУПИТЬ И ОТКРЫТЬ", exact: true }).first().click();
   await expect(visitor.locator("body > .hpo-root")).toBeVisible();
   await expect(visitor.locator('[data-layout-id="brand"]')).toHaveCSS("translate", "16px");
-  await visitor.getByRole("button", { name: /Открыть бустер/ }).click();
+  await visitor.getByRole("button", { name: /Открыть бустер/ }).press("Enter");
   await expect(visitor.locator("body > .hpo-root.phase-reveal")).toBeVisible();
 
   await screenPicker.selectOption("arena");

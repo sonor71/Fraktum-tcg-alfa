@@ -108,7 +108,7 @@ export default function PackOpen() {
 
 export function PackOpenNotice({ notice, onBack }: { notice: string; onBack: () => void }) {
   const layoutRoot = useLayoutRoot();
-    return (
+  return (
       <div ref={layoutRoot} data-layout-root
         className="pack-open-notice"
         style={{
@@ -127,5 +127,5 @@ export function PackOpenNotice({ notice, onBack }: { notice: string; onBack: () 
         </div>
         <Decorations />
       </div>
-    );
-  }
+  );
+}
