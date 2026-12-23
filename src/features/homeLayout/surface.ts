@@ -178,7 +178,7 @@ export function useLayoutRoot() {
         el.setAttribute("aria-hidden", "true");
         Object.assign(el.style, {
           left: p.x + item.x + "px", top: p.y + item.y + "px", width: item.width + "px", height: item.height + "px",
-          rotate: item.rotation + "deg", zIndex: String(ownPaint ? Math.min(-1, item.layer - 1) : item.layer), opacity: String(item.opacity / 100),
+          rotate: item.rotation + "deg", zIndex: String(ownPaint && item.layer === 0 ? -1 : item.layer), opacity: String(item.opacity / 100),
           padding: (item.padding ?? 0) + "px", margin: (item.margin ?? 0) + "px",
           visibility: item.hidden ? "hidden" : "inherit",
           pointerEvents: selecting ? "auto" : "none",
