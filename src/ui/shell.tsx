@@ -17,7 +17,7 @@ const NAV_ITEMS = [
 export default function Shell({ children }: PropsWithChildren) {
   const location = useLocation();
   const navigate = useNavigate();
-  const isHome = location.pathname === "/";
+  const isHome = location.pathname === "/" || location.pathname === "/home-editor";
   const isMatch = location.pathname.startsWith("/match/");
 
   return (

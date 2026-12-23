@@ -1,3 +1,5 @@
+import Decorations from "../features/homeLayout/Decorations";
+import { useLayoutRoot, useLayoutSurface } from "../features/homeLayout/surface";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
 import { BATTLE_PASS_MAX_LEVEL, BATTLE_PASS_REWARDS, BATTLE_PASS_XP_STEP, useGameStore, type BattlePassChestDrop } from "../useGameStore";
@@ -165,6 +167,8 @@ function ChestLootReveal({ drop }: { drop: BattlePassChestDrop }) {
 const REWARDS = Array.from({ length: PASS_LEVELS }, (_, i) => ({ level: i + 1, reward: BATTLE_PASS_REWARDS[i + 1] }));
 
 export default function FraktumPass() {
+  const layoutRoot = useLayoutRoot();
+  const layoutEditor = useLayoutSurface()?.editor;
   const navigate = useNavigate();
   const track = useRef<HTMLDivElement>(null);
   const rewardDialog = useRef<HTMLDialogElement>(null);
@@ -198,6 +202,7 @@ export default function FraktumPass() {
   function selectReward(level: number, reward: Reward) {
     setSelected(level);
     setNotice("");
+    if (layoutEditor) return;
     const before = useGameStore.getState();
     if (reveal || level > currentLevel || before.claimedBattlePassRewards.includes(level)) return;
     const beforeCardIds = new Set(before.ownedCards.map((card) => card.instanceId));
@@ -211,14 +216,14 @@ export default function FraktumPass() {
       chestDrop: useGameStore.getState().battlePassChestDrops[level] });
   }
 
-  return <section className="fpRoot" aria-label="FRAKTUM PASS">
+  return <section ref={layoutRoot} data-layout-root className="fpRoot" aria-label="FRAKTUM PASS">
     <div className="fpBackdrop" aria-hidden="true">
       <svg viewBox="0 0 256 144" preserveAspectRatio="xMidYMid slice">
         <image href={ATLAS} x="0" y="-320" width="1024" height="512" style={{ imageRendering: "pixelated" }} />
       </svg>
     </div>
     <div className="fpContents">
-      <header className="fpHeader">
+      <header data-layout-id="header" className="fpHeader">
         <div className="fpHeading">
           <button className="fpBack" type="button" onClick={() => navigate("/")}>‹ НАЗАД</button>
           <div><span className="fpKicker">НАГРАДЫ ЗА МАТЧИ</span><h1>FRAKTUM PASS</h1>
@@ -229,12 +234,12 @@ export default function FraktumPass() {
           <div className="fpBalance fpBalance--premium"><Sprite name="coin" scale={1.1} /><span>{premium.toLocaleString("ru-RU")} <small>PREMIUM</small></span></div>
         </div>
       </header>
-      <div className="fpProgressInfo">
+      <div data-layout-id="progress" className="fpProgressInfo">
         <div className="fpLevel"><strong>УРОВЕНЬ {currentLevel}</strong><span>{currentLevel === PASS_LEVELS ? "Все уровни открыты" : `${xpIntoLevel} / ${PASS_XP_STEP} XP до следующего уровня`}</span></div>
         <div className="fpProgressSummary"><span>ОПЫТ ПАССА</span><strong>{xp.toLocaleString("ru-RU")} XP</strong><span>Получено наград: {claimed.length} / {PASS_LEVELS}</span></div>
       </div>
-      <section className="fpRailSection" aria-label="Линия наград пасса">
-        <div className="fpRailHead"><h2>ПУТЬ НАГРАД</h2><div className="fpRailNavigation"><button onClick={() => moveTrack(-1)} aria-label="Предыдущие уровни" type="button">‹</button><span>ПРОКРУЧИВАЙ ЛИНИЮ</span><button onClick={() => moveTrack(1)} aria-label="Следующие уровни" type="button">›</button></div></div>
+      <section data-layout-id="rail" className="fpRailSection" aria-label="Линия наград пасса">
+        <div className="fpRailHead"><h2>ПУТЬ НАГРАД</h2><div className="fpRailNavigation"><button data-layout-safe onClick={() => moveTrack(-1)} aria-label="Предыдущие уровни" type="button">‹</button><span>ПРОКРУЧИВАЙ ЛИНИЮ</span><button data-layout-safe onClick={() => moveTrack(1)} aria-label="Следующие уровни" type="button">›</button></div></div>
         <div className="fpTrackScroll" ref={track} tabIndex={0} aria-label="Прокручиваемая линия уровней">
           <div className="fpTrackFlow" style={{ width: TRACK_LENGTH }}>
             <div className="fpTrackFill" style={{ top: TRACK_TOP + 32, width: fillWidth }}>
@@ -257,7 +262,7 @@ export default function FraktumPass() {
                 <button type="button"
                   className={`fpRewardNode ${top ? "is-top" : "is-bottom"} ${active ? "is-selected" : ""} ${locked ? "is-locked" : ""} ${taken ? "is-taken" : ""}`}
                   style={{ left: point - 79, top: top ? 0 : 308 }}
-                  onClick={() => selectReward(level, reward)}
+                  data-layout-safe onClick={() => selectReward(level, reward)}
                   aria-label={`Уровень ${level}: ${kindLabel(reward)}. ${taken ? "Получено" : locked ? "Закрыто" : "Доступно"}`} aria-pressed={active}>
                   <span className="fpRewardLevel">{String(level).padStart(2, "0")}</span>
                   <span className="fpRewardVisual">{rewardIcon(reward, reward.kind === "pack" ? 3 : reward.kind === "card" ? 1.35 : reward.kind === "chest" ? 1.6 : reward.kind === "coins" && reward.amount >= 200 ? 1.8 : 2.5)}</span>
@@ -269,7 +274,7 @@ export default function FraktumPass() {
           </div>
         </div>
       </section>
-      <section className="fpDetail" aria-label="Выбранная награда">
+      <section data-layout-id="reward" className="fpDetail" aria-label="Выбранная награда">
         <div className="fpDetailIcon">{selectedReward ? rewardIcon(selectedReward, selectedReward.kind === "pack" ? 2.8 : selectedReward.kind === "chest" ? 1.55 : selectedReward.kind === "card" ? 1.15 : 2) : null}</div>
         <div className="fpDetailCopy"><span className="fpKicker">УРОВЕНЬ {selected} · {isClaimed ? "ПОЛУЧЕНО" : canClaim ? "ДОСТУПНО" : "ЗАКРЫТО"}</span>
           <h2>{selectedReward ? kindLabel(selectedReward) : "Награда"}</h2>
@@ -279,7 +284,7 @@ export default function FraktumPass() {
             : selectedReward?.kind === "premium" ? "Премиальная валюта начисляется на баланс." : "Игровые монеты начисляются на баланс."}</p></div>
       </section>
       {notice ? <div className="fpNotice" role="status">{notice}</div> : null}
-      <section className="fpDiscs" aria-label="Примеры музыкальных дисков">
+      <section data-layout-id="discs" className="fpDiscs" aria-label="Примеры музыкальных дисков">
         <div className="fpDiscsHeading"><div><span className="fpKicker">КОЛЛЕКЦИОННЫЕ ПРЕДМЕТЫ</span><h2>МУЗЫКАЛЬНЫЕ ДИСКИ</h2></div><p>Собрано: {ownedDiscs.length} / 10 · Диски выпадают из сундуков пасса.</p></div>
         <div className="fpDiscRow">{Array.from({ length: 10 }, (_, index) => <button type="button" key={index}
           className={`fpDiscChoice ${activeDisc === index + 1 ? "is-active" : ""} ${ownedDiscs.includes(index + 1) ? "is-owned" : "is-locked"}`} onClick={() => setActiveDisc(index + 1)}
@@ -308,5 +313,6 @@ export default function FraktumPass() {
         <button type="button" className="fpRevealClose" onClick={() => rewardDialog.current?.close()} autoFocus>ПРОДОЛЖИТЬ</button>
       </div>
     </dialog> : null}
+      <Decorations />
   </section>;
 }

@@ -1,18 +1,23 @@
 
 /* One app-wide scene layer. Panels and battle fields retain their original pixel art. */
-#root > .fraktumSceneBackground {
+#root > .fraktumSceneBackground,
+#root :where(.homeEditorArt) > .fraktumSceneBackground {
   position: fixed; inset: 0; z-index: 0; overflow: hidden;
   pointer-events: none; background: #101625;
 }
+#root .homeEditorArt > .fraktumSceneBackground { position: absolute; }
 #root > .fraktumSceneBackground[data-pass="true"] { visibility: hidden; }
-#root > .fraktumSceneBackground .frSceneImage {
+#root > .fraktumSceneBackground .frSceneImage,
+#root :where(.homeEditorArt) > .fraktumSceneBackground .frSceneImage {
   position: absolute; inset: 0; width: 100%; height: 100%;
   max-width: none; max-height: none; display: block; object-fit: cover;
   object-position: center; image-rendering: pixelated; opacity: 0;
   transition: opacity 1800ms ease-in-out;
 }
-#root > .fraktumSceneBackground .frSceneImage.is-visible { opacity: 1; }
-#root > .fraktumSceneBackground::after {
+#root > .fraktumSceneBackground .frSceneImage.is-visible,
+#root :where(.homeEditorArt) > .fraktumSceneBackground .frSceneImage.is-visible { opacity: 1; }
+#root > .fraktumSceneBackground::after,
+#root :where(.homeEditorArt) > .fraktumSceneBackground::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(90deg, rgba(3,7,14,.34), rgba(3,7,14,.16) 48%, rgba(3,7,14,.30));
 }
@@ -38,7 +43,7 @@
 
 /* Pack opening is a body portal: hide the underlying shop, but not the scene layer.
    Keep the existing rarity bursts, card animations, and stage effects. */
-body:has(.hpo-root) #root > .coreShell { visibility: hidden; }
+body:has(> .hpo-root) #root > .coreShell { visibility: hidden; }
 body .hpo-root, #root .hpo-root,
 body .hpo-root .hpo-background, #root .hpo-root .hpo-background {
   background: transparent !important;
@@ -147,7 +152,8 @@ body .fraktumPassport .fraktumPassport__face img {
   #root .frAppearancePanel .frAppearanceGrid { grid-template-columns: repeat(auto-fill,minmax(84px,1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  #root > .fraktumSceneBackground .frSceneImage { transition: none; }
+  #root > .fraktumSceneBackground .frSceneImage,
+  #root :where(.homeEditorArt) > .fraktumSceneBackground .frSceneImage { transition: none; }
   .fraktumPassport__foil { animation: none; background-position: 50% center; }
 }
 

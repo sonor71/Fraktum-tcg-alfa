@@ -1,3 +1,5 @@
+import Decorations from "../features/homeLayout/Decorations";
+import { useLayoutRoot } from "../features/homeLayout/surface";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CARDS, RARITY_ORDER } from "../game/cards";
@@ -53,6 +55,7 @@ function rarityLabel(rarity: string) {
 }
 
 export default function Collection() {
+  const layoutRoot = useLayoutRoot();
   const nav = useNavigate();
 
   const ownedCards = useGameStore((state) => state.ownedCards);
@@ -101,8 +104,8 @@ export default function Collection() {
   }, [ownedByBaseId]);
 
   return (
-    <section className="demo-page">
-      <header className="page-head">
+    <section ref={layoutRoot} data-layout-root className="demo-page">
+      <header data-layout-id="header" className="page-head">
         <div>
           <p>Archive</p>
           <h1>Collection</h1>
@@ -113,7 +116,7 @@ export default function Collection() {
         </button>
       </header>
 
-      <div className="filters glass-panel">
+      <div data-layout-id="filters" className="filters glass-panel">
         <label>
           Type{" "}
           <select
@@ -151,7 +154,7 @@ export default function Collection() {
       </div>
 
       <div className="two-col">
-        <div className="card-grid">
+        <div data-layout-id="cards" className="card-grid">
           {cards.map((card) => {
             const ownedInstances = ownedByBaseId.get(card.id) ?? [];
             const foilInstance = ownedInstances.find((ownedCard) => ownedCard.isFoil);
@@ -281,7 +284,7 @@ export default function Collection() {
           })}
         </div>
 
-        <aside className="detail-panel glass-panel">
+        <aside data-layout-id="details" className="detail-panel glass-panel">
           {selectedCard ? (
             (() => {
               const selectedOwnedInstances = ownedByBaseId.get(selectedCard.id) ?? [];
@@ -372,6 +375,7 @@ export default function Collection() {
           )}
         </aside>
       </div>
+      <Decorations />
     </section>
   );
 }

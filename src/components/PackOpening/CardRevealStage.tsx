@@ -91,7 +91,7 @@ export function CardRevealStage({
 
   return (
     <section
-      className={`hpo-cardRevealScene phase-${phase} rarity-${card.rarity} ${
+      data-layout-id="card" data-layout-safe className={`hpo-cardRevealScene phase-${phase} rarity-${card.rarity} ${
         isFoil ? "is-foil" : ""
       }`}
       aria-live="polite"

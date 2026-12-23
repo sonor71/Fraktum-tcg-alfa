@@ -15,6 +15,11 @@ const makeCredential = userId => ({
   userId, accessToken: "qa.account.signature", expiresAt: Math.floor(Date.now() / 1000) + 3600,
   publishableKey: "sb_publishable_qa", url: tatnet,
 });
+const layoutReads = new Map([
+  ["/rest/v1/rpc/fraktum_home_can_edit", false],
+  ["/rest/v1/rpc/fraktum_home_current", null],
+  ["/rest/v1/rpc/fraktum_ui_current", null],
+]);
 
 async function profilePage(credential, response, suffix = "") {
   const page = await browser.newPage();
@@ -28,6 +33,7 @@ async function profilePage(credential, response, suffix = "") {
       const row = { path: url.pathname, userId: url.searchParams.get("id"), method: route.request().method(),
         authorization: route.request().headers().authorization };
       requests.push(row);
+      if (layoutReads.has(row.path)) return route.fulfill({ json: layoutReads.get(row.path) });
       return route.fulfill({ json: response.profile, status: response.status ?? 200,
         headers: { "Access-Control-Allow-Origin": base } });
     }
@@ -75,9 +81,11 @@ try {
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.locator(".frProfilePage").waitFor();
   assert.equal(await name.inputValue(), "Обновлённое имя");
-  assert(requests.length >= 2);
-  assert(requests.every(row => row.path === "/rest/v1/profiles" && row.method === "GET" &&
-    row.userId === "eq." + a && row.authorization === "Bearer qa.account.signature"));
+  assert(requests.filter(row => row.path === "/rest/v1/profiles").length >= 2);
+  assert(requests.every(row => row.authorization === "Bearer qa.account.signature" && (
+    (row.path === "/rest/v1/profiles" && row.method === "GET" && row.userId === "eq." + a) ||
+    (layoutReads.has(row.path) && row.method === "POST")
+  )));
   assert.deepEqual(errors, []);
   await page.close();
 

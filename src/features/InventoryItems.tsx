@@ -27,14 +27,14 @@ export default function InventoryItems(){
   const [tab,setTab]=useState<ItemTab>("all"),[openBook,setOpenBook]=useState(false);
   const packs=useMemo(()=>Object.entries(pending).sort((a,b)=>b[1].createdAt-a[1].createdAt),[pending]);
   const show=(id:ItemTab)=>tab==="all"||tab===id;
-  return <section className="frItemsPage">
+  return <section data-layout-id="items" className="frItemsPage">
     <header className="frItemsHeading"><div><span>ХРАНИЛИЩЕ FRAKTUM</span><h2>МОИ ПРЕДМЕТЫ</h2>
       <p>Паки из магазина и пасса, открытые сундуки и коллекционные предметы.</p></div>
       <div className="frItemsCount">{packs.length} <small>НЕОТКРЫТЫХ ПАКОВ</small></div>
     </header>
     <nav className="frItemsTabs" role="tablist" aria-label="Предметы">
       {CATEGORY.map(([id,label])=><button type="button" role="tab" aria-selected={tab===id}
-        className={id===tab?"is-active":""} key={id} onClick={()=>setTab(id)}>{label}</button>)}
+        data-layout-safe className={id===tab?"is-active":""} key={id} onClick={()=>setTab(id)}>{label}</button>)}
     </nav>
     {show("packs")&&<section className="frItemsSection"><h3>НЕОТКРЫТЫЕ ПАКИ</h3>
       {packs.length?<div className="frItemGrid">{packs.map(([session,purchase])=>{

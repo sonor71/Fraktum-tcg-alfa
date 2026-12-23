@@ -31,7 +31,7 @@ export function PackShell({
   const isSealed = phase === "sealed";
 
   return (
-    <section className={`hpo-packScene phase-${phase}`} aria-label={title}>
+    <section data-layout-id="pack" className={`hpo-packScene phase-${phase}`} aria-label={title}>
       <div className="hpo-packAmbient" aria-hidden="true">
         <span className="hpo-packAmbientRing hpo-packAmbientRingOne" />
         <span className="hpo-packAmbientRing hpo-packAmbientRingTwo" />
@@ -41,7 +41,7 @@ export function PackShell({
 
       <button
         type="button"
-        className="hpo-packButton"
+        className="hpo-packButton" data-layout-safe
         onClick={onOpen}
         disabled={!isSealed}
         aria-label={isSealed ? `Открыть бустер ${title}` : `${title} открывается`}

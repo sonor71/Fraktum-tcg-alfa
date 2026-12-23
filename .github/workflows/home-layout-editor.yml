@@ -1,0 +1,66 @@
+name: FRAKTUM UI Editor
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/features/homeLayout/**'
+      - 'src/screens/Menu.tsx'
+      - 'src/services/supabaseClient.ts'
+      - 'src/ui/fraktum-shared-scene.css'
+      - 'scripts/check-home-editor.mjs'
+      - 'supabase/migrations/**'
+      - '.github/workflows/home-layout-editor.yml'
+permissions:
+  contents: read
+jobs:
+  editor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.79.0
+      - run: npm ci
+      - name: Start disposable Supabase
+        run: |
+          project="$RUNNER_TEMP/fraktum-layout"
+          mkdir -p "$project"
+          supabase init --workdir "$project"
+          mkdir -p "$project/supabase/migrations"
+          cp supabase/migrations/*.sql "$project/supabase/migrations/"
+          supabase start --workdir "$project" -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/layout-stack.log" 2>&1 || { tail -40 "$RUNNER_TEMP/layout-stack.log"; exit 1; }
+          key="$(supabase status --workdir "$project" -o env | sed -n 's/^ANON_KEY="\(.*\)"$/\1/p')"
+          test -n "$key"
+          echo "::add-mask::$key"
+          echo "LAYOUT_QA_KEY=$key" >> "$GITHUB_ENV"
+          echo "VITE_TATNET_PUBLISHABLE_KEY=$key" >> "$GITHUB_ENV"
+          echo "LAYOUT_QA_DB_CONTAINER=supabase_db_fraktum-layout" >> "$GITHUB_ENV"
+      - name: Install Chromium
+        run: |
+          runner="$RUNNER_TEMP/scene-ui-runner"
+          mkdir -p "$runner"
+          printf '{"private":true}' > "$runner/package.json"
+          npm install --prefix "$runner" --no-audit --no-fund playwright@1.65.1
+          "$runner/node_modules/.bin/playwright" install --with-deps chromium
+          echo "SCENE_RUNNER_DIR=$runner" >> "$GITHUB_ENV"
+      - run: npm run build
+      - name: Verify the editor with real Auth, RPC and Storage
+        env:
+          LAYOUT_QA_FAILURE: home-editor-failure.png
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4175 > "$RUNNER_TEMP/layout-vite.log" 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4175/ > /dev/null && break; sleep 1; done
+          node scripts/check-home-editor.mjs
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: home-editor-failure
+          path: home-editor-failure.png
+          if-no-files-found: ignore

@@ -1,3 +1,5 @@
+import Decorations from "../features/homeLayout/Decorations";
+import { useLayoutRoot, useLayoutSurface } from "../features/homeLayout/surface";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import InventoryItems from "../features/InventoryItems";
@@ -58,6 +60,8 @@ function nextRarityOf(rarity: string) {
 }
 
 export default function Inventory() {
+  const layoutRoot = useLayoutRoot();
+  const layoutEditor = useLayoutSurface()?.editor;
   const nav = useNavigate();
   const location = useLocation();
   const owned = useGameStore((s) => s.ownedCards);
@@ -74,6 +78,7 @@ export default function Inventory() {
   const [craftMessage, setCraftMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    if (layoutEditor) return;
     if (pendingMarkSeenTimer !== null) {
       window.clearTimeout(pendingMarkSeenTimer);
       pendingMarkSeenTimer = null;
@@ -84,7 +89,7 @@ export default function Inventory() {
         pendingMarkSeenTimer = null;
       }, 100);
     };
-  }, [markAllCardsAsSeen]);
+  }, [markAllCardsAsSeen, layoutEditor]);
 
   const selected = cards.find((card) => card.instanceId === selectedId) ?? null;
 
@@ -132,8 +137,8 @@ export default function Inventory() {
   }
 
   return (
-    <div className="invRoot invRootV2">
-      <header className="invV2Header">
+    <div ref={layoutRoot} data-layout-root className="invRoot invRootV2">
+      <header data-layout-id="header" className="invV2Header">
         <div>
           <span>КОЛЛЕКЦИЯ FRAKTUM</span>
           <h1>Инвентарь</h1>
@@ -146,23 +151,23 @@ export default function Inventory() {
         </button>
       </header>
 
-      <nav className="invV2Tabs" aria-label="Разделы инвентаря">
+      <nav data-layout-id="tabs" className="invV2Tabs" aria-label="Разделы инвентаря">
         <button
           type="button"
           className={view === "collection" ? "is-active" : ""}
-          onClick={() => setView("collection")}
+          data-layout-safe onClick={() => setView("collection")}
         >
           КОЛЛЕКЦИЯ
         </button>
         <button type="button" className={view === "craft" ? "is-active" : ""}
-          onClick={() => setView("craft")}>КРАФТ</button>
+          data-layout-safe onClick={() => setView("craft")}>КРАФТ</button>
         <button type="button" className={view === "items" ? "is-active" : ""}
-          onClick={() => setView("items")}>ОБЩИЙ ИНВЕНТАРЬ</button>
+          data-layout-safe onClick={() => setView("items")}>ОБЩИЙ ИНВЕНТАРЬ</button>
       </nav>
 
       {view === "items" ? <InventoryItems /> : view === "collection" ? (
         <>
-          <div className="invV2Toolbar">
+          <div data-layout-id="filters" className="invV2Toolbar">
             <label className="invSearch">
               <span>ПОИСК</span>
               <input
@@ -184,7 +189,7 @@ export default function Inventory() {
             <div className="invV2Count">{filteredCards.length} карт</div>
           </div>
 
-          <div className="invTablet invTablet--clean invTabletV2">
+          <div data-layout-id="cards" className="invTablet invTablet--clean invTabletV2">
             <div className="invGrid invGridV2">
               {filteredCards.length === 0 ? (
                 <div className="invEmptyV2">Ничего не найдено.</div>
@@ -219,7 +224,7 @@ export default function Inventory() {
           </div>
         </>
       ) : (
-        <section className="invCraftPanel invCraftPanelV2">
+        <section data-layout-id="craft" className="invCraftPanel invCraftPanelV2">
           <div className="invCraftHead">
             <div>
               <strong>КРАФТ КАРТ</strong>
@@ -280,6 +285,7 @@ export default function Inventory() {
           </section>
         </div>
       ) : null}
+      <Decorations />
     </div>
   );
 }

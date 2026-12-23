@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-const TATNET_URL = "https://16c0d51e8c6d8e76fa515c676ad928de.supa.tatnet.cloud";
+export const publicTatNetUrl = "https://16c0d51e8c6d8e76fa515c676ad928de.supa.tatnet.cloud";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const JWT = /^[-\w]+\.[-\w]+\.[-\w]+$/;
 
@@ -17,7 +17,7 @@ declare global {
   }
 }
 
-function isPublicKey(key: unknown): key is string {
+export function isPublicTatNetKey(key: unknown): key is string {
   if (typeof key !== "string") return false;
   if (/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) return true;
   if (!JWT.test(key)) return false;
@@ -32,7 +32,7 @@ export function validateLauncherConnection(value: unknown, expected?: Pick<Launc
   if (!v || typeof v.userId !== "string" || !UUID.test(v.userId) ||
       typeof v.accessToken !== "string" || v.accessToken.length > 16384 || !JWT.test(v.accessToken) ||
       typeof v.expiresAt !== "number" || !Number.isFinite(v.expiresAt) || v.expiresAt <= Math.floor(Date.now() / 1000) ||
-      v.url !== TATNET_URL || !isPublicKey(v.publishableKey) ||
+      v.url !== publicTatNetUrl || !isPublicTatNetKey(v.publishableKey) ||
       (expected && (expected.userId !== v.userId || expected.url !== v.url || expected.publishableKey !== v.publishableKey))) {
     throw new Error("Сессия TatNet недействительна. Войдите в лаунчер и перезапустите игру.");
   }
