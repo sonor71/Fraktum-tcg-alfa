@@ -363,6 +363,24 @@ try {
   await visitor.getByRole("button", { name: /Открыть бустер/ }).press("Enter");
   await expect(visitor.locator("body > .hpo-root.phase-reveal")).toBeVisible();
 
+  await screenPicker.selectOption("shop");
+  await expect(page.locator(".shopRoot")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const title = page.locator('.packCard .packName').first();
+  const titleLayer = page.locator('[data-editor-layer="ui-key.shop-pack-egypt.div-packleft.div-packnamewrap.div-packname"]');
+  await titleLayer.evaluate(element => {
+    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+      if (parent instanceof HTMLDetailsElement) parent.open = true;
+    }
+  });
+  await titleLayer.click();
+  await setField("X", 8);
+  await expect(title).toHaveCSS("translate", "8px");
+  await page.reload();
+  await expect(title).toHaveCSS("translate", "8px");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await expect(title).toHaveCSS("translate", "5px");
+  console.log("PASS independent compact product draft");
   await screenPicker.selectOption("arena");
   await expect(page.locator('[data-layout-id="header"]')).toHaveCSS("translate", "16px");
   await page.reload();

@@ -18,7 +18,8 @@ function compact(path: string) {
   return path.slice(0, 105) + "-" + (hash >>> 0).toString(36);
 }
 
-export function scanTree(root: HTMLElement, textures: boolean): TreeNode[] {
+export function scanTree(root: HTMLElement, textures: true | Set<string>): TreeNode[] {
+  const wantsTexture = (id: string) => textures === true || textures.has(id);
   const result: TreeNode[] = [];
   function walk(host: EditableElement, path: string, parent: string | null) {
     const siblings = new Map<string, number>();
@@ -32,7 +33,7 @@ export function scanTree(root: HTMLElement, textures: boolean): TreeNode[] {
       const kind = element.tagName === "IMG" ? "image" : "object";
       result.push({ id, parent, kind, element, label: element.dataset.uiLabel || element.getAttribute("aria-label") ||
         (kind === "image" ? element.getAttribute("alt") : null) || (element.childElementCount === 0 ? element.textContent?.trim().slice(0, 45) : null) || name });
-      if (textures) {
+      if (wantsTexture(id)) {
         const css = getComputedStyle(element);
         for (const paint of ["background", "border", "before", "after"] as const) {
           const pseudo = paint === "before" || paint === "after" ? getComputedStyle(element, "::" + paint) : null;
@@ -45,7 +46,7 @@ export function scanTree(root: HTMLElement, textures: boolean): TreeNode[] {
       if (!(element instanceof SVGSVGElement)) walk(element, element.dataset.uiKey ? "/key/" + name : local, id);
     }
   }
-  if (textures) {
+  if (wantsTexture("ui-canvas")) {
     const css = getComputedStyle(root);
     for (const [kind, image] of [["background", css.backgroundImage], ["border", css.borderImageSource]] as const) {
       if ((image && image !== "none") || root.hasAttribute("data-ui-paint-" + kind))

@@ -202,6 +202,7 @@ function Workspace({ admin, current, screen, changeScreen }: { admin: Admin; cur
   }, [preview, busy]);
 
   function commit(next: Scene) {
+    if (Object.keys(next).length > 200) { setStatus("Достигнут лимит слоёв в варианте"); return; }
     dispatch({ ...history.layout, schema: 2, [variant]: JSON.parse(JSON.stringify(next)) });
   }
 

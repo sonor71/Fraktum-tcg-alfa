@@ -36,7 +36,12 @@ export function useLayoutRoot() {
     function sync() {
       if (!host || !scene || !images) return;
       clear();
-      const nodes = new Map(scanTree(host, Object.keys(scene).some(id => id.startsWith("tx-") || scene[id].source)).map(node => [node.id, node]));
+      const textureOwners = new Set<string>();
+      for (const [id, item] of Object.entries(scene)) {
+        const owner = /^tx-(?:background|border|before|after)-(.+)$/.exec(item.source ?? id)?.[1];
+        if (owner) textureOwners.add(owner);
+      }
+      const nodes = new Map(scanTree(host, textureOwners).map(node => [node.id, node]));
       const origin = host.getBoundingClientRect();
       const zoom = origin.width / (host.offsetWidth || 1) || 1;
       const overlays = new Map<string, HTMLElement>();
