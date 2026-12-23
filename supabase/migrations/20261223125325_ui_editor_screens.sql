@@ -99,6 +99,32 @@ returns void language sql set search_path = '' as $$
     array['heading','play','inventory','market','shop','clubs','profile','settings','pass','news'])
 $$;
 
+-- The explicit singleton predicate also works with Supabase safeupdate enabled.
+create or replace function fraktum_home_private.write_layout(expected_version integer, document jsonb, source_version integer)
+returns integer language plpgsql security definer set search_path = '' as $$
+declare
+  current_version integer;
+  next_version integer;
+begin
+  if not fraktum_home_private.is_admin() then
+    raise exception 'Требуются права администратора редактора' using errcode = '42501';
+  end if;
+  select coalesce(version, 0) into current_version from fraktum_home_private.head where singleton for update;
+  if expected_version is distinct from current_version then
+    raise exception 'Опубликована более новая версия. Загрузите её перед публикацией.' using errcode = '40001';
+  end if;
+  if source_version is not null then
+    select layout into strict document from fraktum_home_private.versions where version = source_version;
+  end if;
+  perform fraktum_home_private.validate_document(document);
+  next_version := current_version + 1;
+  insert into fraktum_home_private.versions (version, layout, author, restored_from)
+  values (next_version, document, auth.uid(), source_version);
+  update fraktum_home_private.head set version = next_version where singleton;
+  return next_version;
+end;
+$$;
+
 create or replace function fraktum_home_private.can_read_asset(asset text)
 returns boolean language sql stable security definer set search_path = '' as $$
   select fraktum_home_private.is_admin()
