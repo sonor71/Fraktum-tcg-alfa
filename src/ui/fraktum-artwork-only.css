@@ -157,13 +157,13 @@
   max-width: 172px;
   text-align: center;
   color: #fff0d1;
-  font: 800 12px/1.2 Consolas, monospace;
+  font:400 12px/1.2 var(--pixel-font);
   text-shadow: 2px 2px #1c0c12;
 }
 #root .fpChestLootAmount {
   display: block;
   color: #fff1b9;
-  font: 900 14px/1.25 Consolas, monospace;
+  font:400 14px/1.25 var(--pixel-font);
   text-shadow: 2px 2px #26121a;
 }
 #root .fpRevealCardArt {

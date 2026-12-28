@@ -14,7 +14,7 @@
 }
 .matchFxLayer .matchFxGroup .matchFxText {
   position:absolute;z-index:2;left:0;top:0;pointer-events:none;
-  border-radius:1px !important;font-family:var(--fr-body,Consolas,monospace) !important;
+  border-radius:1px !important;font-family:var(--pixel-font) !important;
   font-size:clamp(12px,.76cqw,16px) !important;
   font-weight:900;letter-spacing:0 !important;color:#f8eee1;
   border:1px solid #745c50;background:rgba(17,16,21,.87);
@@ -33,7 +33,7 @@
   position:absolute;top:-42px;left:50%;transform:translateX(-50%);
   white-space:nowrap;padding:3px 6px;border:1px solid #7e6351;
   background:rgba(20,17,22,.95);color:#fff0d3;box-shadow:2px 2px #07060a;
-  font:900 12px Consolas,monospace;text-shadow:1px 1px #000;
+  font:400 12px var(--pixel-font);text-shadow:1px 1px #000;
   animation:fraktumTriadFxFloat 820ms ease-out both;
 }
 .triad-vfx-text.is-damage {color:#ffaaaa;border-color:#c06a72;}

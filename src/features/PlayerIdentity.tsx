@@ -102,6 +102,16 @@ export function canUseTitle(id: TitleId, level: number, wins: number, cardCount:
   return level >= title.minLevel && wins >= title.minWins && cardCount >= title.minCards;
 }
 
+export function usePlayerTitle() {
+  const title = useIdentity(state => state.title);
+  const level = useGameStore(state => state.level);
+  const wins = useGameStore(state => state.wins);
+  const cards = useGameStore(state => state.ownedCards.length);
+  const available = TITLES.filter(item => canUseTitle(item.id, level, wins, cards));
+  const selected = available.find(item => item.id === title) ?? TITLES[0];
+  return { selected, available };
+}
+
 type PortraitProps = {
   size?: "tiny" | "small" | "large";
   className?: string;
@@ -111,14 +121,9 @@ type PortraitProps = {
 export function PlayerPortrait({ size = "small", className = "", showTitle = false, previewFrame }: PortraitProps) {
   const avatar = useGameStore((state) => state.avatar);
   const playerName = useGameStore((state) => state.playerName);
-  const level = useGameStore((state) => state.level);
-  const wins = useGameStore((state) => state.wins);
-  const cardCount = useGameStore((state) => state.ownedCards.length);
   const selectedFrame = useProfileCosmetics((state) => state.frame);
   const frame = previewFrame ?? selectedFrame ?? STARTER_FRAME;
-  const selectedTitle = useIdentity((state) => state.title);
-  const validTitle = canUseTitle(selectedTitle, level, wins, cardCount) ? selectedTitle : "wanderer";
-  const title = TITLES.find((item) => item.id === validTitle)?.label ?? "Искатель";
+  const { selected } = usePlayerTitle();
 
   return (
     <span className={"frPlayerPortrait is-" + size + " " + className} data-frame={frame} title={playerName}>
@@ -132,7 +137,7 @@ export function PlayerPortrait({ size = "small", className = "", showTitle = fal
       })()}
       <PixelAtlasTile index={FRAMES.find(item => item.id === frame)?.index ?? FRAMES[0].index}
         className="frPortraitFrameArt" />
-      {showTitle ? <span className="frPortraitCaption">{title}</span> : null}
+      {showTitle ? <span className="frPortraitCaption">{selected.label}</span> : null}
     </span>
   );
 }
@@ -140,15 +145,12 @@ export function PlayerPortrait({ size = "small", className = "", showTitle = fal
 export function PlayerIdentityChip({ compact = false }: { compact?: boolean }) {
   const name = useGameStore((state) => state.playerName);
   const level = useGameStore((state) => state.level);
-  const wins = useGameStore((state) => state.wins);
-  const cards = useGameStore((state) => state.ownedCards.length);
-  const selectedTitle = useIdentity((state) => state.title);
-  const titleId = canUseTitle(selectedTitle, level, wins, cards) ? selectedTitle : "wanderer";
-  const title = TITLES.find((item) => item.id === titleId)?.label ?? "Искатель";
+  const { selected } = usePlayerTitle();
+
   return (
     <span className={"frIdentityChip pixel-profile" + (compact ? " is-compact" : "")}>
       <PlayerPortrait size={compact ? "tiny" : "small"} />
-      <span className="frIdentityText"><strong>{name || "Игрок FRAKTUM"}</strong><small>{title} · LVL {level}</small><RankBadge /></span>
+      <span className="frIdentityText"><strong>{name || "Игрок FRAKTUM"}</strong><small>{selected.label} · LVL {level}</small><RankBadge /></span>
     </span>
   );
 }

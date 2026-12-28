@@ -360,9 +360,11 @@
     letter-spacing: .07em !important;
   }
 
-  .matchPlayerWillZone .matchWillTrack {
-    height: 8px !important;
+  .matchPlayerWillZone .pixelExperienceBar {
+    height: 12px;
+    border-width: 2px;
   }
+  .matchPlayerWillZone .pixelExperienceFill { height: 8px; }
 
   .matchPlayerWillZone .matchWillStrip b {
     font-size: 7px !important;

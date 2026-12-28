@@ -19,7 +19,7 @@
   --fr-text: #f6e5c9;
   --fr-muted: #d0bda0;
   --fr-shadow: #070402;
-  --fr-font: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --fr-font:var(--pixel-font);
   --fr-wood: repeating-linear-gradient(0deg, transparent 0 19px, rgba(14,7,4,.25) 20px 22px, transparent 23px 45px), linear-gradient(115deg, #472b1b, #281810 46%, #3c2619);
 }
 html, body { background: #120d0b; color: var(--fr-text); }

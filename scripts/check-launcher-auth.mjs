@@ -98,6 +98,12 @@ try {
   await page.getByRole("button", { name: "Рамка 05", exact: true }).click();
   await page.locator(".frProfileHero .frPlayerPortrait[data-frame='pixel-frame-05']").waitFor();
   assert.equal(await page.getByRole("button", { name: "Рамка 06", exact: true }).getAttribute("data-locked"), "true");
+  await page.getByRole("combobox", { name: "Предпросмотр статуса" }).selectOption("owner");
+  await page.locator(".frRankPreview img[alt='Основатель']").waitFor();
+  assert.equal(await page.locator(".frProfileHero .frRankBadge").getAttribute("alt"), "Про");
+  profile.cosmetics.rank_id = "ruby";
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.locator(".frProfileHero .frRankBadge[alt='Рубин']").waitFor();
   profile.profile[0].display_name = "Обновлённое имя";
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.locator(".frProfilePage").waitFor();

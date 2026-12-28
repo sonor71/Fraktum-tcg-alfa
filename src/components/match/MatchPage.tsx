@@ -1831,13 +1831,12 @@ export default function MatchPage() {
   }
 
   return (
-    <main className="matchPage">
+    <main className="matchPage matchPage--live">
       <div className="matchBackdrop" aria-hidden="true" />
       <header className="matchHeader">
         <button className="matchBackButton" type="button" onClick={() => nav("/play")}>← Back to modes</button>
         <div>
           <span>{isOnlineMode ? "ONLINE PVP" : "ТРЕНИРОВКА"}</span>
-          <h1>{isOnlineMode ? "FRAKTUM PVP" : "FRAKTUM"}</h1>
         </div>
       </header>
       <MatchBoard

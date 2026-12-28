@@ -460,7 +460,7 @@ img {
     background:
       radial-gradient(circle at 50% 42%, rgba(125, 91, 210, .24), transparent 34%),
       #060a17;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family:var(--pixel-font);
     font-size: 17px;
     font-weight: 900;
     line-height: 1.7;

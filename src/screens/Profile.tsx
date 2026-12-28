@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { isSupabaseConfigured } from "../services/supabaseClient";
 import { RARITY_ORDER } from "../game/cards";
 import { getAvailableWillUpgradePoints, getXpRequiredForLevel, useGameStore, type OwnedCard } from "../useGameStore";
-import { AVATARS, BANNERS, FRAMES, PixelAtlasTile, PlayerPortrait, PlayerIdentityChip, avatarValue, avatarIndex, useIdentity, type BannerId, type FrameId } from "../features/PlayerIdentity";
+import { AVATARS, BANNERS, FRAMES, PixelAtlasTile, PlayerPortrait, PlayerIdentityChip, avatarValue, avatarIndex, useIdentity, usePlayerTitle, TITLES, type BannerId, type FrameId } from "../features/PlayerIdentity";
 
 import { RankBadge, RANKS, useRankPreview, type RankId } from "../features/PlayerRanks";
 import { equipProfileFrame, STARTER_FRAME, useProfileCosmetics } from "../features/profileCosmetics";
@@ -32,6 +32,8 @@ export default function Profile(){
   const setBanner=useIdentity(s=>s.setBanner),setBio=useIdentity(s=>s.setBio);
   const [tab,setTab]=useState<Tab>("appearance");
   const [appearanceCategory,setAppearanceCategory]=useState<"avatars"|"frames">("avatars");
+  const { selected: title, available: titles }=usePlayerTitle();
+  const setTitle=useIdentity(s=>s.setTitle);
   const rank=useRankPreview(s=>s.rank),setRank=useRankPreview(s=>s.setRank);
   const selectedAvatarIndex=avatarIndex(avatar);
   const usingFallbackAvatar=!avatar||avatar==="/vite.svg"||avatar.startsWith("/ui/fraktum/icons/");
@@ -88,7 +90,7 @@ export default function Profile(){
       <div className="frProfileHeroMain">
         <PlayerPortrait size="large" />
         <div className="frProfileHeading">
-          <span><RankBadge /> · УРОВЕНЬ {level}</span><h1>{name||"Игрок FRAKTUM"}</h1>
+          <span><RankBadge /> · {title.label} · УРОВЕНЬ {level}</span><h1>{name||"Игрок FRAKTUM"}</h1>
           <p>{bio||"Ваша история начинается здесь. Выберите аватарку, рамку и любимые карты."}</p>
           <PixelExperienceBar value={xpNow} max={xpNeed} />
           <small>{number(xpNow)} / {number(xpNeed)} XP</small>
@@ -105,7 +107,17 @@ export default function Profile(){
         <label className="frFieldLabel">НИКНЕЙМ<input maxLength={28} readOnly={launcherIdentity} value={name} onChange={e=>setName(e.target.value)}/></label>
         {launcherIdentity&&<p className="frHint">Никнейм и аватар меняются в профиле Fraktum Launcher.</p>}
         <label className="frFieldLabel">О СЕБЕ<textarea rows={3} maxLength={140} value={bio} onChange={e=>setBio(e.target.value)} placeholder="Короткое описание игрока..."/></label>
-        <h3>ЕДИНЫЙ СТАТУС ИГРОКА</h3><div className="frRankPreview"><RankBadge rank={rank}/><select aria-label="Предпросмотр статуса" value={rank} onChange={e=>setRank(e.target.value as RankId)}>{RANKS.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></div><p className="frHint">Локальный предпросмотр. Платные и служебные статусы назначаются сервером.</p>
+        <label className="frFieldLabel">ЗВАНИЕ ИГРОКА
+          <select value={title.id} onChange={event => {
+            const next = titles.find(item => item.id === event.target.value);
+            if (next) setTitle(next.id);
+          }}>
+            {TITLES.map(item => <option key={item.id} value={item.id} disabled={!titles.some(title => title.id === item.id)}>
+              {item.label}{titles.some(title => title.id === item.id) ? "" : ` · ${item.detail}`}
+            </option>)}
+          </select>
+        </label>
+        <h3>РАНГ АККАУНТА</h3><RankBadge /><div className="frRankPreview"><RankBadge rank={rank}/><select aria-label="Предпросмотр статуса" value={rank} onChange={e=>setRank(e.target.value as RankId)}>{RANKS.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></div><p className="frHint">Локальный предпросмотр. Платные и служебные статусы назначаются сервером.</p>
         <section className="frProfileBannerSettings" aria-label="Фон профиля">
         <h3>ФОН ПРОФИЛЯ</h3>
         <div className="frBannerPicker">{BANNERS.map(item=><button key={item.id} data-banner={item.id} type="button"

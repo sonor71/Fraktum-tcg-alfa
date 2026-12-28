@@ -100,24 +100,24 @@
 #root .coreMenuRoot--homeV2 .coreMenuPassEyebrow {
   display: block;
   color: #f0b978;
-  font: 700 clamp(9px,.6vw,11px)/1.2 Consolas,monospace;
+  font:400 clamp(9px,.6vw,11px)/1.2 var(--pixel-font);
   letter-spacing: .08em;
 }
 #root .coreMenuRoot--homeV2 .coreMenuPassCopy h2 {
   margin: 0 !important;
   color: #fff0d1 !important;
-  font: 900 clamp(17px,1.5vw,27px)/1.2 Consolas,monospace !important;
+  font:400 clamp(17px,1.5vw,27px)/1.2 var(--pixel-font) !important;
   letter-spacing: .025em;
   white-space: nowrap;
 }
 #root .coreMenuRoot--homeV2 .coreMenuPassCopy p {
   margin: 0;
   color: #f5d8ae;
-  font: 700 clamp(10px,.76vw,13px)/1.3 Consolas,monospace;
+  font:400 clamp(10px,.76vw,13px)/1.3 var(--pixel-font);
 }
 #root .coreMenuRoot--homeV2 .coreMenuPassRewards {
   color: #e6c38e;
-  font: 700 clamp(9px,.67vw,12px)/1.3 Consolas,monospace;
+  font:400 clamp(9px,.67vw,12px)/1.3 var(--pixel-font);
 }
 #root .coreMenuRoot--homeV2 .coreMenuPassSoon {
   display: inline-block;
@@ -126,7 +126,7 @@
   border: 1px solid #a97948;
   background: #422315;
   color: #ffe0a7;
-  font: 800 9px/1.2 Consolas,monospace;
+  font:400 9px/1.2 var(--pixel-font);
   letter-spacing: .07em;
 }
 /* Do not squeeze the news to zero on shorter desktop viewports. */

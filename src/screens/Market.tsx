@@ -1,3 +1,4 @@
+import { PixelIcon } from "../ui/PixelIcon";
 import { useLayoutRoot, useLayoutSurface } from "../features/homeLayout/surface";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -400,10 +401,10 @@ export default function Market() {
       </header>
 
       <section data-layout-id="stats" className="marketStats">
-        <div><span>Premium баланс</span><strong>{formatPremium(premium)}</strong></div>
-        <div><span>Активные лоты</span><strong>{activeCount}</strong></div>
-        <div><span>Ожидают действия</span><strong>{pendingCount}</strong></div>
-        <div><span>Получено с продаж</span><strong>{formatPremium(auctionSalesTotal)}</strong></div>
+        <div><PixelIcon icon="gem" size={32} /><span>Premium баланс</span><strong>{formatPremium(premium)}</strong></div>
+        <div><PixelIcon icon="scroll" size={32} /><span>Активные лоты</span><strong>{activeCount}</strong></div>
+        <div><PixelIcon icon="chest" size={32} /><span>Ожидают действия</span><strong>{pendingCount}</strong></div>
+        <div><PixelIcon icon="coin" size={32} /><span>Получено с продаж</span><strong>{formatPremium(auctionSalesTotal)}</strong></div>
       </section>
 
       <div data-layout-id="tabs" className="marketTabs" role="tablist" aria-label="Разделы рынка">

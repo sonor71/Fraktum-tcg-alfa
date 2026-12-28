@@ -1,3 +1,4 @@
+import { PixelIcon } from "../ui/PixelIcon";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getPackById } from "../data/packs";
@@ -5,10 +6,10 @@ import { useGameStore } from "../useGameStore";
 
 
 type ItemTab = "all" | "packs" | "chests" | "books" | "relics" | "music";
-const CATEGORY:[ItemTab,string][]=[
-  ["all","ВСЁ"],["packs","ПАКИ"],["chests","СУНДУКИ"],
-  ["books","КНИГИ"],["relics","АРТЕФАКТЫ"],["music","МУЗЫКА"]
-];
+const CATEGORY=[
+  ["all","ВСЁ","bag"],["packs","ПАКИ","scroll"],["chests","СУНДУКИ","chest"],
+  ["books","КНИГИ","book"],["relics","АРТЕФАКТЫ","gem"],["music","МУЗЫКА","star"]
+] as const;
 function Art({ index }: { index:number }){
   return <span className="frItemArt" style={{
     backgroundPosition:((index%6)*20)+"% "+(Math.floor(index/6)*100)+"%"
@@ -33,8 +34,8 @@ export default function InventoryItems(){
       <div className="frItemsCount">{packs.length} <small>НЕОТКРЫТЫХ ПАКОВ</small></div>
     </header>
     <nav className="frItemsTabs" role="tablist" aria-label="Предметы">
-      {CATEGORY.map(([id,label])=><button type="button" role="tab" aria-selected={tab===id}
-        data-layout-safe className={id===tab?"is-active":""} key={id} onClick={()=>setTab(id)}>{label}</button>)}
+      {CATEGORY.map(([id,label,icon])=><button type="button" role="tab" aria-selected={tab===id}
+        data-layout-safe className={id===tab?"is-active":""} key={id} onClick={()=>setTab(id)}><PixelIcon icon={icon} />{label}</button>)}
     </nav>
     {show("packs")&&<section className="frItemsSection"><h3>НЕОТКРЫТЫЕ ПАКИ</h3>
       {packs.length?<div className="frItemGrid">{packs.map(([session,purchase])=>{
@@ -49,7 +50,7 @@ export default function InventoryItems(){
           <button type="button" onClick={()=>navigate("/pack?packId="+encodeURIComponent(purchase.packId),{
             state:{packId:purchase.packId,packTitle:meta.title,openSessionId:session}
           })}>ОТКРЫТЬ ПАК</button></article>;
-      })}</div>:<div className="frItemEmpty"><Art index={9}/><div><strong>ПОКА НЕТ ПАКОВ</strong>
+      })}</div>:<div className="frItemEmpty"><PixelIcon icon="bag" size={32} /><div><strong>ПОКА НЕТ ПАКОВ</strong>
         <p>Получай паки из FRAKTUM PASS или сохраняй покупки из магазина.</p>
         <button type="button" onClick={()=>navigate("/shop")}>В МАГАЗИН</button></div></div>}
     </section>}
@@ -64,7 +65,7 @@ export default function InventoryItems(){
               "Карта: "+drop.cardTitle}</p>
             <span>СУНДУК ОТКРЫТ</span>
           </article>)}
-      </div>:<div className="frItemEmpty"><div><strong>ПОКА НЕТ ОТКРЫТЫХ СУНДУКОВ</strong>
+      </div>:<div className="frItemEmpty"><PixelIcon icon="chest" size={32} /><div><strong>ПОКА НЕТ ОТКРЫТЫХ СУНДУКОВ</strong>
         <p>Сундуки можно получать и открывать в FRAKTUM PASS.</p>
         <button type="button" onClick={()=>navigate("/pass")}>ОТКРЫТЬ ПАСС</button>
       </div></div>}
