@@ -19,7 +19,7 @@ import Profile from "./screens/Profile";
 import Settings from "./screens/Settings";
 import Shop from "./screens/Shop";
 import SeasonCardsPreview from "./screens/SeasonCardsPreview";
-import { initializeLauncherConnection } from "./services/supabaseClient";
+import { initializeLauncherConnection, isSupabaseConfigured } from "./services/supabaseClient";
 import { syncUnifiedFraktumIdentityToGame } from "./services/fraktumCloudSync";
 import Shell from "./ui/shell";
 import { loadProfileCosmetics } from "./features/profileCosmetics";
@@ -50,6 +50,17 @@ function LauncherStartup() {
       .catch(() => { if (active) setStatus("error"); });
     return () => { active = false; };
   }, [attempt]);
+
+  useEffect(() => {
+    if (status !== "ready" || !isSupabaseConfigured()) return;
+    const refresh = () => {
+      void syncUnifiedFraktumIdentityToGame().then(identity => {
+        if (identity) return loadProfileCosmetics(identity.userId);
+      }).catch(() => undefined);
+    };
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [status]);
 
   if (status !== "ready") return (
     <main className="matchPage onlineMatchmakingPage">

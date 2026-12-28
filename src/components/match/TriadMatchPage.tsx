@@ -1,3 +1,5 @@
+import { PixelIcon } from "../../ui/PixelIcon";
+import { PixelExperienceBar } from "../../ui/PixelExperienceBar";
 import { appendEmote } from "../../features/clubEmoteTokens";
 import { ClubEmotePicker, ClubEmoteText } from "../../features/ClubEmotes";
 import { RankBadge } from "../../features/PlayerRanks";
@@ -19,7 +21,7 @@ import {
   subscribeTriadRoom, type TriadEvent, type TriadRoom,
 } from "../../services/triadRooms";
 import { TriadPixelFxLayer, buildTriadVisualEvents, type TriadVisualEvent } from "./TriadPixelFxLayer";
-import { PlayerPortrait } from "../../features/PlayerIdentity";
+import { PlayerPortrait, usePlayerTitle } from "../../features/PlayerIdentity";
 import "./triad-arena.css";
 
 const cardBack = "/cards/card-back.png";
@@ -63,7 +65,7 @@ function Slot({ card, selected, disabled, onClick, label, vfxAnchor }: {
     <button type="button" className={"triad-slot" + (selected ? " is-ready" : "") + (card ? " is-filled" : "")}
       onClick={onClick} disabled={disabled} data-vfx-anchor={vfxAnchor} title={card ? cardTitle(card) + " · HP " + card.hp : label}>
       {card ? <><img src={cardImage(card)} alt={cardTitle(card)} draggable={false} />
-        {card.definition.health > 0 ? <span className="triad-slot-hp">{card.hp} HP</span> : null}</> :
+        {card.definition.health > 0 ? <span className="triad-slot-hp">{card.hp}/{card.definition.health} HP</span> : null}</> :
         <span className="triad-slot-empty">✧</span>}
     </button>
   );
@@ -90,6 +92,7 @@ export default function TriadMatchPage() {
   const ownedCards = useGameStore((s) => s.ownedCards);
   const deckIds = useGameStore((s) => s.deckIds);
   const playerName = useGameStore((s) => s.playerName);
+  const { selected: title } = usePlayerTitle();
   const willUpgrades = useGameStore((s) => s.willUpgrades);
   const willStats = useMemo(() => getWillStatsFromUpgrades(willUpgrades), [willUpgrades]);
   const ownLoadout = useMemo(() => playerLoadout(playerName, ownedCards, deckIds, willStats),
@@ -309,9 +312,14 @@ export default function TriadMatchPage() {
   };
   const section = (owner: TriadSeat, side: "left" | "right" | "bottom") => (
     <div className={"triad-player-block is-" + side + (match.active === owner ? " is-active" : "")}>
-      <div className="triad-player-title" data-vfx-anchor={"triad-hero-" + owner}>{owner === seat ? <><PlayerPortrait size="tiny" className="frTriadPlayerAvatar" /><RankBadge /></> : null}{match.players[owner].name} <b>HP {match.players[owner].hp}</b>
-        <b>🛡 {match.players[owner].shield}</b>
+      <div className="triad-player-title" data-vfx-anchor={"triad-hero-" + owner}>{owner === seat ? <><PlayerPortrait size="tiny" className="frTriadPlayerAvatar" /><RankBadge /><small>{title.label}</small></> : null}{match.players[owner].name} <b>HP {match.players[owner].hp}</b>
+        <b className="triadShieldStat"><PixelIcon icon="shield" />{match.players[owner].shield}</b>
         <b>ПОБЕДЫ {match.players[owner].victories}/{TRIAD_VICTORIES_TO_WIN}</b></div>
+      <div className="triadWillStatus">
+        <span>ВОЛЯ {owner === seat ? match.players[owner].will : "?"}/{match.players[owner].maxWill}</span>
+        <PixelExperienceBar value={owner === seat ? match.players[owner].will : undefined}
+          max={match.players[owner].maxWill} label={match.players[owner].name + " · Воля"} concealed={owner !== seat} />
+      </div>
       {owner !== seat ? <BackHand cards={match.players[owner].hand}
         revealed={oracleSeat === owner} flipped={flipped}
         onFlip={(id) => setFlipped((current) => current.includes(id) || current.length >= revealLimit ? current : [...current, id])} /> : null}
@@ -328,7 +336,7 @@ export default function TriadMatchPage() {
   return <main className="triad-page">
     <header className="triad-topbar">
       <button type="button" onClick={() => navigate("/play")}>← АРЕНА</button>
-      <strong>FRAKTUM · 1×1×1</strong>
+      <strong>1×1×1</strong>
       <span>БОЙ {match.battle} · {namesForSeats(match)}</span>
       {room && <span>КОД {room.invite_code}</span>}
     </header>

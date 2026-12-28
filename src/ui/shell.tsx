@@ -27,7 +27,7 @@ export default function Shell({ children }: PropsWithChildren) {
         <header className="coreShellHeader pixel-line">
           <button className="coreBrand" type="button" onClick={() => navigate("/")}>
             FRAKTUM
-            <span>TRADING CARD GAME</span>
+            <span>TRADING CARD<br />GAME</span>
           </button>
 
           <nav className="coreNav" aria-label="Основная навигация">
@@ -42,6 +42,7 @@ export default function Shell({ children }: PropsWithChildren) {
                   type="button"
                   className={active ? "coreNavButton is-active" : "coreNavButton"}
                   data-icon={item.icon}
+                  aria-current={active ? "page" : undefined}
                   onClick={() => navigate(item.path)}
                 >
                   {item.label}

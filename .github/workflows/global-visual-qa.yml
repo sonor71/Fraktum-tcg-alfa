@@ -6,6 +6,7 @@ on:
       - 'public/ui/fraktum/**'
       - 'public/custom/ranks/**'
       - 'scripts/check-global-visual.mjs'
+      - 'scripts/check-polish.mjs'
       - 'scripts/scene-qa-fixtures.mjs'
       - '.github/workflows/global-visual-qa.yml'
 permissions:
@@ -43,10 +44,26 @@ jobs:
           npm run preview -- --host 127.0.0.1 --port 4175 > "$RUNNER_TEMP/visual-vite.log" 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4175/ > /dev/null && break; sleep 1; done
           node scripts/check-global-visual.mjs
+          VISUAL_QA_EVIDENCE=ui-scene-evidence/polish/after node scripts/check-polish.mjs
+      - name: Checkout the comparison build
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: visual-baseline
+          persist-credentials: false
+      - name: Capture the comparison build
+        run: |
+          ln -s "$PWD/node_modules" visual-baseline/node_modules
+          npm --prefix visual-baseline run build
+          npm --prefix visual-baseline run preview -- --host 127.0.0.1 --port 4176 > "$RUNNER_TEMP/visual-baseline.log" 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4176/ > /dev/null && break; sleep 1; done
+          POLISH_BEFORE=1 VISUAL_QA_URL=http://127.0.0.1:4176 VISUAL_QA_EVIDENCE=ui-scene-evidence/polish/before node scripts/check-polish.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: fraktum-visual-qa-screenshots
-          path: ui-scene-evidence/global/
+          path: |
+            ui-scene-evidence/global/
+            ui-scene-evidence/polish/
           if-no-files-found: warn
           retention-days: 14

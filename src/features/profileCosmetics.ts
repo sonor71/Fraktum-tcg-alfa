@@ -20,8 +20,13 @@ const guest: ProfileCosmetics = {
 
 export const useProfileCosmetics = create<ProfileCosmetics>()(() => guest);
 
+let requestVersion = 0;
 export async function loadProfileCosmetics(userId: string) {
-  useProfileCosmetics.setState({ ...guest, userId, status: "loading" });
+  const request = ++requestVersion;
+  if (useProfileCosmetics.getState().userId !== userId) {
+    useProfileCosmetics.setState({ ...guest, userId, status: "loading" });
+  }
+  const current = () => request === requestVersion && useProfileCosmetics.getState().userId === userId;
   try {
     const client = requireSupabase();
     const [profile, frames] = await Promise.all([
@@ -29,7 +34,7 @@ export async function loadProfileCosmetics(userId: string) {
       client.from("fraktum_profile_frames").select("frame_id").eq("user_id", userId),
     ]);
     if (profile.error || frames.error) throw profile.error ?? frames.error;
-    if (useProfileCosmetics.getState().userId !== userId) return;
+    if (!current()) return;
     const ownedFrames = (frames.data ?? []).map(row => row.frame_id).filter(isFrameId);
     const frame = profile.data?.frame_id;
     useProfileCosmetics.setState({
@@ -39,7 +44,7 @@ export async function loadProfileCosmetics(userId: string) {
       status: "ready",
     });
   } catch {
-    if (useProfileCosmetics.getState().userId === userId) {
+    if (current() && useProfileCosmetics.getState().status !== "ready") {
       useProfileCosmetics.setState({ status: "unavailable" });
     }
   }
@@ -59,5 +64,6 @@ export async function equipProfileFrame(frame: string) {
   if (error || data !== frame || useProfileCosmetics.getState().userId !== snapshot.userId) {
     throw new Error("Сервер не подтвердил выбор рамки.");
   }
-  useProfileCosmetics.setState({ frame });
+  ++requestVersion;
+  useProfileCosmetics.setState({ frame, status: "ready" });
 }

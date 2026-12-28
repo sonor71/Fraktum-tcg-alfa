@@ -13,6 +13,10 @@
 
 :root {
   --pixel-font: "Press Start 2P", monospace;
+  --pixel-size-label: 9px;
+  --pixel-size-copy: 11px;
+  --pixel-size-heading: 14px;
+  --pixel-line-copy: 1.8;
   --pixel-text: #f5e1c0;
   --pixel-muted: #d7bda0;
   --pixel-focus: #ffd37f;
@@ -81,6 +85,35 @@ body .fraktumPassport .fraktumPassport__topbar {
   border-image: var(--pixel-line-art) 3 2 fill / 3px stretch !important;
   background: none !important; box-shadow: none !important;
 }
+/* One compact skin for state badges; rarity and warning colors on the
+   actual label still distinguish their states. */
+#root :is(.invNewBadge,.matchSlotStateTag,.matchCardBadge,.triad-slot-hp,.triad-hand-card small) {
+  border: 2px solid transparent !important;
+  border-image: var(--pixel-line-art) 2 2 fill / 2px stretch !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  image-rendering: pixelated;
+}
+#root .invNewBadge { padding: 3px 4px; font-size: var(--pixel-size-label); }
+#root .deckRoot .deckRemoveBtn {
+  position: absolute;
+  inset: 3px 3px auto auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 !important;
+  border: 4px solid transparent !important;
+  border-image: var(--pixel-icon-art) 13 fill / 4px stretch !important;
+  background: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  line-height: 1;
+  font-size: 12px;
+}
 #root :is(.coreShell, .fpRoot, .matchPage, .triad-page),
 body :is(.fraktumPassport, .hpo-root) { font-family: var(--pixel-font); }
 body .fraktumPassport {
@@ -135,6 +168,7 @@ body .fraktumPassport .fraktumPassport__scroll p { font-size: 10px; line-height:
   border: 0 !important;
   border-image: none !important;
   padding: 0 !important;
+  box-shadow: none !important;
 }
 #root .frIdentityChip {
   display: inline-flex;
@@ -145,7 +179,8 @@ body .fraktumPassport .fraktumPassport__scroll p { font-size: 10px; line-height:
 }
 #root .frIdentityText { min-width: 0; overflow-wrap: anywhere; }
 #root .frIdentityText .frRankBadge { margin-top: 4px; }
-#root .frIdentityChip.is-compact .frRankBadge { height: 12px; }
+#root .frIdentityChip.is-compact .frRankBadge { height: 18px; }
+#root .frShellIdentityButton .frIdentityText strong { white-space: normal; overflow-wrap: anywhere; }
 #root .frAppearancePreview { padding: 10px 0; }
 #root :is(.frLocalNote, .marketStatTile, .frChatEmpty, .frChatLog, .frCardPicker, .frClubEmblem) {
   border: 5px solid transparent !important;
@@ -209,3 +244,5 @@ body .hpo-root :is(.hpo-actionButton, .hpo-exitButton) {
   font: 400 10px/1.65 var(--pixel-font);
 }
 body .hpo-root :is(.hpo-actionButton, .hpo-exitButton):hover { filter: brightness(1.15); }
+.pixelSpriteIcon { display: inline-block; flex: none; object-fit: contain; image-rendering: pixelated; }
+.frItemsTabs button:has(.pixelSpriteIcon) { display: inline-flex; align-items: center; gap: 7px; }

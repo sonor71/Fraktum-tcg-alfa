@@ -17,7 +17,7 @@
   --fr-text: #e8edff;
   --fr-muted: #97a5ca;
   --fr-shadow: #02040b;
-  --fr-font: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --fr-font:var(--pixel-font);
 }
 
 /* ---------- Global shell ---------- */
@@ -655,7 +655,7 @@
   color: var(--fr-gold-soft);
   background: #080f20;
   box-shadow: 2px 2px 0 var(--fr-shadow);
-  font: 900 20px var(--fr-font);
+  font: 400 20px var(--fr-font);
   letter-spacing: .18em;
   text-transform: uppercase;
   outline: none;
@@ -715,13 +715,13 @@
 
 .onlineAuthGateCopy > span {
   color: var(--fr-gold-soft);
-  font: 900 10px var(--fr-font);
+  font: 400 10px var(--fr-font);
   letter-spacing: .15em;
 }
 
 .onlineAuthGateCopy > b {
   color: var(--fr-text);
-  font: 900 18px var(--fr-font);
+  font: 400 18px var(--fr-font);
 }
 
 .onlineAuthGateCopy > p {

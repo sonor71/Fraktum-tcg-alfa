@@ -40,7 +40,7 @@
   border: 2px solid #8766d8;
   background: #11162b;
   color: #f6e9a8;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family:var(--pixel-font);
   font-size: 20px;
   font-weight: 900;
   letter-spacing: 2px;
@@ -67,7 +67,7 @@
   padding: 10px 12px;
   border: 2px solid #283557;
   background: #0d1427;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family:var(--pixel-font);
   font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
@@ -117,9 +117,11 @@
 }
 
 #root .coreShell .coreShellHeader {
-  background: none !important;
-  border-image: var(--pixel-line-art) 3 2 fill / 3px stretch !important;
-  border-width: 3px;
+  background: #26160e !important;
+  /* The source is nine rows high. Repeat twice-size pixels on one edge. */
+  border: 0 solid transparent;
+  border-bottom-width: 18px;
+  border-image: var(--pixel-line-art) 0 0 9 / 0 0 18px repeat !important;
   box-shadow: none !important;
   gap: clamp(7px, 1.1vw, 18px);
 }
@@ -134,11 +136,23 @@
 #root .coreShellHeader :is(.coreBrand, .coreNavButton):hover { filter: brightness(1.15); }
 #root .coreShellHeader :is(.coreBrand, .coreNavButton):active { background-image: var(--pixel-menu-pressed) !important; }
 #root .coreShellHeader .coreSettings { display: grid; place-items: center; padding: 0 !important; font-size: 19px; }
-#root .coreShellHeader .coreNavButton.is-active { color: var(--pixel-focus); }
+#root .coreShellHeader .coreBrand {
+  width: 128px;
+  min-width: 128px;
+  height: 64px;
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  font-size: 13px !important;
+  letter-spacing: 0 !important;
+}
+#root .coreShellHeader .coreBrand span { font-size: 8px !important; line-height: 1.25; letter-spacing: 0; text-align: center; white-space: nowrap; }
+#root .coreShellHeader .coreNavButton[aria-current="page"] { color: var(--pixel-focus) !important; filter: brightness(1.18); }
+#root .coreShellHeader .coreSettings { box-shadow: none !important; }
 @media (max-width: 700px) {
   #root .coreShell .coreShellHeader { position: relative; }
   #root .coreShellHeader .coreNav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   #root .coreShellHeader .coreNavButton { min-width: 0 !important; padding: 6px 2px !important; font-size: 8px !important; }
   #root .coreShellHeader .coreNavButton::before { display: none !important; }
-  #root .coreShellHeader .coreBrand { min-width: min(96px, 30vw) !important; }
+  #root .coreShellHeader .coreBrand { width: 128px; height: 64px; }
 }

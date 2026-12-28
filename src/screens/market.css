@@ -821,3 +821,13 @@
   font-weight: 900;
   text-align: center;
 }
+
+.marketStats > div {
+  grid-template-columns: 32px minmax(0, 1fr);
+  column-gap: 12px;
+  align-content: center;
+  align-items: center;
+  padding: 12px;
+}
+.marketStats .pixelSpriteIcon { grid-row: span 2; }
+.marketStats span { line-height: 1.6; overflow-wrap: anywhere; }

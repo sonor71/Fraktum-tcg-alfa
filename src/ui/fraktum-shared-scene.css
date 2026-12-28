@@ -133,7 +133,7 @@ body .fraktumPassport .fraktumPassport__face img {
   gap: 14px; padding: 18px 0 14px;
 }
 #root .frAppearancePreview > span:last-child {
-  font: 800 10px/1.3 Consolas, monospace; color: #e8c99a;
+  font:400 10px/1.3 var(--pixel-font); color: #e8c99a;
 }
 #root .frAppearanceTabs {
   display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin: 0 0 14px;

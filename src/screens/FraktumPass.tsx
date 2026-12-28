@@ -4,6 +4,8 @@ import { useNavigate } from "react-router-dom";
 import { BATTLE_PASS_MAX_LEVEL, BATTLE_PASS_REWARDS, BATTLE_PASS_XP_STEP, useGameStore, type BattlePassChestDrop } from "../useGameStore";
 import { getPackById } from "../data/packs";
 import { CARDS_BY_ID } from "../game/cards";
+import { PixelProgressFill } from "../ui/PixelExperienceBar";
+import { passFillWidth, passNotch, TRACK_GROOVE_HEIGHT, TRACK_GROOVE_TOP, TRACK_INSET, TRACK_LENGTH, TRACK_SCALE, TRACK_SEGMENTS } from "./passRail";
 import "./fraktum-pass.css";
 
 /* Every tile below comes from the user's «нормальные текстуры (4).zip».
@@ -14,22 +16,7 @@ const ATLAS_WIDTH = 1024;
 const ATLAS_HEIGHT = 512;
 const PASS_LEVELS = BATTLE_PASS_MAX_LEVEL;
 const PASS_XP_STEP = BATTLE_PASS_XP_STEP;
-const TRACK_SCALE = 2;
-const TRACK_TOP = 192; // Room for larger standalone reward sprites, without reward boxes.
-// Exact centres of the connector stubs in the user's rail PNG (source 256px segments).
-// Native top stubs: x40..51 & x156..167; bottom: x104..115 & x228..239.
-const NOTCH_X = [46, 110, 162, 234] as const;
-const TRACK_HEIGHT = 44 * TRACK_SCALE; // Native bottom edge: includes the whole lower connector.
-// The original pixel segments are repeated without stretching any image.
-const TRACK_PARTS = ["track0", ...Array.from({ length: 6 }, () => "track1"), "track2"];
-const TRACK_WIDTHS = TRACK_PARTS.map((part) => (part === "track1" ? 256 : 252) * TRACK_SCALE);
-const TRACK_STARTS = TRACK_WIDTHS.map((_, index) => TRACK_WIDTHS.slice(0, index).reduce((total, width) => total + width, 0));
-const TRACK_LENGTH = TRACK_WIDTHS.reduce((total, width) => total + width, 0);
-function notchForLevel(level: number) {
-  const slot = Math.max(0, level - 1);
-  const segment = Math.floor(slot / 4);
-  return TRACK_STARTS[segment] + NOTCH_X[slot % 4] * TRACK_SCALE;
-}
+const TRACK_TOP = 192;
 
 type Tile = { x: number; y: number; w: number; h: number };
 type Reward = (typeof BATTLE_PASS_REWARDS)[number];
@@ -38,12 +25,7 @@ const TILES: Record<string, Tile> = {
   coin: { x: 768, y: 96, w: 32, h: 32 },
   coins: { x: 800, y: 96, w: 48, h: 48 },
   chest: { x: 848, y: 96, w: 64, h: 64 },
-  lvl: { x: 878, y: 160, w: 4, h: 8 },
-  lineFill: { x: 768, y: 256, w: 40, h: 12 },
-  lineTail: { x: 808, y: 256, w: 24, h: 12 },
-  track0: { x: 0, y: 256, w: 252, h: 44 },
-  track1: { x: 256, y: 256, w: 256, h: 44 },
-  track2: { x: 512, y: 256, w: 252, h: 44 },
+
 };
 
 function tileFor(name: string): Tile {
@@ -178,8 +160,7 @@ export default function FraktumPass() {
   const ownedDiscs = useGameStore((s) => s.ownedMusicDiscs);
   const claimReward = useGameStore((s) => s.claimBattlePassReward);
   const currentLevel = Math.min(PASS_LEVELS, Math.floor(xp / PASS_XP_STEP) + 1);
-  // Track fill is locked to the exact pixel-notch positions and original 12px groove.
-  const fillWidth = currentLevel === PASS_LEVELS ? TRACK_LENGTH : Math.min(TRACK_LENGTH, notchForLevel(currentLevel) + (xp % PASS_XP_STEP) / PASS_XP_STEP * (notchForLevel(currentLevel + 1) - notchForLevel(currentLevel)));
+  const fillWidth = passFillWidth(currentLevel, (xp % PASS_XP_STEP) / PASS_XP_STEP, PASS_LEVELS);
   const xpIntoLevel = currentLevel === PASS_LEVELS ? PASS_XP_STEP : xp % PASS_XP_STEP;
   const [selected, setSelected] = useState(1);
   const [activeDisc, setActiveDisc] = useState(1);
@@ -241,26 +222,31 @@ export default function FraktumPass() {
         <div className="fpRailHead"><h2>ПУТЬ НАГРАД</h2><div className="fpRailNavigation"><button className="pixel-icon" data-layout-safe onClick={() => moveTrack(-1)} aria-label="Предыдущие уровни" type="button">‹</button><span>ПРОКРУЧИВАЙ ЛИНИЮ</span><button className="pixel-icon" data-layout-safe onClick={() => moveTrack(1)} aria-label="Следующие уровни" type="button">›</button></div></div>
         <div className="fpTrackScroll" ref={track} tabIndex={0} aria-label="Прокручиваемая линия уровней">
           <div className="fpTrackFlow" style={{ width: TRACK_LENGTH }}>
-            <div className="fpTrackFill" style={{ top: TRACK_TOP + 32, width: fillWidth }}>
-              {Array.from({ length: Math.ceil(TRACK_LENGTH / (40 * TRACK_SCALE)) + 1 }, (_, n) => <Sprite key={n} name="lineFill" scale={TRACK_SCALE} />)}
-              <Sprite name="lineTail" scale={TRACK_SCALE} />
-            </div>
-            <div className="fpTrackImage" style={{ top: TRACK_TOP }}>
-              {TRACK_PARTS.map((part, index) => <Sprite key={index} name={part} scale={TRACK_SCALE} />)}
+            <div className="fpTrackImage" aria-hidden="true" style={{ top: TRACK_TOP }}>
+              {TRACK_SEGMENTS.map(({ x, width }, index) => <span className="fpSprite" key={index} style={{
+                width: width * TRACK_SCALE, height: 44 * TRACK_SCALE, backgroundImage: `url('${ATLAS}')`,
+                backgroundSize: `${ATLAS_WIDTH * TRACK_SCALE}px ${ATLAS_HEIGHT * TRACK_SCALE}px`,
+                backgroundPosition: `${-x * TRACK_SCALE}px ${-256 * TRACK_SCALE}px`,
+              }} />)}
+              <PixelProgressFill className="fpTrackFill" style={{ left: TRACK_INSET, top: TRACK_GROOVE_TOP,
+                height: TRACK_GROOVE_HEIGHT, width: fillWidth }} />
+              {REWARDS.slice(0, currentLevel).map(({ level }) => {
+                const { left, y, width, height } = passNotch(level);
+                return <PixelProgressFill key={level} className="fpTrackBranch" style={{
+                  left, top: y, width, height,
+                  backgroundPosition: `${TRACK_INSET - left}px ${TRACK_GROOVE_TOP - y}px`,
+                }} />;
+              })}
             </div>
             {REWARDS.map(({ level, reward }) => {
-              const local = (level - 1) % 4;
-              const point = notchForLevel(level);
-              const top = local % 2 === 0;
+              const { center, top } = passNotch(level);
               const locked = level > currentLevel;
               const taken = claimed.includes(level);
               const active = selected === level;
               return <div key={level} data-ui-key={`pass-level-${level}`}>
-                <Sprite name="lvl" scale={3} className={`fpNotch ${locked ? "is-locked" : "is-unlocked"}`}
-                  style={{ position: "absolute", left: point - 6, top: top ? TRACK_TOP - 12 : TRACK_TOP + TRACK_HEIGHT, zIndex: 4 }} />
                 <button type="button"
                   className={`fpRewardNode ${top ? "is-top" : "is-bottom"} ${active ? "is-selected" : ""} ${locked ? "is-locked" : ""} ${taken ? "is-taken" : ""}`}
-                  style={{ left: point - 79, top: top ? 0 : 308 }}
+                  style={{ left: center - 79, top: top ? 0 : 308 }}
                   data-layout-safe onClick={() => selectReward(level, reward)}
                   aria-label={`Уровень ${level}: ${kindLabel(reward)}. ${taken ? "Получено" : locked ? "Закрыто" : "Доступно"}`} aria-pressed={active}>
                   <span className="fpRewardLevel">{String(level).padStart(2, "0")}</span>

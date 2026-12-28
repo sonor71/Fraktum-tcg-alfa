@@ -4,10 +4,17 @@ import { PixelExperienceBar } from "../../ui/PixelExperienceBar";
 import { getLevelProgressFromTotalXp } from "../../useGameStore";
 
 describe("pixel profile experience", () => {
-  it.each([[0, 0], [42, 42], [100, 100]])("shows %i XP as %i%%", (xp, percent) => {
+  it.each([0, 1, 10, 25, 50, 75, 99, 100].map(value => [value, value]))("shows %i XP as %i%%", (xp, percent) => {
     const markup = renderToStaticMarkup(<PixelExperienceBar value={xp} max={100} />);
     expect(markup).toContain(`--xp-fill:${percent}%`);
     expect(markup).toContain(`aria-valuenow="${xp}"`);
+  });
+
+  it("does not render a fill or a current value for hidden Will", () => {
+    const markup = renderToStaticMarkup(<PixelExperienceBar value={3} max={5} label="Воля соперника" concealed />);
+    expect(markup).not.toContain("aria-valuenow");
+    expect(markup).not.toContain("pixelProgressFill");
+    expect(markup).toContain("Воля соперника: скрыто");
   });
 
   it("uses the new level’s experience denominator when the game levels up", () => {

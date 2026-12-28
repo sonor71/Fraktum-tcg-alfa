@@ -1,3 +1,4 @@
+import { PixelExperienceBar } from "../../ui/PixelExperienceBar";
 import { useState } from "react";
 import type { CardInstance, MatchState } from "../../game/core/types";
 import { canPlayCardWithCurrentResources, getEffectiveCardCost, getCardCost, cardRequiresBoardSlot } from "../../game/engine/TurnManager";
@@ -60,10 +61,7 @@ type MatchBoardProps = {
   onChooseAwakening: (choice: "freeCard" | "passive") => void;
 };
 
-function clampPct(value: number, max: number) {
-  const safeMax = Math.max(1, max);
-  return Math.max(0, Math.min(100, (value / safeMax) * 100));
-}
+
 
 function readDefinitionText(card: CardInstance | undefined | null, keys: string[], fallback = "Card") {
   const definition = card?.definition as unknown as Record<string, unknown> | undefined;
@@ -150,14 +148,12 @@ function getActionHint(
 function WillStrip({ player, label, side }: { player: MatchSide; label: string; side: "player" | "enemy" }) {
   const max = Math.max(1, player.maxWill);
   const isHiddenEnemyWill = side === "enemy";
-  const pct = isHiddenEnemyWill ? 0 : clampPct(player.will, max);
 
   return (
     <div className={`matchWillStrip is-${side}`} title={`${label} Will: ${isHiddenEnemyWill ? `hidden/${max}` : `${player.will}/${max}`}`}>
       <span className="matchWillLabel">{label} Will</span>
-      <div className="matchWillTrack" aria-hidden="true">
-        <span className="matchWillFill" style={{ width: `${pct}%` }} />
-      </div>
+      <PixelExperienceBar value={isHiddenEnemyWill ? undefined : player.will} max={max}
+        label={label + " · Воля"} concealed={isHiddenEnemyWill} />
       <b>{isHiddenEnemyWill ? `?/${max}` : `${player.will}/${max}`}</b>
     </div>
   );
@@ -254,6 +250,45 @@ export function MatchBoard({
   ].filter(Boolean).join(" ");
 
   return (
+    <>
+    <div className="matchControlBar">
+      <div className="matchStatusColumn" aria-label="Battle status and time">
+        {typeof battleSecondsRemaining === "number" ? (
+          <div className={`matchBattleClock${battleSecondsRemaining <= 20 ? " is-critical" : ""}`} role="timer" aria-label="Время до конца боя" data-testid="battle-clock">
+            <span>ВРЕМЯ БОЯ</span>
+            <strong>{String(Math.floor(battleSecondsRemaining / 60)).padStart(2, "0")}:{String(battleSecondsRemaining % 60).padStart(2, "0")}</strong>
+            {battleClockSpeed > 1 ? <small>×{battleClockSpeed}</small> : null}
+            {clockPaused ? <small>ПАУЗА</small> : null}
+          </div>
+        ) : null}
+        <div className="matchControlContext" role="status" aria-live="polite">
+        <strong>{d20RuleText}</strong>
+        <span>КАРТЫ: {state.currentTurn?.cardsPlayed ?? 0} / {state.currentTurn?.d20Limit ?? "—"} · WILL: {state.player.will} / {state.player.maxWill}{state.currentTurn?.willCostMultiplier === 2 ? " · ×2 COST" : ""}</span>
+      </div>
+      </div>
+
+      <section className="matchControlActions" aria-label="Match controls">
+        <div className="matchControlHint">
+          <span>{state.winner ? "Result" : "Auto flow"}</span>
+          <b>{actionHint}</b>
+        </div>
+
+        <div className="matchControlButtons">
+          {!isBetweenBattles ? (
+            <button className="matchGhostButton is-compact is-restart" type="button" onClick={onRestart}>
+              Restart
+            </button>
+          ) : null}
+          <button className="matchGhostButton is-compact is-end-turn" data-tutorial-id="end-turn" type="button" onClick={onEndTurn} disabled={!canPlay}>
+            End Turn
+          </button>
+          <button className="matchGhostButton is-compact is-danger" type="button" onClick={onConcede} disabled={Boolean(state.winner)}>
+            Concede
+          </button>
+        </div>
+      </section>
+
+    </div>
     <div
       className={arenaClassName}
       data-phase={state.phase}
@@ -401,42 +436,6 @@ export function MatchBoard({
       </section>
       {showD20Help ? <section className="matchD20Help" role="dialog" aria-modal="true"><header><b>D20 RULES</b><button onClick={() => setShowD20Help(false)}>×</button></header><dl><dt>1–10</dt><dd>До N карт</dd><dt>11–14</dt><dd>Карта из сброса</dd><dt>15–16</dt><dd>Рулетка Судьбы</dd><dt>17–18</dt><dd>Безлимит · Will ×2</dd><dt>19</dt><dd>Карта противника</dd><dt>20</dt><dd>Пробуждение</dd></dl></section> : null}
 
-      <div className="matchBattleInfoRail" aria-label="Battle status and time">
-        {typeof battleSecondsRemaining === "number" ? (
-          <div className={`matchBattleClock${battleSecondsRemaining <= 20 ? " is-critical" : ""}`} role="timer" aria-label="Время до конца боя" data-testid="battle-clock">
-            <span>ВРЕМЯ БОЯ</span>
-            <strong>{String(Math.floor(battleSecondsRemaining / 60)).padStart(2, "0")}:{String(battleSecondsRemaining % 60).padStart(2, "0")}</strong>
-            {battleClockSpeed > 1 ? <small>×{battleClockSpeed}</small> : null}
-            {clockPaused ? <small>ПАУЗА</small> : null}
-          </div>
-        ) : null}
-        <div className="matchContextBanner" role="status" aria-live="polite">
-        <strong>{d20RuleText}</strong>
-        <span>КАРТЫ: {state.currentTurn?.cardsPlayed ?? 0} / {state.currentTurn?.d20Limit ?? "—"} · WILL: {state.player.will} / {state.player.maxWill}{state.currentTurn?.willCostMultiplier === 2 ? " · ×2 COST" : ""}</span>
-      </div>
-      </div>
-
-      <section className="matchPlayerActionZone is-auto-flow" aria-label="Match controls">
-        <div className="matchActionStatus">
-          <span>{state.winner ? "Result" : "Auto flow"}</span>
-          <b>{actionHint}</b>
-        </div>
-
-        <div className="matchActionRow">
-          {!isBetweenBattles ? (
-            <button className="matchGhostButton is-compact is-restart" type="button" onClick={onRestart}>
-              Restart
-            </button>
-          ) : null}
-          <button className="matchGhostButton is-compact is-end-turn" data-tutorial-id="end-turn" type="button" onClick={onEndTurn} disabled={!canPlay}>
-            End Turn
-          </button>
-          <button className="matchGhostButton is-compact is-danger" type="button" onClick={onConcede} disabled={Boolean(state.winner)}>
-            Concede
-          </button>
-        </div>
-      </section>
-
       <section className="matchLogZone" aria-label="Battle log">
         <BattleLog entries={logEntries ?? state.log} />
       </section>
@@ -568,5 +567,6 @@ export function MatchBoard({
         </section>
       ) : null}
     </div>
+    </>
   );
 }

@@ -35,7 +35,7 @@ body{overscroll-behavior-y:none;}
 }
 #root :is(button,input,select,textarea) {font-family:var(--arc-body) !important;}
 #root :is(a,button,input,select,textarea):focus-visible {
- outline:2px solid #a8f3e6 !important;outline-offset:3px !important;
+ outline:2px solid var(--pixel-focus) !important;outline-offset:3px !important;
 }
 
 #root :is(.glass-panel,
@@ -63,6 +63,7 @@ body{overscroll-behavior-y:none;}
 .shopCurrencyButtons,
 .marketHero,
 .marketStats,
+.marketCatalogPanel,
 .marketInventoryPanel,
 .marketAuctionsPanel,
 .marketCreatePanel,
@@ -110,6 +111,8 @@ body{overscroll-behavior-y:none;}
 .matchWillStrip,
 .matchD20Help,
 .matchWinnerCard,
+.tutorialTooltip,
+.matchAwakeningChoice,
 .matchSeriesHud,
 .matchContextBanner,
 .matchRoulettePresentationCard,
@@ -162,7 +165,6 @@ color:#ebf3f1 !important;text-shadow:none !important;
 .invCraftRowV2 button,
 .invSheetActions button,
 .deckBtn,
-.deckRemoveBtn,
 .buyBtn,
 .shopBack,
 .shopCurrencyButtons button,
@@ -182,6 +184,8 @@ color:#ebf3f1 !important;text-shadow:none !important;
 .matchBackButton,
 .matchGhostButton,
 .matchD20HelpButton,
+.matchAwakeningChoice button,
+.tutorialTooltip button,
 .matchWinnerActions button,
 .matchPlayerActionZone button,
 .triad-topbar button,
@@ -223,62 +227,24 @@ image-rendering:pixelated !important;
 
 }
 
-#root :is(.coreMenuAction:hover:not(:disabled),
-.coreNavButton:hover:not(:disabled),
-.coreSettings:hover:not(:disabled),
-.coreMenuSettings:hover:not(:disabled),
-.playActionBtn:hover:not(:disabled),
-.invRoot button:hover:not(:disabled),
-.deckRoot button:hover:not(:disabled),
-.shopRoot button:hover:not(:disabled),
-.marketRoot button:hover:not(:disabled),
-.frProfilePage button:hover:not(:disabled),
-.frClubsPage button:hover:not(:disabled),
-.frItemsPage button:hover:not(:disabled),
-.matchPage button:hover:not(:disabled),
-.triad-page button:hover:not(:disabled),
-.hpo-root button:hover:not(:disabled),
-.utilityDrawer button:hover:not(:disabled)) {
-border-image-source:var(--pixel-control-art) !important;
-  color:#ffffff !important;
-  filter:brightness(1.15);
+#root :is(.playActionBtn, .hpo-root button, .utilityDrawer button):hover:not(:disabled),
+#root :is(.invRoot, .deckRoot, .shopRoot, .marketRoot, .frProfilePage, .frClubsPage, .frItemsPage, .matchPage, .triad-page) button:not(:where(.invCardV2, .marketInventoryCard, .deckMiniCard, .deckRemoveBtn, .triad-slot, .triad-hand-card, .pixel-icon)):hover:not(:disabled) {
+  color: #fff !important;
+  filter: brightness(1.15);
 }
 
-#root :is(.coreMenuAction:active:not(:disabled),
-.coreNavButton:active:not(:disabled),
-.playActionBtn:active:not(:disabled),
-.invRoot button:active:not(:disabled),
-.deckRoot button:active:not(:disabled),
-.shopRoot button:active:not(:disabled),
-.marketRoot button:active:not(:disabled),
-.frProfilePage button:active:not(:disabled),
-.frClubsPage button:active:not(:disabled),
-.frItemsPage button:active:not(:disabled),
-.matchPage button:active:not(:disabled),
-.triad-page button:active:not(:disabled)) {
-border-image-source:var(--pixel-control-art) !important;
-  filter:brightness(.85);
+#root .playActionBtn:active:not(:disabled),
+#root :is(.invRoot, .deckRoot, .shopRoot, .marketRoot, .frProfilePage, .frClubsPage, .frItemsPage, .matchPage, .triad-page) button:not(:where(.invCardV2, .marketInventoryCard, .deckMiniCard, .deckRemoveBtn, .triad-slot, .triad-hand-card, .pixel-icon)):active:not(:disabled) {
+  filter: brightness(.85);
 }
 
-#root :is(.coreMenuAction:disabled,
-.coreNavButton:disabled,
-.playActionBtn:disabled,
-.invRoot button:disabled,
-.deckRoot button:disabled,
-.shopRoot button:disabled,
-.marketRoot button:disabled,
-.frProfilePage button:disabled,
-.frClubsPage button:disabled,
-.frItemsPage button:disabled,
-.matchPage button:disabled,
-.triad-page button:disabled) {
-border-image-source:var(--pixel-control-art) !important;
-  opacity:.57 !important;cursor:not-allowed !important;
+#root .playActionBtn:disabled,
+#root :is(.invRoot, .deckRoot, .shopRoot, .marketRoot, .frProfilePage, .frClubsPage, .frItemsPage, .matchPage, .triad-page) button:not(:where(.invCardV2, .marketInventoryCard, .deckMiniCard, .deckRemoveBtn, .triad-slot, .triad-hand-card, .pixel-icon)):disabled {
+  opacity: .57 !important;
+  cursor: not-allowed !important;
 }
 
-#root :is(.coreMenuAction.is-primary,
-.coreNavButton.is-active,
-.playActionBtn,
+#root :is(.playActionBtn,
 .invV2Tabs button.is-active,
 .marketTabs button.is-active,
 .frProfileTabs button.is-active,
@@ -345,64 +311,26 @@ image-rendering:pixelated !important;
 
 }
 
-#root :is(.invCardV2,
-.invCardSheet .invCardV2,
-.invCraftRowV2,
-.deckMiniCard,
-.deckMainSlot,
-.deckCharSlot,
-.deckBoostSlot,
-.marketInventoryArt,
-.marketInventoryCard,
-.frItemTile,
-.frShowcaseSlot,
-.frCardPickerGrid button,
-.frTitlePicker button,
-.matchBoardSlot,
-.matchBonusSlot,
-.matchPile,
-.matchPileStack,
-.matchPileLayer,
-.triad-slot,
-.triad-back,
-.triad-hand-card,
-.frClubCardSlots span,
-.frClubStats>div,
-.frStatGrid>div,
-.frMemberRow) {
-border:8px solid transparent !important;
-border-image-source:url("/ui/fraktum/arcane/slot_idle.png") !important;
-border-image-slice:5 fill !important;
-border-image-width:6px !important;
-border-image-repeat:stretch !important;
-background:none !important;
-background-color:transparent !important;
-border-radius:0 !important;
-box-shadow:none !important;
-backdrop-filter:none !important;
-image-rendering:pixelated !important;
-color:#e5f1f2 !important;
+#root :is(.invCardV2, .invCardSheet .invCardV2, .deckMiniCard, .deckMainSlot,
+.deckCharSlot, .deckBoostSlot, .marketInventoryCard, .frItemTile, .frShowcaseSlot,
+.frCardPickerGrid button, .frTitlePicker button, .matchBoardSlot, .matchBonusSlot,
+.matchPile, .triad-slot, .triad-deck-zone, .triad-discard-zone,
+.frClubCardSlots span, .frClubStats > div, .frStatGrid > div) {
+  border: 5px solid transparent !important;
+  border-image: var(--pixel-panel-art) 5 fill / 5px stretch !important;
+  background: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  image-rendering: pixelated;
 }
-
-#root :is(.invCardV2:hover,
-.invCardV2.is-selected,
-.marketInventoryCard.is-selected,
-.deckMainSlot.is-selected,
-.deckBoostSlot.is-selected,
-.frShowcaseSlot:hover,
-.frTitlePicker button.is-selected,
-.frItemTile.is-selected,
-.matchBoardSlot.is-valid,
-.matchBoardSlot.is-drag-over,
-.matchBoardSlot:hover,
-.triad-slot.is-ready,
-.triad-slot.is-selected,
+#root :is(.invCardV2:hover, .invCardV2.is-selected, .marketInventoryCard.is-selected,
+.deckMainSlot.is-selected, .deckBoostSlot.is-selected, .frShowcaseSlot:hover,
+.frTitlePicker button.is-selected, .frItemTile.is-selected, .matchBoardSlot.is-valid,
+.matchBoardSlot.is-drag-over, .triad-slot.is-ready, .triad-slot.is-selected,
 .triad-hand-card.is-selected) {
-border-image-source:url("/ui/fraktum/arcane/slot_selected.png") !important;
-  border-image-slice:5 fill !important;
-  border-image-width:6px !important;
-  box-shadow:none !important;
-  filter:none !important;
+  outline: 2px solid var(--pixel-focus);
+  outline-offset: -2px;
 }
 
 #root :is(.matchVerticalHp,
@@ -651,10 +579,7 @@ image-rendering:pixelated !important;
 
 #root :is(.matchHeroRank,
 .matchPhaseBadge,
-.matchSlotStateTag,
-.matchCardBadge,
 .marketFoilBadge,
-.invNewBadge,
 .playBadge,
 .frStatusTag) {
 border-radius:0 !important;

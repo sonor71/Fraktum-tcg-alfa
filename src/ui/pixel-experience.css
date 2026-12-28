@@ -1,14 +1,23 @@
 .pixelExperienceBar {
   height: 18px;
+  min-width: 0;
   max-width: 560px;
   border: 3px solid transparent;
   border-image: var(--pixel-control-art) 6 8 fill / 3px stretch;
   image-rendering: pixelated;
 }
-.pixelExperienceFill {
+.pixelProgressFill {
   display: block;
+  background: url("/ui/fraktum/pass/xp-fill.png") repeat;
+  background-size: var(--pixel-progress-tile, 32px 12px);
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.pixelExperienceFill {
   width: var(--xp-fill);
   height: 12px;
-  background: url("/ui/fraktum/pass/xp-cap.png") right center / 24px 12px no-repeat,
-    url("/ui/fraktum/pass/xp-fill.png") left center / 40px 12px repeat-x;
+  transition: width 180ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixelExperienceFill { transition: none; }
 }

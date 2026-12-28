@@ -139,7 +139,7 @@
  width:min(100%,290px);
  max-width:100%;
  margin:0 auto 18px;
- padding:18px 14px 12px;
+ padding:0;
  text-align:center;
 }
 #root .coreMenuHeading .frMenuIdentity .frIdentityChip{
@@ -173,8 +173,7 @@
  display:block;
  max-width:100%;
  margin:0;
- overflow:hidden;
- text-overflow:ellipsis;
- white-space:nowrap;
+ overflow-wrap:anywhere;
+ white-space:normal;
  text-align:center;
 }

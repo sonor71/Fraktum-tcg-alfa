@@ -4,16 +4,16 @@
   --fr4-back:#10121d; --fr4-panel:#202439; --fr4-deep:#111622;
   --fr4-border:#495571; --fr4-text:#ecf2ff; --fr4-muted:#b0bed9;
   --fr4-sky:#71d9ee; --fr4-lilac:#c7a2ff; --fr4-gold:#f1d18a;
-  --fr4-heading:"Press Start 2P", ui-monospace, Consolas, monospace;
+  --fr4-heading:var(--pixel-font);
 }
 .frProfilePage,.frClubsPage,.frItemsPage,.frProfilePage *, .frClubsPage *, .frItemsPage * {box-sizing:border-box}
 .frProfilePage,.frClubsPage {
   width:min(1180px,calc(100% - 32px));margin:0 auto;padding:28px 0 64px;
-  color:var(--fr4-text);font-family:Consolas,ui-monospace,monospace;
+  color:var(--fr4-text);font-family:var(--pixel-font);
 }
 .frProfilePage button,.frClubsPage button,.frItemsPage button {
   cursor:pointer;transition:transform .12s steps(2,end),filter .12s ease;
-  font:700 12px/1.5 Consolas,ui-monospace,monospace;
+  font:400 12px/1.5 var(--pixel-font);
   border:2px solid #657497 !important;border-radius:1px !important;
   background:#252d43 !important;color:#e9f4ff !important;
   padding:10px 12px;box-shadow:3px 3px 0 #060813 !important;
@@ -65,28 +65,24 @@
 .frPortraitCaption {
  position:absolute;left:50%;bottom:-31px;transform:translateX(-50%);
  border:2px solid var(--frame-color);padding:4px 8px;white-space:nowrap;
- color:#fef6e3;background:#161b30;font:700 11px/1.3 Consolas,monospace;
+ color:#fef6e3;background:#161b30;font:400 11px/1.3 var(--pixel-font);
  box-shadow:2px 3px #070b13;z-index:3;
 }
 .frIdentityChip {display:inline-flex;align-items:center;gap:11px;min-width:0;color:#f3edf4;
  text-align:left !important;white-space:nowrap}
 .frIdentityText {display:flex;flex-direction:column;gap:3px;min-width:0}
 .frIdentityText strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
- font:800 13px Consolas,monospace;color:#f5e9d2;text-shadow:1px 1px #080c14}
-.frIdentityText small {font:700 10px Consolas,monospace;color:#9de1de !important;white-space:nowrap}
+ font:400 13px var(--pixel-font);color:#f5e9d2;text-shadow:1px 1px #080c14}
+.frIdentityText small {font:400 10px var(--pixel-font);color:#9de1de !important;white-space:nowrap}
 .frIdentityChip.is-compact .frIdentityText strong {font-size:11px}
 .frIdentityChip.is-compact .frIdentityText small {font-size:9px}
 .frShellIdentityButton {
-  display:flex;flex:none;max-width:210px;align-items:center;justify-content:flex-start;
-  border:2px solid #637894 !important;background:#151f33 !important;
-  border-radius:0 !important;padding:4px 8px;cursor:pointer;
-  box-shadow:2px 3px #080a14 !important;
+  display:flex; flex:none; max-width:210px; align-items:center;
+  border:0; background:none; padding:0; cursor:pointer;
 }
-.frShellIdentityButton:hover{border-color:#9fe8dc !important}
 .frShellIdentityButton .frPlayerPortrait{width:36px;height:36px;border:0 !important;padding:0 !important}
 .frShellIdentityButton .frIdentityText{max-width:135px}
-.frMenuIdentity {margin:0 auto 18px;width:max-content;max-width:100%;padding:8px 12px;
- border:2px solid #657391;background:#121a30;text-align:left}
+.frMenuIdentity { margin: 0 auto; max-width: 100%; }
 .frMatchPlayerAvatar {margin-right:5px;z-index:2;transform:none}
 .matchHeroIdentity{display:flex !important;align-items:center !important;gap:5px}
 .frTriadPlayerAvatar{margin-right:6px}
@@ -109,10 +105,10 @@
  radial-gradient(circle at 72% 35%,#b65d57,#583654 50%,#101325) !important}
 .frProfileHeroTop,.frPanelHeading {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .frProfileHeroTop>span,.frClubsHero small,.frItemsHeading>div>span {
- color:#7de4e4;font:800 10px/1.5 Consolas,monospace;letter-spacing:1.3px}
+ color:#7de4e4;font:400 10px/1.5 var(--pixel-font);letter-spacing:1.3px}
 .frProfileHeroMain {display:flex;align-items:center;gap:30px;padding:31px 8px 20px}
 .frProfileHeading {min-width:0;flex:1}
-.frProfileHeading>span {color:#a9eddf;font:700 11px Consolas,monospace}
+.frProfileHeading>span {color:#a9eddf;font:400 11px var(--pixel-font)}
 .frProfileHeading h1{font-size:clamp(18px,2.3vw,30px) !important;overflow-wrap:anywhere;margin:10px 0}
 .frProfileHeading p {max-width:680px;font-size:14px;color:#d3d2e6}
 .frProfileHeading>small{color:#e1cfa8}
@@ -124,11 +120,11 @@
  background:#274d57 !important;border-color:#78e4d3 !important;color:#f5ffe8 !important}
 .frProfileColumns {display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
 .frProfileColumns>.frFantasyPanel:last-child:nth-child(odd){grid-column:1/-1}
-.frFieldLabel {display:flex;flex-direction:column;gap:7px;margin-bottom:17px;color:#9ad9db;font:700 11px Consolas,monospace}
+.frFieldLabel {display:flex;flex-direction:column;gap:7px;margin-bottom:17px;color:#9ad9db;font:400 11px var(--pixel-font)}
 .frProfilePage input,.frProfilePage textarea,.frItemsPage input,.frClubsPage input {
  border:2px solid #617494 !important;border-radius:0 !important;
  background:#121729 !important;color:#f9f1df !important;
- padding:12px;font:14px Consolas,monospace !important;width:100%;min-width:0;
+ padding:12px;font:14px var(--pixel-font) !important;width:100%;min-width:0;
 }
 .frProfilePage textarea{resize:vertical;line-height:1.5}
 .frProfilePage input:focus-visible,.frProfilePage textarea:focus-visible,
@@ -178,22 +174,22 @@
 .frStatGrid span{font-size:11px;color:#a1b5d1}
 .frStatGrid b{font-size:20px;color:#f6dfae}
 .frCloudDetails{margin-top:21px;border:2px solid #465577;background:#111827;padding:12px;color:#d2d9ef}
-.frCloudDetails summary{cursor:pointer;font:700 12px Consolas,monospace}
+.frCloudDetails summary{cursor:pointer;font:400 12px var(--pixel-font)}
 .frCloudDetails>div{margin-top:14px}
 /* Club screen. */
 .frClubsHero{display:flex;justify-content:space-between;gap:18px;align-items:center}
 .frClubsHero h1{font-size:clamp(22px,3vw,36px) !important;margin:7px 0}
 .frClubsHero p {margin:0 0 13px;max-width:600px}
 .frLocalNote {padding:10px 15px;margin:15px 0;background:#253348;
- border:2px solid #567993;color:#b2eaf0;font:700 11px/1.6 Consolas,monospace}
+ border:2px solid #567993;color:#b2eaf0;font:400 11px/1.6 var(--pixel-font)}
 .frClubCreate{display:grid;grid-template-columns:180px 1fr;gap:25px;align-items:center}
 .frClubEmblem{display:flex;flex-direction:column;align-items:center;justify-content:center;
  width:150px;height:150px;font-size:74px;color:#b7c9fb;text-shadow:4px 4px #15172b;
  background:radial-gradient(circle,#44577a,#192035 75%);border:5px double #91b2d4;box-shadow:4px 4px #080b16}
-.frClubEmblem small{font:700 13px Consolas,monospace;color:#eee7b8}
+.frClubEmblem small{font:400 13px var(--pixel-font);color:#eee7b8}
 .frClubIntro>h2 {margin:0 0 10px}
 .frClubIntro form{display:grid;grid-template-columns:2fr 1fr;gap:10px}
-.frClubIntro form label{color:#a4deda;font:700 11px Consolas,monospace}
+.frClubIntro form label{color:#a4deda;font:400 11px var(--pixel-font)}
 .frClubIntro form input{margin:7px 0}
 .frClubIntro form button{grid-column:1/-1;background:#285452 !important;border-color:#78d6ca !important}
 .frClubOverview{display:flex;gap:22px;align-items:center;margin-top:20px}
@@ -227,7 +223,7 @@
 .frFeatureIcon{font-size:55px;color:#e6c592}
 .frClubWarsMock{display:flex;justify-content:space-around;gap:20px;align-items:center;width:min(460px,100%)}
 .frClubWarsMock>span{background:#232c47;padding:15px;border:2px solid #5d708c;font-size:15px}
-.frClubWarsMock strong{font:700 26px var(--fr4-heading);color:#edabac}
+.frClubWarsMock strong{font:400 26px var(--fr4-heading);color:#edabac}
 .frClubCardSlots{display:flex;gap:10px;margin:20px 0}
 .frClubCardSlots span{display:grid;place-items:center;width:55px;height:76px;
  border:3px solid #647aa0;background:#151d2d;font-size:28px;color:#94b5c5}
@@ -256,7 +252,7 @@
 .frItemTile.is-locked{opacity:.76}
 .frItemTile>span:last-child:not(.frItemArt){font-size:10px;color:#a3b4c8}
 .frItemArt{
- width:72px;height:72px;display:block;flex:none;
+ width:64px;height:64px;display:block;flex:none;
  background:url("/ui/fraktum/references/ref_items_atlas.png") no-repeat;
  background-size:600% 200%;
  image-rendering:pixelated;
@@ -323,9 +319,9 @@
  .frItemTile{padding:12px 7px}
  .frItemTile h4{font-size:11px}
  .frItemTile button{font-size:10px;padding:8px}
- .frItemArt{width:58px;height:58px}
+ .frItemArt{width:64px;height:64px}
  .frItemEmpty{gap:11px;padding:10px}
- .frItemEmpty>.frItemArt{width:54px;height:54px}
+ .frItemEmpty>.frItemArt{width:32px;height:32px}
  .frChatCompose{grid-template-columns:minmax(0,1fr) auto}
  .frChatCompose button{font-size:10px;padding:6px}
  .frChatBubble{max-width:96%}

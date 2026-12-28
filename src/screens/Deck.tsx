@@ -412,7 +412,6 @@ export default function Deck() {
             onDragLeave={() => setHoverSlot(null)}
             title="Перетащи персонажа сюда"
           >
-            <div className="deckSlotInner" />
             {character ? (
               <div
                 draggable
@@ -422,8 +421,8 @@ export default function Deck() {
                 title="Потяни и кинь на другой слот — swap"
               >
                 <DeckCardVisual card={character} />
-                <button className="deckRemoveBtn" onClick={() => removeFromDeck(character.id)} type="button">
-                  x
+                <button className="deckRemoveBtn" aria-label="Убрать карту из колоды" onClick={() => removeFromDeck(character.id)} type="button">
+                  ×
                 </button>
                 <div className="deckSlotInstance">{character.id}</div>
               </div>
@@ -448,7 +447,6 @@ export default function Deck() {
                   onDragLeave={() => setHoverSlot(null)}
                   title="Перетащи усиление"
                 >
-                  <div className="deckSlotInner" />
                   {b ? (
                     <div
                       draggable
@@ -458,8 +456,8 @@ export default function Deck() {
                       title="Потяни и кинь на другой слот — swap"
                     >
                       <DeckCardVisual card={b} compact />
-                      <button className="deckRemoveBtn" onClick={() => removeFromDeck(b.id)} type="button">
-                        x
+                      <button className="deckRemoveBtn" aria-label="Убрать карту из колоды" onClick={() => removeFromDeck(b.id)} type="button">
+                        ×
                       </button>
                       <div className="deckSlotInstance small">{b.id}</div>
                     </div>
@@ -590,7 +588,6 @@ export default function Deck() {
                 onDragLeave={() => setHoverSlot(null)}
                 title="Перетащи основную карту / swap"
               >
-                <div className="deckSlotInner" />
                 {c ? (
                   <div
                     draggable
@@ -601,8 +598,8 @@ export default function Deck() {
                   
                 >
                   <DeckCardVisual card={c} />
-                  <button className="deckRemoveBtn" onClick={() => removeFromDeck(c.id)} type="button">
-                    x
+                  <button className="deckRemoveBtn" aria-label="Убрать карту из колоды" onClick={() => removeFromDeck(c.id)} type="button">
+                    ×
                   </button>
                   <div className="deckSlotInstance">{c.id}</div>
                 </div>

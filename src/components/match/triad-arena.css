@@ -22,7 +22,7 @@
 .triad-slot{position:relative;display:flex;justify-content:center;align-items:center;flex:none;width:46px;height:64px;border:2px solid #876b68;outline:1px solid #231822;background:repeating-linear-gradient(45deg,#2d2839 0,#2d2839 5px,#383144 6px,#383144 7px);box-shadow:inset 0 0 0 3px #211c2a;padding:0;overflow:hidden}
 .triad-slot.is-ready{border-color:#ffbb54;box-shadow:0 0 10px #eab557aa,inset 0 0 0 2px #5d473b}
 .triad-slot.is-filled{border-color:#c79c5b}
-.triad-slot img,.triad-back img,.triad-hand-card img,.triad-deck-zone img,.triad-discard-zone img{display:block;object-fit:fill;width:100%;height:100%;image-rendering:pixelated}
+.triad-slot img,.triad-back img,.triad-hand-card img,.triad-deck-zone img,.triad-discard-zone img{display:block;object-fit:contain;width:100%;height:100%;image-rendering:pixelated}
 .triad-slot-empty{font-size:19px;color:#71627c}
 .triad-slot-hp{position:absolute;bottom:1px;left:0;right:0;font-size:9px;color:#fff;background:#170e16cf;text-shadow:1px 1px #000}
 .triad-rival-hand{display:flex;gap:3px;justify-content:center;min-height:46px;margin:3px 0 8px}
@@ -56,3 +56,15 @@
 .triad-lobby button{font-weight:800}
 @media(max-width:1080px){.triad-arena{height:880px;min-height:880px}.triad-left-hand-side,.triad-right-hand-side{width:44%;top:4%}.triad-left-hand-side{left:1%}.triad-right-hand-side{right:1%}.triad-bottom-field{top:51%;left:24%;width:52%}.triad-center-device{top:34%;left:40%;width:20%}.triad-player-title{font-size:11px}.triad-field-label{width:73px;font-size:8px}.triad-slot{width:38px;height:53px}.triad-rival-hand{min-height:39px}.triad-back{width:26px;height:39px}.triad-hand{width:72%;left:14%}.triad-topbar{flex-wrap:wrap}}
 @media(max-width:680px){.triad-page{padding:8px 4px}.triad-topbar{font-size:11px;gap:6px}.triad-arena{height:970px;min-height:970px;border-width:3px}.triad-left-hand-side,.triad-right-hand-side{width:49%;top:2%}.triad-left-hand-side{left:0}.triad-right-hand-side{right:0}.triad-player-block{padding:3px}.triad-player-title{font-size:9px;gap:3px}.triad-player-title b{font-size:8px}.triad-field-line{gap:1px;min-height:38px}.triad-field-label{width:43px;font-size:7px}.triad-field-cards{gap:1px}.triad-slot{width:28px;height:40px;border-width:1px}.triad-back{width:17px;height:30px}.triad-rival-hand{min-height:31px}.triad-center-device{top:30%;left:33%;width:34%}.triad-fate-triangle{width:90px;height:75px}.triad-d20{width:45px;height:43px;font-size:14px}.triad-center-device b,.triad-center-device small{font-size:9px}.triad-bottom-field{top:52%;left:4%;width:92%}.triad-deck-zone,.triad-discard-zone{bottom:17%;width:58px;font-size:8px}.triad-deck-zone{left:2%}.triad-discard-zone{right:2%}.triad-deck-zone img,.triad-discard-zone img{width:35px;height:49px}.triad-controls{bottom:13%;left:19%;width:62%;font-size:9px;padding:3px;gap:3px}.triad-controls button{padding:5px}.triad-hand{bottom:1%;left:1%;width:98%;height:10%}.triad-hand-card{min-width:20px}.triad-info-panel{display:block}.triad-log,.triad-chat{width:100%;margin:8px 0}.triad-lobby{margin:10vh 8px;padding:18px}}
+
+.triadWillStatus {
+  display: grid;
+  grid-template-columns: auto minmax(22px, 1fr);
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 6px;
+  color: var(--pixel-muted);
+  font-size: var(--pixel-size-label);
+}
+
+.triadShieldStat { display: inline-flex; align-items: center; gap: 4px; }

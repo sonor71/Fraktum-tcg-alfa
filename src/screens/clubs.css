@@ -3,7 +3,7 @@
   margin: 0 auto;
   padding: 36px 0 60px;
   color: #e8edff;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family:var(--pixel-font);
 }
 
 .clubsHeader {
@@ -49,7 +49,7 @@
   background: #0a1123;
   color: #aab6d4;
   cursor: pointer;
-  font: 800 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font:400 12px var(--pixel-font);
   text-transform: uppercase;
   box-shadow: 3px 3px 0 #02040b;
 }

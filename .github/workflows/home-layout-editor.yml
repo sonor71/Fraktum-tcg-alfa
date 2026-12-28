@@ -5,6 +5,8 @@ on:
     paths:
       - 'src/features/homeLayout/**'
       - 'src/screens/Menu.tsx'
+      - 'src/screens/core-menu.css'
+      - 'src/ui/pixel-theme.css'
       - 'src/services/supabaseClient.ts'
       - 'src/ui/fraktum-shared-scene.css'
       - 'scripts/check-home-editor.mjs'
