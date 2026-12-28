@@ -1,3 +1,4 @@
+import { qaDeck } from "./scene-qa-fixtures.mjs";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -49,19 +50,19 @@ async function testViewport(width,height) {
     return url.origin === base || /^(fonts\.googleapis\.com|fonts\.gstatic\.com)$/.test(url.hostname)
       ? route.continue() : route.abort("blockedbyclient");
   });
-  await context.addInitScript(() => {
+  await context.addInitScript(seedDeck => {
     if (location.origin !== "http://127.0.0.1:4175" || sessionStorage.getItem("scene-qa-seeded")) return;
     const copies = [false,true].map((foil,i) => ({
       baseId:"warlock", instanceId:"WRL-046-00000"+(i+1), obtainedAt:i+1,
       isFoil:foil, edition:foil?"foil_serial":"serial"
     }));
-    const deck = [["energy_sword","ENS-031-000001"],["sandstorm","SND-015-000001"],["shadow_sword","SHS-021-000001"],["magician","MAG-026-000001"],["elven_sword","EFS-027-000001"],["hunter","HNT-028-000001"],["spherical_lightning","LBL-035-000001"],["valkyrie","VLK-040-000001"],["thunderer","THD-041-000001"],["thunderbolts","THN-044-000001"],["excalibur","EXC-047-000001"],["fire","FIR-048-000001"],["ice","ICE-049-000001"],["hand_of_god","HOG-034-000001"],["seventy_one","SVN-071-000001"],["time_of_reckoning","TOR-019-000001"],["dragon_eye","DRE-012-000001"],["wood_vines","WLV-013-000001"],["tree_of_life","TOL-018-000001"],["caduceus","CAD-031-000001"]].map(([baseId,instanceId])=>({baseId,instanceId,obtainedAt:1,edition:"serial",isFoil:false}));
+    const deck = seedDeck;
     localStorage.setItem("fraktum-game-store", JSON.stringify({version:13,state:{
       coins:1000,premium:1000,ownedCards:[...copies,...deck],deckIds:deck.map(card=>card.instanceId),settings:{sound:false,music:false},
       battlePassXp:0,claimedBattlePassRewards:[],pendingPackPurchases:{}
     }}));
     sessionStorage.setItem("scene-qa-seeded","1");
-  });
+  }, qaDeck);
   const page = await context.newPage();
   const tag = width + "x" + height;
   let section = "initial";
@@ -123,7 +124,7 @@ async function testViewport(width,height) {
     assert.equal(await panel.getByRole("button",{name:"Аватар 03",exact:true}).count(),0);
     const frame=panel.getByRole("button",{name:"Рамка 05",exact:true});
     await frame.click();
-    assert.equal(await frame.getAttribute("aria-pressed"),"true");
+    assert.equal(await frame.getAttribute("aria-pressed"),"false");
     assert.equal(await panel.locator(".frPlayerPortrait").getAttribute("data-frame"),"pixel-frame-05");
     assert.equal(await panel.locator(".frPortraitAvatarArt").getAttribute("style"),avatarPosition);
     await panel.scrollIntoViewIfNeeded();
@@ -131,7 +132,7 @@ async function testViewport(width,height) {
     await page.reload();
     await panel.waitFor();
     assert.equal(await avatar.getAttribute("aria-pressed"),"true");
-    assert.equal(await panel.locator(".frPlayerPortrait").getAttribute("data-frame"),"pixel-frame-05");
+    assert.equal(await panel.locator(".frPlayerPortrait").getAttribute("data-frame"),"pixel-frame-01");
     await shot(page,tag+"-profile-avatars",width===390);
     assert.equal(await page.locator(".frProfileBannerSettings").count(),1);
     const image=await page.evaluate(()=>{const c=document.createElement("canvas");c.width=c.height=64;
@@ -140,7 +141,7 @@ async function testViewport(width,height) {
     await panel.locator(".frPlayerPortrait > img").waitFor();
     await page.reload();
     await panel.locator(".frPlayerPortrait > img").waitFor();
-    assert.equal(await panel.locator(".frPlayerPortrait").getAttribute("data-frame"),"pixel-frame-05");
+    assert.equal(await panel.locator(".frPlayerPortrait").getAttribute("data-frame"),"pixel-frame-01");
     section="shared-background";
     await page.clock.install();
     await page.reload();

@@ -229,8 +229,8 @@ export default function FraktumPass() {
             <p>Получай опыт в матчах, открывай уровни и забирай награды.</p></div>
         </div>
         <div className="fpCounters">
-          <div className="fpBalance"><Sprite name="coin" scale={1.1} /><span>{coins.toLocaleString("ru-RU")} <small>МОНЕТ</small></span></div>
-          <div className="fpBalance fpBalance--premium"><Sprite name="coin" scale={1.1} /><span>{premium.toLocaleString("ru-RU")} <small>PREMIUM</small></span></div>
+          <div className="fpBalance pixel-control"><Sprite name="coin" scale={1.1} /><span>{coins.toLocaleString("ru-RU")} <small>МОНЕТ</small></span></div>
+          <div className="fpBalance pixel-control fpBalance--premium"><Sprite name="coin" scale={1.1} /><span>{premium.toLocaleString("ru-RU")} <small>PREMIUM</small></span></div>
         </div>
       </header>
       <div data-layout-id="progress" className="fpProgressInfo">
@@ -238,7 +238,7 @@ export default function FraktumPass() {
         <div className="fpProgressSummary"><span>ОПЫТ ПАССА</span><strong>{xp.toLocaleString("ru-RU")} XP</strong><span>Получено наград: {claimed.length} / {PASS_LEVELS}</span></div>
       </div>
       <section data-layout-id="rail" className="fpRailSection" aria-label="Линия наград пасса">
-        <div className="fpRailHead"><h2>ПУТЬ НАГРАД</h2><div className="fpRailNavigation"><button data-layout-safe onClick={() => moveTrack(-1)} aria-label="Предыдущие уровни" type="button">‹</button><span>ПРОКРУЧИВАЙ ЛИНИЮ</span><button data-layout-safe onClick={() => moveTrack(1)} aria-label="Следующие уровни" type="button">›</button></div></div>
+        <div className="fpRailHead"><h2>ПУТЬ НАГРАД</h2><div className="fpRailNavigation"><button className="pixel-icon" data-layout-safe onClick={() => moveTrack(-1)} aria-label="Предыдущие уровни" type="button">‹</button><span>ПРОКРУЧИВАЙ ЛИНИЮ</span><button className="pixel-icon" data-layout-safe onClick={() => moveTrack(1)} aria-label="Следующие уровни" type="button">›</button></div></div>
         <div className="fpTrackScroll" ref={track} tabIndex={0} aria-label="Прокручиваемая линия уровней">
           <div className="fpTrackFlow" style={{ width: TRACK_LENGTH }}>
             <div className="fpTrackFill" style={{ top: TRACK_TOP + 32, width: fillWidth }}>

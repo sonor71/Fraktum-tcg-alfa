@@ -1,6 +1,44 @@
-.frClubEmote{display:inline-block;width:32px;height:32px;flex:none;vertical-align:middle;background-image:url('/ui/fraktum/custom/smile-pack.png');background-size:384px 288px;image-rendering:pixelated;background-repeat:no-repeat}
-.frEmoteWrap{position:relative;flex:none}.frEmotePicker{position:absolute;bottom:calc(100% + 8px);left:0;display:grid;grid-template-columns:repeat(8,36px);gap:3px;width:min(328px,85vw);max-height:230px;overflow:auto;padding:8px;background:#181a2b;border:2px solid #8d9fba;z-index:100}
-.frEmotePicker button{width:36px;height:36px;padding:2px;display:grid;place-items:center;cursor:pointer}
-.frChatCompose{display:flex;align-items:center;gap:8px}.frChatCompose input{flex:1;min-width:0}
-.frRankBadge{width:auto;height:18px;max-width:118px;object-fit:contain;image-rendering:pixelated;vertical-align:middle}
-.frRankPreview{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.frRankPreview select{min-height:38px}.frChatBubble p{white-space:pre-wrap;overflow-wrap:anywhere}
+.frClubEmote {
+  display: inline-block; width: 32px; height: 32px; flex: none; vertical-align: middle;
+  background: url("/custom/ranks/Smile%20pack.png") no-repeat;
+  background-size: 384px 288px; image-rendering: pixelated;
+}
+.frChatCompose { display: flex; align-items: flex-start; gap: 8px; position: relative; }
+.frChatCompose input { flex: 1; min-width: 0; }
+.frEmoteWrap { flex: none; }
+.frEmotePicker {
+  padding: 9px;
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + 6px);
+  inset-inline-start: 0;
+  width: min(358px, 100%);
+}
+.frEmoteGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(36px, 1fr));
+  gap: 4px;
+}
+#root .frEmoteGrid button.frEmoteCell {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 38px !important;
+  padding: 0 !important;
+  border: 2px solid transparent !important;
+  border-image: var(--pixel-control-art) 6 8 fill / 2px stretch !important;
+}
+.frEmotePagination { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 10px; }
+.frRankBadge {
+  width: auto; height: 18px; max-width: 118px; object-fit: contain;
+  image-rendering: pixelated; vertical-align: middle; display: inline-block;
+}
+.frRankPreview { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.frRankPreview select { min-height: 38px; max-width: 100%; }
+.frChatBubble p, .triad-chat-messages p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.triad-chat form { position: relative; }
+@media (max-width: 550px), (max-height: 480px) {
+  .frChatCompose { flex-wrap: wrap; }
+  .frEmotePicker { position: static; width: 100%; }
+  .frEmoteWrap:has(.frEmotePicker) { flex-basis: 100%; }
+}

@@ -24,7 +24,7 @@ export default function Shell({ children }: PropsWithChildren) {
     <div className={isMatch ? "coreShell coreShell--match" : "coreShell"}>
 
       {!isHome && !isMatch ? (
-        <header className="coreShellHeader">
+        <header className="coreShellHeader pixel-line">
           <button className="coreBrand" type="button" onClick={() => navigate("/")}>
             FRAKTUM
             <span>TRADING CARD GAME</span>
@@ -54,7 +54,7 @@ export default function Shell({ children }: PropsWithChildren) {
             aria-label="Открыть профиль"><PlayerIdentityChip compact /></button>
 
           <button
-            className={location.pathname === "/settings" ? "coreSettings is-active" : "coreSettings"}
+            className={location.pathname === "/settings" ? "coreSettings pixel-icon is-active" : "coreSettings pixel-icon"}
             type="button"
             onClick={() => navigate("/settings")}
             aria-label="Настройки"

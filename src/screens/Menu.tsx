@@ -63,7 +63,7 @@ export default function Menu() {
   return (
     <section ref={root} data-layout-root className="coreMenuRoot coreMenuRoot--homeV2">
       <div className="coreMenuLayout">
-        <div className="coreMenuPanel">
+        <div className="coreMenuPanel pixel-panel">
           <div className="coreMenuHeading" {...bind("heading")}>
             <div className="frMenuIdentity"><PlayerIdentityChip /></div>
             <p>FRAKTUM TCG</p>
@@ -118,7 +118,7 @@ export default function Menu() {
           </section>
 
           <aside
-          className="coreMenuNews"
+          className="coreMenuNews pixel-panel"
           {...bind("news")}
           aria-label="Новости FRAKTUM TCG"
           onMouseEnter={() => setNewsPaused(true)}
@@ -148,7 +148,7 @@ export default function Menu() {
             </div>
           </div>
           <div className="coreMenuNewsControls">
-            <button type="button" className="coreMenuNewsArrow" onClick={previousNews} aria-label="Предыдущая новость">‹</button>
+            <button type="button" className="coreMenuNewsArrow pixel-icon" onClick={previousNews} aria-label="Предыдущая новость">‹</button>
             <div className="coreMenuNewsDots" aria-label="Выбор новости">
               {NEWS.map((news, index) => (
                 <button
@@ -161,7 +161,7 @@ export default function Menu() {
                 />
               ))}
             </div>
-            <button type="button" className="coreMenuNewsArrow" onClick={nextNews} aria-label="Следующая новость">›</button>
+            <button type="button" className="coreMenuNewsArrow pixel-icon" onClick={nextNews} aria-label="Следующая новость">›</button>
           </div>
           </aside>
         </div>

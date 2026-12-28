@@ -1,3 +1,6 @@
+import { appendEmote } from "../../features/clubEmoteTokens";
+import { ClubEmotePicker, ClubEmoteText } from "../../features/ClubEmotes";
+import { RankBadge } from "../../features/PlayerRanks";
 import { isSupabaseConfigured } from "../../services/supabaseClient";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -306,7 +309,7 @@ export default function TriadMatchPage() {
   };
   const section = (owner: TriadSeat, side: "left" | "right" | "bottom") => (
     <div className={"triad-player-block is-" + side + (match.active === owner ? " is-active" : "")}>
-      <div className="triad-player-title" data-vfx-anchor={"triad-hero-" + owner}>{owner === seat ? <PlayerPortrait size="tiny" className="frTriadPlayerAvatar" /> : null}{match.players[owner].name} <b>HP {match.players[owner].hp}</b>
+      <div className="triad-player-title" data-vfx-anchor={"triad-hero-" + owner}>{owner === seat ? <><PlayerPortrait size="tiny" className="frTriadPlayerAvatar" /><RankBadge /></> : null}{match.players[owner].name} <b>HP {match.players[owner].hp}</b>
         <b>🛡 {match.players[owner].shield}</b>
         <b>ПОБЕДЫ {match.players[owner].victories}/{TRIAD_VICTORIES_TO_WIN}</b></div>
       {owner !== seat ? <BackHand cards={match.players[owner].hand}
@@ -399,8 +402,9 @@ export default function TriadMatchPage() {
       <div className="triad-chat"><b>ЧАТ МАТЧА</b>
         {privateMode ? <>
           <div className="triad-chat-messages">{chat.slice(-12).map((event) =>
-            <p key={event.id}>{event.actor.toUpperCase()}: {"text" in event.action ? event.action.text : ""}</p>)}</div>
-          <form onSubmit={(e) => { e.preventDefault(); void sendChat(); }}>
+            <p key={event.id}>{event.actor.toUpperCase()}: {"text" in event.action ? <ClubEmoteText text={event.action.text} /> : null}</p>)}</div>
+          <form className="frChatCompose" onSubmit={(e) => { e.preventDefault(); void sendChat(); }}>
+            <ClubEmotePicker onPick={token => setChatInput(current => appendEmote(current, token, 500))} />
             <input value={chatInput} onChange={(e) => setChatInput(e.target.value)} maxLength={500}
               placeholder="Сообщение игрокам" aria-label="Сообщение" />
             <button disabled={busy || !chatInput.trim()} type="submit">ОТПРАВИТЬ</button>

@@ -290,30 +290,6 @@
 }
 
 
-/* FRAKTUM sprite sizing pass — November 2026.
-   Increase the artwork itself, not any old CSS frame, and keep intrinsic proportions.
-   At laptop sizes two shop columns let the packs grow without crushing descriptions. */
-@media (min-width: 1501px) {
-  #root .shopRoot .packCard {
-    grid-template-columns: minmax(165px, 205px) minmax(0, 1fr) !important;
-    gap: 18px !important;
-  }
-}
-@media (min-width: 761px) and (max-width: 1500px) {
-  #root .shopRoot .shopGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
-  #root .shopRoot .packCard {
-    grid-template-columns: minmax(165px, 210px) minmax(0, 1fr) !important;
-    gap: 18px !important;
-  }
-}
-#root .shopRoot .packArt {
-  height: clamp(230px, 21vw, 284px) !important;
-  display: grid !important;
-  place-items: center !important;
-  overflow: visible !important;
-}
 #root .shopRoot .packArtImg {
   display: block !important;
   width: 100% !important;
@@ -371,18 +347,6 @@
   }
   .hpo-root .hpo-revealCardFrame {
     width: min(340px, 62vw, 45dvh) !important;
-  }
-}
-@media (max-width: 760px) {
-  #root .shopRoot .shopGrid {
-    grid-template-columns: minmax(0, 1fr) !important;
-  }
-  #root .shopRoot .packCard {
-    grid-template-columns: minmax(120px, 170px) minmax(0, 1fr) !important;
-    gap: 14px !important;
-  }
-  #root .shopRoot .packArt {
-    height: 228px !important;
   }
 }
 @media (max-width: 620px) {

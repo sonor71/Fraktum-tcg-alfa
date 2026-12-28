@@ -70,35 +70,7 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline-c
   background-image: repeating-linear-gradient(90deg,rgba(22,11,5,.05) 0 2px,transparent 2px 22px), var(--fr-wood) !important;
   background-size:auto !important;
 }
-.coreMenuPanel {
-  border: 5px solid #94673e !important;
-  background:linear-gradient(140deg,rgba(55,33,19,.98),rgba(24,13,8,.99)) !important;
-  box-shadow:inset 0 0 0 3px #29170c,inset 0 0 35px #0e0905,9px 10px 0 #0c0603 !important;
-}
-.coreMenuHeading p { color:#dbb16b !important; }
-.coreMenuHeading h1 { color:#ffe5a4 !important; text-shadow:3px 4px #482612 !important; }
-.coreMenuHeading span { color:#ddc6a4 !important; }
-.coreMenuAction {
-  position:relative; overflow:hidden;
-  border:3px solid #926034 !important;
-  background: repeating-linear-gradient(0deg,transparent 0 22px,rgba(13,6,2,.18) 23px 25px), linear-gradient(140deg,#5b3923,#342015) !important;
-  box-shadow:inset 0 2px #a77a49, inset 0 -3px #1b0d06, 4px 5px #0a0503 !important;
-  color:#ffebcb !important;
-  transition:transform .16s ease,filter .16s ease,box-shadow .16s ease !important;
-}
-.coreMenuAction.is-primary {
-  border-color:#e4ae57 !important;
-  background:linear-gradient(115deg,#754827,#4b2917) !important;
-  box-shadow:inset 0 2px #f1bd75,4px 5px #1d0f06 !important;
-}
-.coreMenuAction:hover {
-  transform:translate(-2px,-3px) !important; filter:brightness(1.18);
-  border-color:#f4cc80 !important; box-shadow:inset 0 2px #f1bd75,6px 7px #0a0503 !important;
-}
-.coreMenuAction:active {transform:translate(1px,1px) !important;}
-.coreMenuAction strong { color:#fff0bc !important; text-shadow:1px 2px #281408; }
-.coreMenuAction span { color:#e5cda9 !important; }
-.coreMenuSettings { border:2px solid #8d623b !important; background:#342014 !important; color:#f1d3a4 !important; }
+
 
 /* Panels: use CSS 9-slice-style borders without distorting the 32px art. */
 .glass-panel,.invTabletV2,.invCraftPanelV2,.deckLeft,.deckRight,.shopCard,
@@ -284,9 +256,6 @@ button:disabled { filter:saturate(.55); }
 
 /* Keep interface accessible on touch and compact screens. */
 @media (max-width:760px) {
-  .coreMenuPanel {padding:18px !important;}
-  .coreMenuAction {min-height:92px !important;}
-  .coreMenuAction[data-icon]::before {width:26px;height:26px;margin-right:10px;}
   .coreNavButton[data-icon]::before {width:16px;height:16px;}
   .matchSeriesHud {display:none !important;}
   .matchBoardPanel {padding:6px !important;}

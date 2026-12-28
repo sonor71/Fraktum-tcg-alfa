@@ -1,16 +1,54 @@
 import { useState } from "react";
-export const CLUB_EMOTE_COLUMNS=12;
-export const CLUB_EMOTE_COUNT=104;
-export const emoteToken=(index:number)=>`[emote:${index}]`;
-export function ClubEmote({index}:{index:number}){
-if(index<0||index>=CLUB_EMOTE_COUNT)return null;
-const col=index%12,row=Math.floor(index/12);
-return <span className="frClubEmote" role="img" aria-label={`Эмоция ${index+1}`} style={{backgroundPosition:`-${col*32}px -${row*32}px`}}/>;
+import "./club-emotes-ranks.css";
+
+import { CLUB_EMOTE_COLUMNS, CLUB_EMOTE_COUNT, emoteToken } from "./clubEmoteTokens";
+
+const PAGE_SIZE = 24;
+const PAGE_COUNT = Math.ceil(CLUB_EMOTE_COUNT / PAGE_SIZE);
+const emoteName = (index: number) => "Эмоция " + (index + 1);
+
+export function ClubEmote({ index }: { index: number }) {
+  if (!Number.isInteger(index) || index < 0 || index >= CLUB_EMOTE_COUNT) return null;
+  const col = index % CLUB_EMOTE_COLUMNS;
+  const row = Math.floor(index / CLUB_EMOTE_COLUMNS);
+  return <span className="frClubEmote" role="img" aria-label={emoteName(index)}
+    style={{ backgroundPosition: `-${col * 32}px -${row * 32}px` }} />;
 }
-export function ClubEmoteText({text}:{text:string}){
-return <>{text.split(/(\[emote:\d+\])/g).map((part,i)=>{const match=/^\[emote:(\d+)\]$/.exec(part);return match?<ClubEmote key={i} index={Number(match[1])}/>:<span key={i}>{part}</span>;})}</>;
+
+export function ClubEmoteText({ text }: { text: string }) {
+  return <>{text.split(/(\[emote:\d+\])/g).map((part, index) => {
+    const match = /^\[emote:(\d+)\]$/.exec(part);
+    const emote = match ? Number(match[1]) : -1;
+    return emote >= 0 && emote < CLUB_EMOTE_COUNT
+      ? <ClubEmote key={index} index={emote} />
+      : <span key={index}>{part}</span>;
+  })}</>;
 }
-export function ClubEmotePicker({onPick}:{onPick:(token:string)=>void}){
-const [open,setOpen]=useState(false);
-return <div className="frEmoteWrap"><button type="button" aria-label="Добавить эмоцию" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>☺</button>{open&&<div className="frEmotePicker" role="group" aria-label="Эмоции клуба">{Array.from({length:CLUB_EMOTE_COUNT},(_,i)=><button type="button" key={i} title={`Эмоция ${i+1}`} onClick={()=>{onPick(emoteToken(i));setOpen(false);}}><ClubEmote index={i}/></button>)}</div>}</div>;
+
+export function ClubEmotePicker({ onPick }: { onPick: (token: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [page, setPage] = useState(0);
+  const first = page * PAGE_SIZE;
+  const count = Math.min(PAGE_SIZE, CLUB_EMOTE_COUNT - first);
+  return <div className="frEmoteWrap">
+    <button className="frEmoteToggle pixel-icon" type="button" aria-label="Добавить эмоцию"
+      aria-expanded={open} onClick={() => setOpen(value => !value)}>☺</button>
+    {open && <div className="frEmotePicker pixel-panel" role="group" aria-label="Пиксельные эмоции"
+      onKeyDown={event => { if (event.key === "Escape") setOpen(false); }}>
+      <div className="frEmoteGrid">{Array.from({ length: count }, (_, offset) => {
+        const index = first + offset;
+        return <button className="frEmoteCell pixel-control" type="button" key={index} title={emoteName(index)}
+          aria-label={emoteName(index)} onClick={() => { onPick(emoteToken(index)); setOpen(false); }}>
+          <ClubEmote index={index} />
+        </button>;
+      })}</div>
+      <div className="frEmotePagination">
+        <button className="pixel-icon" type="button" aria-label="Предыдущая страница эмоций"
+          disabled={page === 0} onClick={() => setPage(current => current - 1)}>‹</button>
+        <span aria-live="polite">{page + 1} / {PAGE_COUNT}</span>
+        <button className="pixel-icon" type="button" aria-label="Следующая страница эмоций"
+          disabled={page === PAGE_COUNT - 1} onClick={() => setPage(current => current + 1)}>›</button>
+      </div>
+    </div>}
+  </div>;
 }

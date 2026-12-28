@@ -1,0 +1,211 @@
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("/ui/fraktum/fonts/press-start-latin.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("/ui/fraktum/fonts/press-start-cyrillic.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+
+:root {
+  --pixel-font: "Press Start 2P", monospace;
+  --pixel-text: #f5e1c0;
+  --pixel-muted: #d7bda0;
+  --pixel-focus: #ffd37f;
+  --pixel-panel-art: url("/ui/fraktum/panels/panel2.png");
+  --pixel-profile-art: url("/ui/fraktum/panels/profile-slice.png");
+  --pixel-icon-art: url("/ui/fraktum/panels/square-slice.png");
+  --pixel-control-art: url("/ui/fraktum/panels/control-slice.png");
+  --pixel-line-art: url("/ui/fraktum/panels/line-slice.png");
+  --pixel-menu-button: url("/ui/fraktum/menu/ui/button.png");
+  --pixel-menu-pressed: url("/ui/fraktum/menu/ui/button-pressed.png");
+}
+
+/* Direct borders preserve the editor's existing border-image texture bindings. */
+:is(.pixel-panel, .pixel-profile, .pixel-control, .pixel-icon, .pixel-line) {
+  border: var(--pixel-border, 4px) solid transparent;
+  border-image: var(--pixel-art) var(--pixel-slice) fill / var(--pixel-border, 4px) stretch;
+  border-radius: 0;
+  background: none;
+  color: var(--pixel-text);
+  image-rendering: pixelated;
+}
+.pixel-panel { --pixel-art: var(--pixel-panel-art); --pixel-slice: 5; }
+.pixel-profile { --pixel-art: var(--pixel-profile-art); --pixel-slice: 12; --pixel-border: 10px; }
+.pixel-control { --pixel-art: var(--pixel-control-art); --pixel-slice: 6 8; --pixel-border: 5px; }
+.pixel-icon {
+  --pixel-art: var(--pixel-icon-art); --pixel-slice: 13; --pixel-border: 8px;
+  inline-size: 44px; block-size: 44px; flex: none;
+  display: inline-grid; place-items: center; padding: 0;
+}
+.pixel-line { --pixel-art: var(--pixel-line-art); --pixel-slice: 3 2; --pixel-border: 3px; }
+
+:is(button, input, select, textarea).pixel-control, button.pixel-icon {
+  font-family: var(--pixel-font);
+  font-size: 10px;
+  line-height: 1.65;
+  min-height: 38px;
+}
+button.pixel-icon { font-size: 16px; }
+button:is(.pixel-control, .pixel-icon) { cursor: pointer; }
+button:is(.pixel-control, .pixel-icon):hover:not(:disabled) { filter: brightness(1.17); }
+button:is(.pixel-control, .pixel-icon):active:not(:disabled) { filter: brightness(.83); }
+button:is(.pixel-control, .pixel-icon):is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) { color: var(--pixel-focus); }
+:is(.pixel-control, .pixel-icon):focus-visible { outline: 2px solid var(--pixel-focus); outline-offset: 2px; }
+button:is(.pixel-control, .pixel-icon):disabled { opacity: .58; cursor: not-allowed; }
+:is(button, input, select, textarea):is(.pixel-control, .pixel-icon)[aria-busy="true"] { cursor: progress; }
+
+/* Integration for screens that still use legacy class-based geometry. */
+#root :is(.coreSettings, .coreMenuNewsArrow, .fpRailNavigation button, .frEmoteToggle),
+body .fraktumPassport .fraktumPassport__close {
+  border: 8px solid transparent !important;
+  border-image: var(--pixel-icon-art) 13 fill / 8px stretch !important;
+  display: inline-grid; place-items: center;
+  width: 44px; height: 44px;
+  padding: 0 !important;
+  box-shadow: none !important;
+  background: none !important;
+}
+#root :is(.frIdentityChip, .frProfileHero, .frAppearancePreview, .frMemberRow, .frClubsHero .frIdentityChip) {
+  border: 10px solid transparent !important;
+  border-image: var(--pixel-profile-art) 12 fill / 10px stretch !important;
+  background: none !important; box-shadow: none !important;
+}
+#root :is(.playCardV2 .playBadge, .fraktumPassport__topbar),
+body .fraktumPassport .fraktumPassport__topbar {
+  border: 3px solid transparent !important;
+  border-image: var(--pixel-line-art) 3 2 fill / 3px stretch !important;
+  background: none !important; box-shadow: none !important;
+}
+#root :is(.coreShell, .fpRoot, .matchPage, .triad-page),
+body :is(.fraktumPassport, .hpo-root) { font-family: var(--pixel-font); }
+body .fraktumPassport {
+  border: 5px solid transparent !important;
+  border-image: var(--pixel-panel-art) 5 fill / 5px stretch !important;
+  background: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+body .fraktumPassport :is(.fraktumPassport__info, .fraktumPassport__cardZone, .fraktumPassport__scroll) {
+  background: none !important;
+  box-shadow: none !important;
+  border-color: #71462a !important;
+}
+body .fraktumPassport :is(h1,h2,h3,p,strong,span,small,button,dt,dd,div) { font-family: var(--pixel-font) !important; }
+body .fraktumPassport .fraktumPassport__info { overflow-wrap: anywhere; min-width: 0; }
+body .fraktumPassport .fraktumPassport__scroll p { font-size: 10px; line-height: 1.95; }
+#root :is(.coreMenuNewsArrow, .fpRailNavigation button, .coreSettings) { flex-shrink: 0; }
+#root .fpBalance { box-shadow: none; }
+#root .frFrameGrid button {
+  position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#root .frFrameGrid [data-locked="true"] .frPixelFramePreview { filter: brightness(.63) saturate(.8); }
+#root .frFrameGrid button:is([data-previewed="true"], [aria-pressed="true"]) {
+  outline: 2px solid var(--pixel-focus);
+  outline-offset: -2px;
+}
+.frFrameLock {
+  position: absolute;
+  right: 7px;
+  top: 10px;
+  width: 12px;
+  height: 9px;
+  color: #ffce75;
+  background: currentColor;
+  box-shadow: inset 0 0 0 2px #4a2e19;
+}
+.frFrameLock::before {
+  content: "";
+  position: absolute;
+  bottom: 8px;
+  left: 3px;
+  width: 6px;
+  height: 5px;
+  border: 2px solid currentColor;
+  border-bottom: 0;
+}
+#root .frShellIdentityButton {
+  background: none !important;
+  border: 0 !important;
+  border-image: none !important;
+  padding: 0 !important;
+}
+#root .frIdentityChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  min-width: 0;
+}
+#root .frIdentityText { min-width: 0; overflow-wrap: anywhere; }
+#root .frIdentityText .frRankBadge { margin-top: 4px; }
+#root .frIdentityChip.is-compact .frRankBadge { height: 12px; }
+#root .frAppearancePreview { padding: 10px 0; }
+#root :is(.frLocalNote, .marketStatTile, .frChatEmpty, .frChatLog, .frCardPicker, .frClubEmblem) {
+  border: 5px solid transparent !important;
+  border-image: var(--pixel-panel-art) 5 fill / 5px stretch !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+#root .pixelCheck {
+  appearance: none;
+  width: 19px;
+  height: 19px;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 7px 0 0;
+  flex: none;
+  vertical-align: middle;
+  border: 3px solid transparent !important;
+  border-image: var(--pixel-control-art) 6 8 fill / 3px stretch !important;
+  display: inline-grid; place-items: center;
+}
+#root .pixelCheck:checked::after {
+  content: ""; width: 9px; height: 6px; border: solid var(--pixel-focus); border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg);
+}
+#root .marketStats > div { background: none !important; border-color: #764e34; }
+#root .coreShellHeader .coreSettings::before { content: none !important; }
+#root :is(.frClubsPage, .frProfilePage, .marketRoot, .playRoot, .demo-page) :is(p,label,summary) {
+  overflow-wrap: anywhere;
+}
+
+body .fraktumPassport .fraktumPassport__code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  line-height: 1.65;
+}
+@media (max-width: 700px) {
+  body .fraktumPassport .fraktumPassport__topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    grid-template-areas: "code close" "price close";
+    gap: 5px 8px;
+  }
+  body .fraktumPassport .fraktumPassport__code { grid-area: code; }
+  body .fraktumPassport .fraktumPassport__price { grid-area: price; text-align: left; }
+  body .fraktumPassport .fraktumPassport__close { grid-area: close; }
+}
+body .hpo-root :is(.hpo-brandBlock, .hpo-progressBlock, .hpo-packPrompt, .hpo-revealMeta, .hpo-summaryHeading) {
+  border: 5px solid transparent !important;
+  border-image: var(--pixel-panel-art) 5 fill / 5px stretch !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+body .hpo-root :is(.hpo-actionButton, .hpo-exitButton) {
+  color: var(--pixel-text);
+  border: 5px solid transparent !important;
+  border-image: var(--pixel-control-art) 6 8 fill / 5px stretch !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  font: 400 10px/1.65 var(--pixel-font);
+}
+body .hpo-root :is(.hpo-actionButton, .hpo-exitButton):hover { filter: brightness(1.15); }

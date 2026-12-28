@@ -7,7 +7,7 @@
  */
 /* Press Start 2P: SIL Open Font License 1.1; includes Russian Cyrillic.
  * External CSS is optional: offline users retain a readable monospace fallback. */
-@import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap");
+
 
 :root {
   --fr-bg:#100e12;
@@ -126,69 +126,6 @@ img,.coreShell button,.matchPage button,.triad-page button {
   opacity:.22 !important;
   background:repeating-linear-gradient(90deg,transparent 0 36px,#4f3a2a14 37px 38px),
   repeating-linear-gradient(0deg,transparent 0 36px,#382e2b18 37px 38px) !important;
-}
-.coreMenuPanel {
-  border:4px solid #85634d !important;
-  border-image-source:url("/ui/fraktum/panels/panel_main.png") !important;
-  border-image-slice:7 !important;
-  border-image-width:8px !important;
-  background:linear-gradient(145deg,#252026,#17141a) !important;
-  box-shadow:inset 0 0 0 3px #332b2d,8px 10px #08070a !important;
-}
-.coreMenuHeading p {
-  color:#be9e76 !important;font:400 10px/1.5 var(--fr-title) !important;
-  letter-spacing:1.5px !important;
-}
-.coreMenuHeading h1 {
-  color:#f0ddc5 !important;
-  font:400 clamp(15px,2vw,25px)/1.5 var(--fr-title) !important;
-  letter-spacing:0 !important;text-shadow:3px 3px #0c0b0e !important;
-  overflow-wrap:anywhere;
-}
-.coreMenuHeading span {
-  color:#c8b8aa !important;
-  font:400 clamp(12px,1.05vw,14px)/1.65 var(--fr-body) !important;
-}
-.coreMenuAction,.coreMenuAction.is-primary {
-  position:relative;
-  border:3px solid #806348 !important;
-  border-image-source:url("/ui/fraktum/buttons/btn_primary_idle.png") !important;
-  border-image-slice:5 8 5 8 !important;
-  background:linear-gradient(135deg,#343037,#211e26) !important;
-  color:#f0e3d0 !important;
-  box-shadow:inset 0 0 0 1px #4e4038,4px 5px #07070b !important;
-}
-.coreMenuAction.is-primary {
-  border-color:#77b6ab !important;
-  background:linear-gradient(120deg,#2f5251,#1c3134) !important;
-  box-shadow:inset 0 0 0 1px #568e86,4px 5px #07070b !important;
-}
-.coreMenuAction:hover {
-  transform:translate(-2px,-2px) !important;
-  border-color:#cda77e !important;
-  background:linear-gradient(135deg,#484047,#2c2931) !important;
-  box-shadow:inset 0 0 0 1px #6f5b4a,6px 7px #07070b !important;
-}
-.coreMenuAction.is-primary:hover {
-  border-color:#b5f3e7 !important;
-  background:linear-gradient(135deg,#3b6a65,#244340) !important;
-}
-.coreMenuAction strong {
-  font:400 clamp(11px,1vw,14px)/1.6 var(--fr-title) !important;
-  color:#fff0da !important;text-shadow:2px 2px #100d12 !important;
-  letter-spacing:0 !important;
-}
-.coreMenuAction span {
-  font:400 clamp(12px,1vw,14px)/1.5 var(--fr-body) !important;
-  color:#d7c7b8 !important;text-shadow:none !important;
-}
-.coreMenuAction[data-icon]::before {filter:drop-shadow(2px 2px #0d0d13);width:32px;height:32px;}
-.coreMenuSettings {
-  font:400 10px var(--fr-title) !important;
-  padding:13px 17px !important;
-  border:2px solid #887057 !important;
-  background:#2c282e !important;color:#f0e4d3 !important;
-  text-shadow:none !important;
 }
 /* All reusable actions now use one dark, high-contrast pixel shape. */
 :where(.invRoot,.playRoot,.deckRoot,.shopRoot,.marketRoot,.demo-page,.profilePage,.clubsPage) button,
@@ -636,21 +573,10 @@ img,.coreShell button,.matchPage button,.triad-page button {
 @media(max-width:960px) {
   .coreBrand {font-size:13px !important;}
   .coreNavButton {font-size:11px !important;padding:8px 10px !important;}
-  .coreMenuHeading h1 {font-size:clamp(14px,2.5vw,20px) !important;}
-  .coreMenuAction strong {font-size:11px !important;}
   .matchTurnAnnouncementCard h2 {font-size:clamp(14px,2.4cqw,25px) !important;}
 }
 @media(max-width:650px) {
-  .coreMenuPanel {padding:16px !important;border-width:3px !important;}
   .coreMenuRoot {padding:22px 12px 32px !important;}
-  .coreMenuHeading {margin-bottom:15px !important;}
-  .coreMenuHeading h1 {font-size:14px !important;line-height:1.75 !important;}
-  .coreMenuHeading span {font-size:12px !important;}
-  .coreMenuGrid {gap:10px !important;}
-  .coreMenuAction {min-height:86px !important;padding:11px 12px !important;}
-  .coreMenuAction[data-icon]::before {width:25px !important;height:25px !important;margin-right:8px !important;}
-  .coreMenuAction strong {font-size:10px !important;}
-  .coreMenuAction span {font-size:12px !important;}
   .coreNavButton {font-size:10px !important;}
   .clubsTabs {grid-template-columns:1fr !important;}
   .clubsPage {width:100% !important;}

@@ -15,12 +15,10 @@ import "./ui/fraktum-player-world.css";
 import "./ui/fraktum-arcane-pixel-v4.css";
 import "./ui/fraktum-pixel-texture-pass.css";
 import "./ui/fraktum-profile-assets.css";
-import "./ui/fraktum-menu-home-v2.css";
-import "./ui/fraktum-menu-home-v3.css";
-import "./ui/fraktum-menu-texture-v4.css";
 import "./ui/fraktum-pass-preview.css";
 import "./ui/fraktum-artwork-only.css";
 import "./ui/fraktum-shared-scene.css";
+import "./ui/pixel-theme.css";
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

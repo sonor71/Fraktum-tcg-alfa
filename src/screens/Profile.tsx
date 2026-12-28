@@ -7,7 +7,8 @@ import { getAvailableWillUpgradePoints, getXpRequiredForLevel, useGameStore, typ
 import { AVATARS, BANNERS, FRAMES, PixelAtlasTile, PlayerPortrait, PlayerIdentityChip, avatarValue, avatarIndex, useIdentity, type BannerId, type FrameId } from "../features/PlayerIdentity";
 
 import { RankBadge, RANKS, useRankPreview, type RankId } from "../features/PlayerRanks";
-import "../features/club-emotes-ranks.css";
+import { equipProfileFrame, STARTER_FRAME, useProfileCosmetics } from "../features/profileCosmetics";
+import { PixelExperienceBar } from "../ui/PixelExperienceBar";
 type Tab = "appearance" | "cards" | "progress";
 function number(n:number){return Math.max(0,Math.floor(n)).toLocaleString("ru-RU");}
 function cardImage(card:OwnedCard){return card.frontSrc||card.image||"/cards/card-back.png";}
@@ -24,8 +25,11 @@ export default function Profile(){
   const cards=useGameStore(s=>s.ownedCards),deck=useGameStore(s=>s.deckIds);
   const showcaseIds=useGameStore(s=>s.showcaseCardIds),setShowcaseCard=useGameStore(s=>s.setShowcaseCard);
   const upgrades=useGameStore(s=>s.willUpgrades);
-  const frame=useIdentity(s=>s.frame),banner=useIdentity(s=>s.banner),bio=useIdentity(s=>s.bio);
-  const setFrame=useIdentity(s=>s.setFrame),setBanner=useIdentity(s=>s.setBanner),setBio=useIdentity(s=>s.setBio);
+  const {frame, ownedFrames, status: cosmeticsStatus}=useProfileCosmetics();
+  const [previewFrame,setPreviewFrame]=useState<FrameId|null>(null);
+  const [equipping,setEquipping]=useState(false);
+  const banner=useIdentity(s=>s.banner),bio=useIdentity(s=>s.bio);
+  const setBanner=useIdentity(s=>s.setBanner),setBio=useIdentity(s=>s.setBio);
   const [tab,setTab]=useState<Tab>("appearance");
   const [appearanceCategory,setAppearanceCategory]=useState<"avatars"|"frames">("avatars");
   const rank=useRankPreview(s=>s.rank),setRank=useRankPreview(s=>s.setRank);
@@ -43,6 +47,24 @@ export default function Profile(){
   const stats=[["ПОБЕДЫ",wins],["МАТЧИ",history.length],["КАРТЫ",cards.length],
     ["В КОЛОДЕ",deck.length],["ОТКРЫТО ПАКОВ",packs],["МОНЕТЫ",coins],
     ["PREMIUM",premium],["ОЧКИ ВОЛИ",getAvailableWillUpgradePoints(level,upgrades)]];
+
+  async function applyFrame(id:FrameId) {
+    setPreviewFrame(id);
+    if (id !== STARTER_FRAME && !ownedFrames.includes(id)) {
+      setNotice("Рамка ещё не получена. Доступен предпросмотр.");
+      return;
+    }
+    setEquipping(true);
+    try {
+      await equipProfileFrame(id);
+      setPreviewFrame(null);
+      setNotice("Рамка установлена.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Не удалось установить рамку.");
+    } finally {
+      setEquipping(false);
+    }
+  }
 
   function upload(e:ChangeEvent<HTMLInputElement>){
     const file=e.target.files?.[0];if(!file||launcherIdentity)return;
@@ -66,9 +88,9 @@ export default function Profile(){
       <div className="frProfileHeroMain">
         <PlayerPortrait size="large" />
         <div className="frProfileHeading">
-          <span>ИГРОК • УРОВЕНЬ {level}</span><h1>{name||"Игрок FRAKTUM"}</h1>
+          <span><RankBadge /> · УРОВЕНЬ {level}</span><h1>{name||"Игрок FRAKTUM"}</h1>
           <p>{bio||"Ваша история начинается здесь. Выберите аватарку, рамку и любимые карты."}</p>
-          <div className="frProfileXP"><i style={{width:Math.round(xpNow/xpNeed*100)+"%"}}/></div>
+          <PixelExperienceBar value={xpNow} max={xpNeed} />
           <small>{number(xpNow)} / {number(xpNeed)} XP</small>
         </div>
       </div>
@@ -92,7 +114,7 @@ export default function Profile(){
       </section>
       <section data-layout-id="appearance" className="frFantasyPanel frAppearancePanel">
         <h2>ВНЕШНИЙ ВИД</h2>
-        <div className="frAppearancePreview"><PlayerPortrait size="large" /><span>ПРЕДПРОСМОТР</span></div>
+        <div className="frAppearancePreview"><PlayerPortrait size="large" previewFrame={appearanceCategory==="frames" ? previewFrame ?? undefined : undefined} /><span>ПРЕДПРОСМОТР</span></div>
         <div className="frAppearanceTabs" role="tablist" aria-label="Категории внешнего вида">
           <button type="button" role="tab" data-layout-safe id="fr-appearance-avatars" aria-controls="fr-appearance-grid" aria-selected={appearanceCategory==="avatars"} className={appearanceCategory==="avatars"?"is-active":""} onClick={()=>setAppearanceCategory("avatars")}>АВАТАРКИ</button>
           <button type="button" role="tab" data-layout-safe id="fr-appearance-frames" aria-controls="fr-appearance-grid" aria-selected={appearanceCategory==="frames"} className={appearanceCategory==="frames"?"is-active":""} onClick={()=>setAppearanceCategory("frames")}>РАМКИ</button>
@@ -107,21 +129,32 @@ export default function Profile(){
                 <PixelAtlasTile index={item.index}/><small>{item.label}</small>
               </button>)}
               <button type="button" className="frAvatarCustomUpload" disabled={launcherIdentity} onClick={()=>avatarInput.current?.click()}>+ СВОЁ ФОТО</button>
-            </> : FRAMES.map(item=><button type="button" key={item.id}
+            </> : FRAMES.map(item=>{
+              const locked=item.id!==STARTER_FRAME&&!ownedFrames.includes(item.id);
+              return <button type="button" key={item.id}
               className={displayedFrame===item.id?"is-selected":""}
+              data-locked={locked} data-previewed={previewFrame===item.id}
               aria-label={item.label} aria-pressed={displayedFrame===item.id}
-              onClick={()=>setFrame(item.id as FrameId)}>
+              aria-description={locked ? "Недоступна для установки. Можно посмотреть." : undefined}
+              disabled={equipping}
+              onClick={()=>void applyFrame(item.id)}>
               <span className="frPixelFramePreview">
                 {displayedAvatarIndex===null ? <img alt="" src={avatar}/> : <PixelAtlasTile index={displayedAvatarIndex}/>}
                 <PixelAtlasTile index={item.index}/>
               </span>
               <small>{item.label}</small>
-            </button>)}
+              {locked && <span className="frFrameLock" aria-hidden="true" />}
+            </button>;})}
           </div>
           {appearanceCategory==="avatars" && <input ref={avatarInput} type="file" hidden accept="image/png,image/jpeg,image/webp" onChange={upload}/>}
         </div>
         {notice&&<p role="status" className="frHint">{notice}</p>}
-        <p className="frHint">Выбранная рамка сохраняется в этом браузере.</p>
+        {appearanceCategory==="frames" && <p className="frHint">{
+          cosmeticsStatus==="unavailable" ? "Серверный каталог рамок временно недоступен." :
+          cosmeticsStatus==="loading" ? "Загрузка коллекции рамок…" :
+          cosmeticsStatus==="guest" ? "Открой игру через лаунчер, чтобы увидеть полученные рамки." :
+          "Рамки применяются к профилю после подтверждения сервером."
+        }</p>}
       </section>
 
     </div>}

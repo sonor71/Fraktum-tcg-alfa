@@ -1,5 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { useProfileCosmetics } from "./profileCosmetics";
+import "./club-emotes-ranks.css";
 export const RANKS = [
 {id:"player",label:"Игрок",asset:"player.png"},
 {id:"pro",label:"Про",asset:"pro.png"},
@@ -15,7 +17,9 @@ export const RANKS = [
 ] as const;
 export type RankId = typeof RANKS[number]["id"];
 export const useRankPreview=create<{rank:RankId;setRank:(rank:RankId)=>void}>()(persist(set=>({rank:"player",setRank:rank=>set({rank})}),{name:"fraktum-rank-preview-v1"}));
-export function RankBadge({rank="player"}:{rank?:RankId}){
-const item=RANKS.find(r=>r.id===rank)??RANKS[0];
-return <img className="frRankBadge" src={"/ui/fraktum/custom/ranks/"+item.asset} alt={item.label} title={item.label}/>;
+export function RankBadge({ rank }: { rank?: RankId }) {
+  const confirmed = useProfileCosmetics(state => state.rank);
+  const item = RANKS.find(candidate => candidate.id === (rank ?? confirmed)) ?? RANKS[0];
+  const src = import.meta.env.BASE_URL + "custom/ranks/pack/textures/default/chat/" + item.asset;
+  return <img className="frRankBadge" src={src} alt={item.label} title={item.label} />;
 }
