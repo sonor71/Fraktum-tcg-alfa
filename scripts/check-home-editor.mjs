@@ -135,6 +135,7 @@ try {
 
   async function dragHandle(axis, dx, dy) {
     const handle = page.locator(`[data-handle="${axis}"]`);
+    await handle.hover();
     const position = await handle.boundingBox();
     assert(position);
     const x = position.x + position.width / 2;
@@ -147,8 +148,11 @@ try {
   const widthBefore = Number(await field("Ширина").inputValue());
   const heightBefore = await field("Высота").inputValue();
   await dragHandle("e", 32, 0);
-  assert(Number(await field("Ширина").inputValue()) > widthBefore);
+  await expect.poll(async () => Number(await field("Ширина").inputValue())).toBeGreaterThan(widthBefore);
   await expect(field("Высота")).toHaveValue(heightBefore);
+  if (process.env.LAYOUT_QA_SCREENSHOT) {
+    await page.screenshot({path: process.env.LAYOUT_QA_SCREENSHOT, animations: "disabled"});
+  }
 
   const setField = async (name, value) => {
     await field(name).fill(String(value));

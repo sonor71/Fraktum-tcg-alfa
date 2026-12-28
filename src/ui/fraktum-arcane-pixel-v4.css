@@ -384,8 +384,7 @@ background-size:100% auto !important;
 }
 
 #root :is(.matchStatusBar.is-hp .matchStatusFill,
-.matchVerticalHpFill,
-.triad-slot-hp) {
+.matchVerticalHpFill) {
 filter:hue-rotate(155deg) saturate(1.5) !important;
 }
 
@@ -414,8 +413,7 @@ background-image:url("/ui/fraktum/arcane/bg_tiles.png") !important;
  border-radius:0 !important;
 }
 
-#root :is(.matchBoardPanel,
-.triad-field-cards) {
+#root .matchBoardPanel {
 border:5px solid transparent !important;
  border-image-source:url("/ui/fraktum/arcane/panel_flat.png") !important;
  border-image-slice:9 !important;

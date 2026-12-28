@@ -4658,10 +4658,19 @@ button { -webkit-tap-highlight-color: transparent; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  height: auto;
+  height: 100svh;
   min-height: 100svh;
   overflow: visible;
 }
+.matchPage--live > .matchArenaShell { flex-shrink: 1; min-height: 390px; }
+.matchPage--live > :is(.matchHeader, .matchControlBar) { flex-shrink: 0; }
+#root .tutorialTooltip {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  font-size: var(--pixel-size-copy);
+  line-height: var(--pixel-line-copy);
+}
+.tutorialTooltip footer { flex-wrap: wrap; }
 .matchPage--live > .matchHeader {
   display: flex !important;
   position: relative;
@@ -4680,5 +4689,5 @@ button { -webkit-tap-highlight-color: transparent; }
   line-height: 1.4 !important;
 }
 @media (max-height: 600px) and (orientation: landscape) {
-  .matchPage--live .matchArenaShell { height: max(340px, calc(100svh - 125px)) !important; }
+  .matchPage--live .matchArenaShell { min-height: 330px; height: max(330px, calc(100svh - 125px)) !important; }
 }

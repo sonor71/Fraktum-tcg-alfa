@@ -4,27 +4,27 @@
 }
 #root .homeLayoutEntry {
   position: fixed; right: 12px; bottom: 12px; z-index: 20; padding: 8px 12px;
-  color: #ffe4a3; background: #192333; border: 1px solid #c89759;
+  color: var(--pixel-text); border: 4px solid transparent; border-image: var(--pixel-control-art) 6 8 fill / 4px stretch;
 }
 #root .homeEditorGate { padding: 32px; }
 #root .homeEditor {
   height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) / 180px minmax(0, 1fr) 250px;
-  background: #111827; color: #edf2fb; font:10px/1.7 var(--pixel-font);
+  background: #170f0b; color: var(--pixel-text); font:10px/1.7 var(--pixel-font);
 }
 #root .homeEditor.is-preview { grid-template-columns: minmax(0, 1fr); }
 #root .homeEditorToolbar {
   grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
-  padding: 10px 12px; border-bottom: 1px solid #53677d; background: #202c3d;
+  padding: 9px 10px; border: 5px solid transparent; border-image: var(--pixel-panel-art) 5 fill / 5px stretch; image-rendering: pixelated;
 }
 #root .homeEditorToolbar h1 { font:400 14px/1.5 var(--pixel-font); margin: 0; }
 #root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) :is(button,input,select) { font: inherit; }
 #root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) :is(button,select,input[type="number"]) {
-  background: #243248; border: 1px solid #5b7292; color: #eff3fb; padding: 5px 8px;
+  background: none; border: 4px solid transparent; border-image: var(--pixel-control-art) 6 8 fill / 4px stretch; color: var(--pixel-text); padding: 3px 6px; image-rendering: pixelated;
 }
 #root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) :is(button,select):disabled { opacity: .5; }
 #root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) button[aria-pressed="true"] { border-color: #ffce75; color: #ffce75; }
 #root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) :focus-visible { outline: 2px solid #ffce75; outline-offset: 2px; }
-#root .homeEditor :is(.homeEditorHierarchy,.homeEditorInspector) { padding: 10px; overflow: auto; min-width: 0; background: #172131; }
+#root .homeEditor :is(.homeEditorHierarchy,.homeEditorInspector) { padding: 10px; overflow: auto; min-width: 0; border: 5px solid transparent; border-image: var(--pixel-panel-art) 5 fill / 5px stretch; image-rendering: pixelated; }
 #root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) h2 { font:400 14px/1.5 var(--pixel-font); margin: 0 0 12px; }
 #root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) h3 { font:400 11px/1.6 var(--pixel-font); margin: 12px 0 6px; }
 #root .homeEditor :is(.homeEditorToolbar,.homeEditorHierarchy,.homeEditorInspector) ul { list-style: none; margin: 0 0 12px; padding: 0; }
