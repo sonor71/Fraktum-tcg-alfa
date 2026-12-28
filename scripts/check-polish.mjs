@@ -163,6 +163,7 @@ try {
     if (!before && scale === 1) {
       // The existing tutorial uses a fixed first roll. Exercise the normal
       // action button after dismissing its overlay to avoid random branches.
+      await ready(page,"play",".playRoot");
       await ready(page,"match/ai?tutorial=1",".tutorialTooltip");
       await page.getByRole("button",{name:"Выйти",exact:true}).click();
       const field = page.locator(".matchArenaShell");
