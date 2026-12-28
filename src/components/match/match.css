@@ -4689,5 +4689,6 @@ button { -webkit-tap-highlight-color: transparent; }
   line-height: 1.4 !important;
 }
 @media (max-height: 600px) and (orientation: landscape) {
+  .matchPage.matchPage--live { height: auto; }
   .matchPage--live .matchArenaShell { min-height: 330px; height: max(330px, calc(100svh - 125px)) !important; }
 }

@@ -161,6 +161,10 @@ try {
     }
     await capture(page,`${scale}-duel`);
     if (!before && scale === 1) {
+      // The existing tutorial uses a fixed first roll. Exercise the normal
+      // action button after dismissing its overlay to avoid random branches.
+      await ready(page,"match/ai?tutorial=1",".tutorialTooltip");
+      await page.getByRole("button",{name:"Выйти",exact:true}).click();
       const field = page.locator(".matchArenaShell");
       const dice = page.getByRole("button",{name:"Roll D20"});
       await dice.click();
