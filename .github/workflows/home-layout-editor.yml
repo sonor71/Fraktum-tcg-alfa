@@ -11,6 +11,7 @@ on:
       - 'src/ui/fraktum-shared-scene.css'
       - 'scripts/check-home-editor.mjs'
       - 'supabase/migrations/**'
+      - 'supabase/tests/**'
       - '.github/workflows/home-layout-editor.yml'
 permissions:
   contents: read
@@ -37,6 +38,7 @@ jobs:
           supabase init --workdir "$project"
           mkdir -p "$project/supabase/migrations"
           cp supabase/migrations/*.sql "$project/supabase/migrations/"
+          cp supabase/tests/lobby_fixture.sql "$project/supabase/migrations/20261229115900_lobby_fixture.sql"
           supabase start --workdir "$project" -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/layout-stack.log" 2>&1 || { tail -40 "$RUNNER_TEMP/layout-stack.log"; exit 1; }
           key="$(supabase status --workdir "$project" -o env | sed -n 's/^ANON_KEY="\(.*\)"$/\1/p')"
           test -n "$key"
@@ -46,6 +48,8 @@ jobs:
           echo "LAYOUT_QA_DB_CONTAINER=supabase_db_fraktum-layout" >> "$GITHUB_ENV"
       - name: Verify server-owned profile cosmetics
         run: docker exec -i "$LAYOUT_QA_DB_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/profile_cosmetics.sql
+      - name: Verify server lobby privacy
+        run: docker exec -i "$LAYOUT_QA_DB_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/server_lobby.sql
       - name: Install Chromium
         run: |
           runner="$RUNNER_TEMP/scene-ui-runner"

@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useGameStore } from "../useGameStore";
-import { PlayerIdentityChip, PlayerPortrait, usePlayerTitle } from "../features/PlayerIdentity";
+import { PlayerIdentityChip, PlayerPortrait } from "../features/PlayerIdentity";
 import "./clubs.css";
 import { ClubEmotePicker, ClubEmoteText } from "../features/ClubEmotes";
 import { RankBadge } from "../features/PlayerRanks";
@@ -30,7 +30,6 @@ const TABS:[ClubTab,string][]=[
 ];
 function formatTime(epoch:number){return new Date(epoch).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});}
 export default function Clubs(){
-  const { selected: title }=usePlayerTitle();
   const player=useGameStore(s=>s.playerName),level=useGameStore(s=>s.level);
   const wins=useGameStore(s=>s.wins),cards=useGameStore(s=>s.ownedCards.length);
   const clubName=useClubDraft(s=>s.name),clubTag=useClubDraft(s=>s.tag),messages=useClubDraft(s=>s.messages);
@@ -80,7 +79,7 @@ export default function Clubs(){
       {tab==="home"&&<div className="frClubContent">
         <div className="frClubSection">
           <h3>УЧАСТНИКИ</h3>
-          <div className="frMemberRow"><PlayerPortrait/><div><strong>{player}</strong> <RankBadge /><small>{title.label} · LVL {level}</small></div></div>
+          <div className="frMemberRow"><PlayerPortrait/><div><strong>{player}</strong> <RankBadge /><small>LVL {level}</small></div></div>
           <p className="frClubFinePrint">Другие участники появятся после подключения серверных приглашений.</p>
         </div>
         <div className="frClubSection frClubStats">
@@ -95,7 +94,7 @@ export default function Clubs(){
         <h3>ЧАТ КЛУБА</h3><p className="frClubFinePrint">Сейчас сообщения видны только тебе в этом браузере. Это проверка интерфейса, не настоящий групповой чат.</p>
         <div className="frChatLog" role="log" aria-live="polite">
           {!messages.length&&<div className="frChatEmpty">ЗДЕСЬ ПОЯВЯТСЯ ТВОИ СООБЩЕНИЯ. ОНЛАЙН-ЧАТ — В СЛЕДУЮЩЕЙ ВЕРСИИ.</div>}
-          {messages.map(item=><div key={item.id} className="frChatBubble"><span>{item.sender}</span> <RankBadge /> <small>{title.label}</small><p><ClubEmoteText text={item.text}/></p><small>{formatTime(item.createdAt)} · ЛОКАЛЬНО</small></div>)}
+          {messages.map(item=><div key={item.id} className="frChatBubble"><span>{item.sender}</span> <RankBadge /><p><ClubEmoteText text={item.text}/></p><small>{formatTime(item.createdAt)} · ЛОКАЛЬНО</small></div>)}
         </div>
         <form className="frChatCompose" onSubmit={e=>{e.preventDefault();send();}}>
           <ClubEmotePicker onPick={token=>setMessage(current=>appendEmote(current,token,400))}/>

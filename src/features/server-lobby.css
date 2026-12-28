@@ -1,0 +1,40 @@
+#root .coreMenuRoot--homeV2 .coreMenuLobbyRow {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 4fr);
+  align-items: start;
+  gap: 12px;
+}
+#root .coreMenuRoot--homeV2 .coreMenuRightColumn .coreMenuLobbyRow .coreMenuPassPreview {
+  width: 100% !important;
+  align-self: start;
+  justify-self: end;
+  container-type: inline-size;
+}
+#root .coreMenuRoot--homeV2 .coreMenuLobbyRow .coreMenuPassCopy {
+  width: 54%;
+  max-width: 54%;
+  gap: clamp(2px, 1cqw, 7px);
+}
+#root .coreMenuRoot--homeV2 .coreMenuLobbyRow .coreMenuPassCopy h2 {
+  font-size: clamp(12px, 3.8cqw, 27px) !important;
+}
+#root .coreMenuRoot--homeV2 .coreMenuLobbyRow :is(.coreMenuPassCopy p, .coreMenuPassRewards, .coreMenuPassEyebrow) {
+  font-size: clamp(8px, 2.2cqw, 12px);
+}
+.serverLobby { min-width: 0; padding: 8px; font-size: 9px; line-height: 1.65; overflow-wrap: anywhere; }
+.serverLobby h2 { margin: 0 0 6px; font-size: 11px; }
+.serverLobby p { margin: 4px 0; }
+.serverLobby a { color: var(--pixel-focus); text-decoration: underline; }
+.serverLobbyLog { height: clamp(100px, 16vh, 220px); overflow-y: auto; overscroll-behavior: contain; }
+.serverLobbyLog article { padding: 4px 0; }
+.serverLobbyIdentity, .serverLobbyActions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.serverLobbyIdentity button { padding: 0; border: 0; background: none; text-align: left; color: var(--pixel-focus); cursor: pointer; }
+.serverLobbyIdentity button:disabled { color: inherit; cursor: default; }
+.serverLobbyAvatar { width: 24px; height: 24px; object-fit: cover; }
+.serverLobby .frChatCompose { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
+.serverLobby .frChatCompose input { flex: 1 1 90px; min-width: 0; padding: 3px; }
+.serverLobby .frEmotePicker { z-index: 20; }
+@media (max-width: 1050px) {
+  #root .coreMenuRoot--homeV2 .coreMenuLobbyRow { grid-template-columns: minmax(0, 1fr); }
+  #root .coreMenuRoot--homeV2 .coreMenuRightColumn .coreMenuLobbyRow .coreMenuPassPreview { justify-self: center; }
+}

@@ -21,7 +21,7 @@ import {
   subscribeTriadRoom, type TriadEvent, type TriadRoom,
 } from "../../services/triadRooms";
 import { TriadPixelFxLayer, buildTriadVisualEvents, type TriadVisualEvent } from "./TriadPixelFxLayer";
-import { PlayerPortrait, usePlayerTitle } from "../../features/PlayerIdentity";
+import { PlayerPortrait } from "../../features/PlayerIdentity";
 import "./triad-arena.css";
 
 const cardBack = "/cards/card-back.png";
@@ -92,7 +92,6 @@ export default function TriadMatchPage() {
   const ownedCards = useGameStore((s) => s.ownedCards);
   const deckIds = useGameStore((s) => s.deckIds);
   const playerName = useGameStore((s) => s.playerName);
-  const { selected: title } = usePlayerTitle();
   const willUpgrades = useGameStore((s) => s.willUpgrades);
   const willStats = useMemo(() => getWillStatsFromUpgrades(willUpgrades), [willUpgrades]);
   const ownLoadout = useMemo(() => playerLoadout(playerName, ownedCards, deckIds, willStats),
@@ -312,7 +311,7 @@ export default function TriadMatchPage() {
   };
   const section = (owner: TriadSeat, side: "left" | "right" | "bottom") => (
     <div className={"triad-player-block is-" + side + (match.active === owner ? " is-active" : "")}>
-      <div className="triad-player-title" data-vfx-anchor={"triad-hero-" + owner}>{owner === seat ? <><PlayerPortrait size="tiny" className="frTriadPlayerAvatar" /><RankBadge /><small>{title.label}</small></> : null}{match.players[owner].name} <b>HP {match.players[owner].hp}</b>
+      <div className="triad-player-title" data-vfx-anchor={"triad-hero-" + owner}>{owner === seat ? <><PlayerPortrait size="tiny" className="frTriadPlayerAvatar" /><RankBadge /></> : null}{match.players[owner].name} <b>HP {match.players[owner].hp}</b>
         <b className="triadShieldStat"><PixelIcon icon="shield" />{match.players[owner].shield}</b>
         <b>ПОБЕДЫ {match.players[owner].victories}/{TRIAD_VICTORIES_TO_WIN}</b></div>
       <div className="triadWillStatus">

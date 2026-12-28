@@ -116,9 +116,8 @@ async function testViewport(width,height) {
     await go(page,"/profile",".frAppearancePanel");
     const panel=page.locator(".frAppearancePanel");
     const avatar=panel.getByRole("button",{name:"Аватар 03",exact:true});
-    await avatar.click();
-    assert.equal(await avatar.getAttribute("aria-pressed"),"true");
-    const avatarPosition=await panel.locator(".frPortraitAvatarArt").getAttribute("style");
+    assert.equal(await avatar.isDisabled(),true);
+    assert.equal(await panel.locator(".frPlayerPortrait > img").count(),0);
     assert.equal(await panel.locator(".frAppearanceGrid").count(),1);
     await panel.getByRole("tab",{name:"РАМКИ"}).click();
     assert.equal(await panel.getByRole("button",{name:"Аватар 03",exact:true}).count(),0);
@@ -126,22 +125,14 @@ async function testViewport(width,height) {
     await frame.click();
     assert.equal(await frame.getAttribute("aria-pressed"),"false");
     assert.equal(await panel.locator(".frPlayerPortrait").getAttribute("data-frame"),"pixel-frame-05");
-    assert.equal(await panel.locator(".frPortraitAvatarArt").getAttribute("style"),avatarPosition);
-    await panel.scrollIntoViewIfNeeded();
     await shot(page,tag+"-profile-frames",width===390);
     await page.reload();
     await panel.waitFor();
-    assert.equal(await avatar.getAttribute("aria-pressed"),"true");
+    assert.equal(await avatar.isDisabled(),true);
     assert.equal(await panel.locator(".frPlayerPortrait").getAttribute("data-frame"),"pixel-frame-01");
+    assert.equal(await page.locator(".frProfileBannerSettings").count(),0);
+    assert.equal(await panel.locator("input[type=file]").count(),0);
     await shot(page,tag+"-profile-avatars",width===390);
-    assert.equal(await page.locator(".frProfileBannerSettings").count(),1);
-    const image=await page.evaluate(()=>{const c=document.createElement("canvas");c.width=c.height=64;
-      const ctx=c.getContext("2d");ctx.fillStyle="#ce8241";ctx.fillRect(0,0,64,64);return c.toDataURL("image/png");});
-    await panel.locator("input[type=file]").setInputFiles({name:"qa-avatar.png",mimeType:"image/png",buffer:Buffer.from(image.split(",")[1],"base64")});
-    await panel.locator(".frPlayerPortrait > img").waitFor();
-    await page.reload();
-    await panel.locator(".frPlayerPortrait > img").waitFor();
-    assert.equal(await panel.locator(".frPlayerPortrait").getAttribute("data-frame"),"pixel-frame-01");
     section="shared-background";
     await page.clock.install();
     await page.reload();
@@ -213,7 +204,7 @@ async function testViewport(width,height) {
     assert.equal(await page.locator(".coreShell").evaluate(el=>getComputedStyle(el).visibility),"hidden");
     await shot(page,tag+"-background-pack-opening");
     assert.deepEqual(errors,[],"uncaught browser errors");
-    console.log("PASS",tag, "passport front/back/drag and foil; profile tabs, upload and persistence; all scene routes and cycle");
+    console.log("PASS",tag, "passport front/back/drag and foil; profile tabs and locked avatars; all scene routes and cycle");
   } catch(error) {
     failures.push(tag+" / "+section+": "+String(error.stack??error));
     await page.screenshot({path:evidence+"/"+tag+"-failure.png",fullPage:true}).catch(()=>undefined);
