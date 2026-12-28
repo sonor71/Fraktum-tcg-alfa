@@ -6,7 +6,7 @@ import { RARITY_ORDER } from "../game/cards";
 import { getAvailableWillUpgradePoints, getXpRequiredForLevel, useGameStore, type OwnedCard } from "../useGameStore";
 import { AVATARS, BANNERS, FRAMES, PixelAtlasTile, PlayerPortrait, PlayerIdentityChip, avatarValue, avatarIndex, useIdentity, usePlayerTitle, TITLES, type BannerId, type FrameId } from "../features/PlayerIdentity";
 
-import { RankBadge, RANKS, useRankPreview, type RankId } from "../features/PlayerRanks";
+import { RankBadge } from "../features/PlayerRanks";
 import { equipProfileFrame, STARTER_FRAME, useProfileCosmetics } from "../features/profileCosmetics";
 import { PixelExperienceBar } from "../ui/PixelExperienceBar";
 type Tab = "appearance" | "cards" | "progress";
@@ -34,7 +34,6 @@ export default function Profile(){
   const [appearanceCategory,setAppearanceCategory]=useState<"avatars"|"frames">("avatars");
   const { selected: title, available: titles }=usePlayerTitle();
   const setTitle=useIdentity(s=>s.setTitle);
-  const rank=useRankPreview(s=>s.rank),setRank=useRankPreview(s=>s.setRank);
   const selectedAvatarIndex=avatarIndex(avatar);
   const usingFallbackAvatar=!avatar||avatar==="/vite.svg"||avatar.startsWith("/ui/fraktum/icons/");
   const displayedAvatarIndex=selectedAvatarIndex??(usingFallbackAvatar?0:null);
@@ -117,7 +116,7 @@ export default function Profile(){
             </option>)}
           </select>
         </label>
-        <h3>РАНГ АККАУНТА</h3><RankBadge /><div className="frRankPreview"><RankBadge rank={rank}/><select aria-label="Предпросмотр статуса" value={rank} onChange={e=>setRank(e.target.value as RankId)}>{RANKS.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></div><p className="frHint">Локальный предпросмотр. Платные и служебные статусы назначаются сервером.</p>
+        <section aria-label="Ранг аккаунта"><h3>РАНГ АККАУНТА</h3><RankBadge /></section>
         <section className="frProfileBannerSettings" aria-label="Фон профиля">
         <h3>ФОН ПРОФИЛЯ</h3>
         <div className="frBannerPicker">{BANNERS.map(item=><button key={item.id} data-banner={item.id} type="button"
