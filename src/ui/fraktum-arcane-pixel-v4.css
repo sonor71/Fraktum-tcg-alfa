@@ -1,9 +1,4 @@
-/* FRAKTUM / PIXEL PURGE v4 — NOV 17 2026
-   A unified original sprite-based skin replaces the scattered CSS-drawn
-   wood/gold/glass elements across gameplay, shops, profile, clubs and HUD.
-   Palette-recoloured real bitmaps: see public/ui/fraktum/arcane/LICENSE_AND_SOURCES.md.
-   Pixel art surfaces use true PNG 9-slice 'fill' from a dark kit, not yellow PNGs.
-   CSS still handles sizing, responsiveness, typography and game interactions. */
+/* Shared game skin. Battle slots, tokens and meters keep their specialized artwork. */
 :root {
   --arc-bg:#0d111d;
   --arc-surface:#161d30;
@@ -12,14 +7,14 @@
   --arc-cyan:#91e7e6;
   --arc-gold:#ffe4a4;
   --arc-line:#628eac;
-  --arc-font:"Press Start 2P","Courier New",monospace;
-  --arc-body:"Courier New",Consolas,monospace;
+  --arc-font:var(--pixel-font);
+  --arc-body:var(--pixel-font);
   --arc-panel:url("/ui/fraktum/arcane/panel_window.png");
   --arc-inset:url("/ui/fraktum/arcane/panel_sunken.png");
   --arc-button:url("/ui/fraktum/arcane/button_idle.png");
   --arc-slot:url("/ui/fraktum/arcane/slot_idle.png");
 }
-html,body,#root{min-height:100%;background:#0d111d !important;color:var(--arc-ink) !important;}
+html,body,#root{min-height:100%;background:#0d111d !important;color:var(--arc-ink) !important;font-family:var(--pixel-font);}
 body{overscroll-behavior-y:none;}
 #root {isolation:isolate;}
 #root * {box-sizing:border-box;}
@@ -43,8 +38,17 @@ body{overscroll-behavior-y:none;}
  outline:2px solid #a8f3e6 !important;outline-offset:3px !important;
 }
 
-#root :is(.coreMenuPanel,
-.glass-panel,
+#root :is(.glass-panel,
+.coreMenuNews,
+.frClubsHero,
+.frChatBubble,
+.fpProgressInfo,
+.fpRailSection,
+.fpDetail,
+.fpDiscs,
+.fpRevealPanel,
+.fpNotice,
+.frEmotePicker,
 .invTabletV2,
 .invCraftPanelV2,
 .invCardSheet,
@@ -132,10 +136,10 @@ body{overscroll-behavior-y:none;}
 .leaderRow,
 .friendCard,
 .questCard) {
-border:8px solid transparent !important;
-border-image-source:url("/ui/fraktum/arcane/panel_window.png") !important;
-border-image-slice:9 fill !important;
-border-image-width:10px !important;
+border:5px solid transparent !important;
+border-image-source:var(--pixel-panel-art) !important;
+border-image-slice:5 fill !important;
+border-image-width:5px !important;
 border-image-repeat:stretch !important;
 background:none !important;
 background-color:transparent !important;
@@ -146,11 +150,12 @@ image-rendering:pixelated !important;
 color:#ebf3f1 !important;text-shadow:none !important;
 }
 
-#root :is(.coreMenuAction,
-.coreNavButton,
-.coreMenuSettings,
-.coreSettings,
-.playActionBtn,
+#root :is(.playActionBtn,
+.fpBack,
+.fpDiscChoice,
+.fpRevealClose,
+.fpRevealOpenPack,
+.clubTabs button,
 .playTutorialToggle,
 .invV2Tabs button,
 .invDeckBtn,
@@ -195,10 +200,10 @@ color:#ebf3f1 !important;text-shadow:none !important;
 .shopRoot button,
 .marketRoot button,
 .playRoot button) {
-border:8px solid transparent !important;
-border-image-source:url("/ui/fraktum/arcane/button_idle.png") !important;
-border-image-slice:4 10 4 10 fill !important;
-border-image-width:6px 12px !important;
+border:5px solid transparent !important;
+border-image-source:var(--pixel-control-art) !important;
+border-image-slice:6 8 fill !important;
+border-image-width:5px !important;
 border-image-repeat:stretch !important;
 background:none !important;
 background-color:transparent !important;
@@ -234,10 +239,9 @@ image-rendering:pixelated !important;
 .triad-page button:hover:not(:disabled),
 .hpo-root button:hover:not(:disabled),
 .utilityDrawer button:hover:not(:disabled)) {
-border-image-source:url("/ui/fraktum/arcane/button_hover.png") !important;
+border-image-source:var(--pixel-control-art) !important;
   color:#ffffff !important;
-  filter:none !important;
-  transform:translateY(-1px) !important;
+  filter:brightness(1.15);
 }
 
 #root :is(.coreMenuAction:active:not(:disabled),
@@ -252,8 +256,8 @@ border-image-source:url("/ui/fraktum/arcane/button_hover.png") !important;
 .frItemsPage button:active:not(:disabled),
 .matchPage button:active:not(:disabled),
 .triad-page button:active:not(:disabled)) {
-border-image-source:url("/ui/fraktum/arcane/button_pressed.png") !important;
-  transform:translateY(2px) !important;
+border-image-source:var(--pixel-control-art) !important;
+  filter:brightness(.85);
 }
 
 #root :is(.coreMenuAction:disabled,
@@ -268,7 +272,7 @@ border-image-source:url("/ui/fraktum/arcane/button_pressed.png") !important;
 .frItemsPage button:disabled,
 .matchPage button:disabled,
 .triad-page button:disabled) {
-border-image-source:url("/ui/fraktum/arcane/button_disabled.png") !important;
+border-image-source:var(--pixel-control-art) !important;
   opacity:.57 !important;cursor:not-allowed !important;
 }
 
@@ -287,9 +291,9 @@ border-image-source:url("/ui/fraktum/arcane/button_disabled.png") !important;
 .hpo-actionButtonPrimary,
 .frClubIntro form button,
 .frChatCompose button) {
-border-image-source:url("/ui/fraktum/arcane/button_gold.png") !important;
-  border-image-slice:4 10 4 10 fill !important;
-  border-image-width:6px 12px !important;
+border-image-source:var(--pixel-control-art) !important;
+  border-image-slice:6 8 fill !important;
+  border-image-width:5px !important;
   color:#fff4d7 !important;
   text-shadow:1px 1px #1a1519 !important;
   filter:none !important;
@@ -297,6 +301,9 @@ border-image-source:url("/ui/fraktum/arcane/button_gold.png") !important;
 
 #root :is(.frProfilePage input,
 .frProfilePage textarea,
+.frProfilePage select,
+.deckRoot input,
+.deckRoot select,
 .frClubsPage input,
 .frItemsPage input,
 .invSearch input,
@@ -318,10 +325,10 @@ border-image-source:url("/ui/fraktum/arcane/button_gold.png") !important;
 .frCardPicker input,
 .frFieldLabel input,
 .frFieldLabel textarea) {
-border:8px solid transparent !important;
-border-image-source:url("/ui/fraktum/arcane/input_field.png") !important;
-border-image-slice:4 10 4 10 fill !important;
-border-image-width:5px 10px !important;
+border:5px solid transparent !important;
+border-image-source:var(--pixel-control-art) !important;
+border-image-slice:6 8 fill !important;
+border-image-width:5px !important;
 border-image-repeat:stretch !important;
 background:none !important;
 background-color:transparent !important;
@@ -330,10 +337,10 @@ box-shadow:none !important;
 backdrop-filter:none !important;
 image-rendering:pixelated !important;
 
- background-color:#131b2c !important;
+ color-scheme:dark;
  color:#e8f7f1 !important;
  min-height:37px !important;padding:7px 11px !important;
- font-size:13px !important;
+ font-size:11px !important;
  box-shadow:none !important;
 
 }
@@ -350,7 +357,6 @@ image-rendering:pixelated !important;
 .frItemTile,
 .frShowcaseSlot,
 .frCardPickerGrid button,
-.frFrameGrid button,
 .frTitlePicker button,
 .matchBoardSlot,
 .matchBonusSlot,
@@ -384,7 +390,6 @@ color:#e5f1f2 !important;
 .deckMainSlot.is-selected,
 .deckBoostSlot.is-selected,
 .frShowcaseSlot:hover,
-.frFrameGrid button.is-selected,
 .frTitlePicker button.is-selected,
 .frItemTile.is-selected,
 .matchBoardSlot.is-valid,
@@ -491,9 +496,7 @@ border:5px solid transparent !important;
  border-radius:0 !important; box-shadow:none !important;
 }
 
-#root :is(.coreShellHeader,
-.coreMenuHeading,
-.matchHeader,
+#root :is(.matchHeader,
 .triad-topbar,
 .hpo-brandBlock) {
 background-image:url("/ui/fraktum/arcane/titlebar.png") !important;

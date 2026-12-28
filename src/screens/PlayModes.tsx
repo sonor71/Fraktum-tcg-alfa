@@ -54,7 +54,7 @@ export default function PlayModes() {
           <div className="playCardGlow" aria-hidden="true" />
           <div className="playCardInner">
             <div className="playCardTop">
-              <span className="playBadge isOpen">ТРЕНИРОВКА</span>
+              <span className="playBadge pixel-line isOpen">ТРЕНИРОВКА</span>
               <span className="playModeLine" />
             </div>
             <div className="playTextBlock">
@@ -82,7 +82,7 @@ export default function PlayModes() {
           <div className="playCardGlow" aria-hidden="true" />
           <div className="playCardInner">
             <div className="playCardTop">
-              <span className="playBadge isOpen">PVP BETA</span>
+              <span className="playBadge pixel-line isOpen">PVP BETA</span>
               <span className="playModeLine" />
             </div>
             <div className="playTextBlock">
@@ -100,7 +100,7 @@ export default function PlayModes() {
         <section data-layout-id="triad" className="playCard playCardV2 isOpen">
           <div className="playCardGlow" aria-hidden="true" />
           <div className="playCardInner">
-            <div className="playCardTop"><span className="playBadge isOpen">НОВЫЙ РЕЖИМ</span><span className="playModeLine" /></div>
+            <div className="playCardTop"><span className="playBadge pixel-line isOpen">НОВЫЙ РЕЖИМ</span><span className="playModeLine" /></div>
             <div className="playTextBlock">
               <h2 className="playModeTitle">1×1×1 • БОТЫ</h2>
               <div className="playModeSubtitle">три игрока, каждый сам за себя</div>
@@ -112,7 +112,7 @@ export default function PlayModes() {
         <section data-layout-id="friends" className="playCard playCardV2 isOpen is-ranked">
           <div className="playCardGlow" aria-hidden="true" />
           <div className="playCardInner">
-            <div className="playCardTop"><span className="playBadge isOpen">ПРИВАТНЫЙ МАТЧ</span><span className="playModeLine" /></div>
+            <div className="playCardTop"><span className="playBadge pixel-line isOpen">ПРИВАТНЫЙ МАТЧ</span><span className="playModeLine" /></div>
             <div className="playTextBlock">
               <h2 className="playModeTitle">1×1×1 • ДРУЗЬЯ</h2>
               <div className="playModeSubtitle">комната по коду для троих</div>

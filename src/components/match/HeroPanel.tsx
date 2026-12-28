@@ -1,3 +1,4 @@
+import { RankBadge } from "../../features/PlayerRanks";
 import type { CSSProperties } from "react";
 import type { CardInstance, PlayerState } from "../../game/core/types";
 import { BonusSlots } from "./BonusSlots";
@@ -153,7 +154,7 @@ export function HeroPanel({ player, label, alignment = "left" }: HeroPanelProps)
       <header className="matchHeroIdentity">
         {player.id === "player" ? <PlayerPortrait size="tiny" className="frMatchPlayerAvatar" /> : null}
         <div className="matchHeroIdentityText">
-          <span className="matchHeroRank">{player.id === "player" ? ownTitle : getHeroSubtitle(player)}</span>
+          <span className="matchHeroRank">{player.id === "player" ? <><RankBadge /> {ownTitle}</> : getHeroSubtitle(player)}</span>
           <h2>{label}</h2>
           <small>{heroTitle}</small>
         </div>

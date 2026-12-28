@@ -30,10 +30,22 @@ async function profilePage(credential, response, suffix = "") {
     const url = new URL(route.request().url());
     if (url.origin === base) return route.continue();
     if (url.origin === tatnet) {
-      const row = { path: url.pathname, userId: url.searchParams.get("id"), method: route.request().method(),
+      const row = { path: url.pathname, userId: url.searchParams.get("id") ?? url.searchParams.get("user_id"), method: route.request().method(),
         authorization: route.request().headers().authorization };
       requests.push(row);
       if (layoutReads.has(row.path)) return route.fulfill({ json: layoutReads.get(row.path) });
+      if (row.path === "/rest/v1/fraktum_profile_frames") {
+        return route.fulfill({ json: response.frames ?? [] });
+      }
+      if (row.path === "/rest/v1/fraktum_profile_cosmetics") {
+        return route.fulfill({ json: response.cosmetics ? [response.cosmetics] : [] });
+      }
+      if (row.path === "/rest/v1/rpc/fraktum_equip_profile_frame") {
+        const requested = route.request().postDataJSON().requested_frame;
+        assert.equal(requested, "pixel-frame-05");
+        response.cosmetics.frame_id = requested;
+        return route.fulfill({ json: requested });
+      }
       return route.fulfill({ json: response.profile, status: response.status ?? 200,
         headers: { "Access-Control-Allow-Origin": base } });
     }
@@ -66,7 +78,11 @@ try {
   assert.deepEqual(guest.errors, []);
   await guest.page.close();
 
-  const profile = { profile: [{ id: a, display_name: "Тестовый игрок A", username: "qa_a", avatar_url: avatar }] };
+  const profile = {
+    profile: [{ id: a, display_name: "Тестовый игрок A", username: "qa_a", avatar_url: avatar }],
+    frames: [{ frame_id: "pixel-frame-05" }],
+    cosmetics: { frame_id: null, rank_id: "pro" },
+  };
   const authorized = await profilePage(makeCredential(a), profile, "?fraktumMode=tatnet");
   const { page, requests, errors } = authorized;
   const name = page.getByRole("textbox", { name: "НИКНЕЙМ" });
@@ -77,17 +93,32 @@ try {
   const save = await page.evaluate(key => JSON.parse(localStorage.getItem(key)).state, storage);
   assert.deepEqual([save.coins, save.premium, save.xp, save.battlePassXp], [731, 17, 201, 76]);
   assert.equal(save.ownedCards[0].instanceId, "WRL-046-000001");
+  await page.locator(".frProfileHero .frRankBadge[alt='Про']").waitFor();
+  await page.getByRole("tab", { name: "РАМКИ" }).click();
+  await page.getByRole("button", { name: "Рамка 05", exact: true }).click();
+  await page.locator(".frProfileHero .frPlayerPortrait[data-frame='pixel-frame-05']").waitFor();
+  assert.equal(await page.getByRole("button", { name: "Рамка 06", exact: true }).getAttribute("data-locked"), "true");
   profile.profile[0].display_name = "Обновлённое имя";
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.locator(".frProfilePage").waitFor();
   assert.equal(await name.inputValue(), "Обновлённое имя");
+  await page.locator(".frProfileHero .frPlayerPortrait[data-frame='pixel-frame-05']").waitFor();
   assert(requests.filter(row => row.path === "/rest/v1/profiles").length >= 2);
   assert(requests.every(row => row.authorization === "Bearer qa.account.signature" && (
     (row.path === "/rest/v1/profiles" && row.method === "GET" && row.userId === "eq." + a) ||
-    (layoutReads.has(row.path) && row.method === "POST")
+    (layoutReads.has(row.path) && row.method === "POST") ||
+    (["/rest/v1/fraktum_profile_frames", "/rest/v1/fraktum_profile_cosmetics"].includes(row.path) && row.method === "GET" && row.userId === "eq." + a) ||
+    (row.path === "/rest/v1/rpc/fraktum_equip_profile_frame" && row.method === "POST")
   )));
   assert.deepEqual(errors, []);
   await page.close();
+
+  const second = await profilePage(makeCredential(b), { profile: [{ id: b, display_name: "Тестовый игрок B" }] }, "?fraktumMode=tatnet");
+  await second.page.locator(".frProfileHero .frPlayerPortrait[data-frame='pixel-frame-01']").waitFor();
+  await second.page.locator(".frProfileHero .frRankBadge[alt='Игрок']").waitFor();
+  await second.page.getByRole("tab", { name: "РАМКИ" }).click();
+  assert.equal(await second.page.getByRole("button", { name: "Рамка 05", exact: true }).getAttribute("data-locked"), "true");
+  await second.page.close();
 
   const mismatch = await profilePage(makeCredential(a), { profile: [{ id: b, display_name: "Другой аккаунт" }] }, "?fraktumMode=tatnet");
   await mismatch.page.getByRole("heading", { name: "Не удалось подключить аккаунт" }).waitFor();
@@ -102,7 +133,7 @@ try {
     assert.deepEqual(denied.errors, []);
     await denied.page.close();
   }
-  console.log("PASS TCG guest, TatNet identity and read-only profile refresh, preserved progress, mismatch and expired session");
+  console.log("PASS TCG guest, TatNet identity, preserved progress, account-scoped frames and rank, mismatch and expired session");
 } finally {
   await browser.close();
 }

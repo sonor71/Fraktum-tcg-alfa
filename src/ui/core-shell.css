@@ -115,3 +115,30 @@
     flex: 1 1 120px;
   }
 }
+
+#root .coreShell .coreShellHeader {
+  background: none !important;
+  border-image: var(--pixel-line-art) 3 2 fill / 3px stretch !important;
+  border-width: 3px;
+  box-shadow: none !important;
+  gap: clamp(7px, 1.1vw, 18px);
+}
+#root .coreShellHeader :is(.coreBrand, .coreNavButton) {
+  background: var(--pixel-menu-button) center / 100% 100% no-repeat !important;
+  border: 0 !important;
+  border-image: none !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  image-rendering: pixelated;
+}
+#root .coreShellHeader :is(.coreBrand, .coreNavButton):hover { filter: brightness(1.15); }
+#root .coreShellHeader :is(.coreBrand, .coreNavButton):active { background-image: var(--pixel-menu-pressed) !important; }
+#root .coreShellHeader .coreSettings { display: grid; place-items: center; padding: 0 !important; font-size: 19px; }
+#root .coreShellHeader .coreNavButton.is-active { color: var(--pixel-focus); }
+@media (max-width: 700px) {
+  #root .coreShell .coreShellHeader { position: relative; }
+  #root .coreShellHeader .coreNav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #root .coreShellHeader .coreNavButton { min-width: 0 !important; padding: 6px 2px !important; font-size: 8px !important; }
+  #root .coreShellHeader .coreNavButton::before { display: none !important; }
+  #root .coreShellHeader .coreBrand { min-width: min(96px, 30vw) !important; }
+}

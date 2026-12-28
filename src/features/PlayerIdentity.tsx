@@ -1,5 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { RankBadge } from "./PlayerRanks";
+import { STARTER_FRAME, useProfileCosmetics } from "./profileCosmetics";
 import { useGameStore } from "../useGameStore";
 
 /** 64px tiles from the 512x256 atlas created from the user's profile ZIP. */
@@ -76,7 +78,6 @@ type IdentityState = {
   title: TitleId;
   bio: string;
   musicTrack: MusicTrack;
-  setFrame: (id: FrameId) => void;
   setBanner: (id: BannerId) => void;
   setTitle: (id: TitleId) => void;
   setBio: (text: string) => void;
@@ -89,7 +90,6 @@ export const useIdentity = create<IdentityState>()(
   persist((set) => ({
     frame: "pixel-frame-01", banner: "night", title: "wanderer", bio: "",
     musicTrack: "cycle",
-    setFrame: (frame) => set({ frame }),
     setBanner: (banner) => set({ banner }),
     setTitle: (title) => set({ title }),
     setBio: (bio) => set({ bio: bio.slice(0, 140) }),
@@ -106,14 +106,16 @@ type PortraitProps = {
   size?: "tiny" | "small" | "large";
   className?: string;
   showTitle?: boolean;
+  previewFrame?: FrameId;
 };
-export function PlayerPortrait({ size = "small", className = "", showTitle = false }: PortraitProps) {
+export function PlayerPortrait({ size = "small", className = "", showTitle = false, previewFrame }: PortraitProps) {
   const avatar = useGameStore((state) => state.avatar);
   const playerName = useGameStore((state) => state.playerName);
   const level = useGameStore((state) => state.level);
   const wins = useGameStore((state) => state.wins);
   const cardCount = useGameStore((state) => state.ownedCards.length);
-  const frame = useIdentity((state) => state.frame);
+  const selectedFrame = useProfileCosmetics((state) => state.frame);
+  const frame = previewFrame ?? selectedFrame ?? STARTER_FRAME;
   const selectedTitle = useIdentity((state) => state.title);
   const validTitle = canUseTitle(selectedTitle, level, wins, cardCount) ? selectedTitle : "wanderer";
   const title = TITLES.find((item) => item.id === validTitle)?.label ?? "Искатель";
@@ -144,9 +146,9 @@ export function PlayerIdentityChip({ compact = false }: { compact?: boolean }) {
   const titleId = canUseTitle(selectedTitle, level, wins, cards) ? selectedTitle : "wanderer";
   const title = TITLES.find((item) => item.id === titleId)?.label ?? "Искатель";
   return (
-    <span className={"frIdentityChip" + (compact ? " is-compact" : "")}>
+    <span className={"frIdentityChip pixel-profile" + (compact ? " is-compact" : "")}>
       <PlayerPortrait size={compact ? "tiny" : "small"} />
-      <span className="frIdentityText"><strong>{name || "Игрок FRAKTUM"}</strong><small>{title} · LVL {level}</small></span>
+      <span className="frIdentityText"><strong>{name || "Игрок FRAKTUM"}</strong><small>{title} · LVL {level}</small><RankBadge /></span>
     </span>
   );
 }

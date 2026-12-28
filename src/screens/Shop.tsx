@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PACKS, type PackMeta } from "../data/packs";
 import { useGameStore } from "../useGameStore";
+import "./shop.css";
 
 function PackCard({ pack, onBuy }: { pack: PackMeta; onBuy: (pack: PackMeta, save?: boolean) => void }) {
   const [artSrc, setArtSrc] = useState(pack.artSrc);
@@ -22,7 +23,6 @@ function PackCard({ pack, onBuy }: { pack: PackMeta; onBuy: (pack: PackMeta, sav
 
         <div className="packNameWrap">
           <div className="packName" data-ui-label="Название товара" title={pack.title}>{pack.title}</div>
-          <div className="line lineShort" />
         </div>
       </div>
 
@@ -32,7 +32,6 @@ function PackCard({ pack, onBuy }: { pack: PackMeta; onBuy: (pack: PackMeta, sav
         <div className="packInfoBlock">
           <div className="packInfoText" data-ui-label="Описание товара">{pack.description}</div>
           <div className="packPrice" data-ui-label="Цена товара">{pack.price} монет</div>
-          <div className="line lineLong" />
         </div>
       </div>
     </div>

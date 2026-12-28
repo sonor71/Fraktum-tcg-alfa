@@ -1,0 +1,52 @@
+name: Global visual QA
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'public/ui/fraktum/**'
+      - 'public/custom/ranks/**'
+      - 'scripts/check-global-visual.mjs'
+      - 'scripts/scene-qa-fixtures.mjs'
+      - '.github/workflows/global-visual-qa.yml'
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Package test build for review
+        run: |
+          mkdir -p acceptance
+          (cd dist && zip -qr ../acceptance/fraktum-visual-qa.zip .)
+          (cd acceptance && sha256sum fraktum-visual-qa.zip > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fraktum-visual-qa-build
+          path: acceptance/
+          retention-days: 14
+      - name: Install Chromium
+        run: |
+          runner="$RUNNER_TEMP/visual-runner"
+          npm install --prefix "$runner" --no-audit --no-fund playwright@1.65.1
+          "$runner/node_modules/.bin/playwright" install --with-deps chromium
+          echo "SCENE_RUNNER_DIR=$runner" >> "$GITHUB_ENV"
+      - name: Check production build at eight viewports
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4175 > "$RUNNER_TEMP/visual-vite.log" 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4175/ > /dev/null && break; sleep 1; done
+          node scripts/check-global-visual.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fraktum-visual-qa-screenshots
+          path: ui-scene-evidence/global/
+          if-no-files-found: warn
+          retention-days: 14

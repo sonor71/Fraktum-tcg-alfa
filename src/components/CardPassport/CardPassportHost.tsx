@@ -237,7 +237,7 @@ export function CardPassportHost() {
         aria-modal="true"
         aria-label={`Паспорт карты ${card.name}`}
       >
-        <header className="fraktumPassport__topbar">
+        <header className="fraktumPassport__topbar pixel-line">
           <div className="fraktumPassport__code" title={card.code}>
             {card.code}
           </div>
@@ -248,7 +248,7 @@ export function CardPassportHost() {
           </div>
 
           <button
-            className="fraktumPassport__close"
+            className="fraktumPassport__close pixel-icon"
             type="button"
             onClick={close}
             aria-label="Закрыть паспорт карты"

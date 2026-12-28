@@ -22,13 +22,17 @@ import SeasonCardsPreview from "./screens/SeasonCardsPreview";
 import { initializeLauncherConnection } from "./services/supabaseClient";
 import { syncUnifiedFraktumIdentityToGame } from "./services/fraktumCloudSync";
 import Shell from "./ui/shell";
+import { loadProfileCosmetics } from "./features/profileCosmetics";
 
 const HomeLayoutEditor = lazy(() => import("./features/homeLayout/Editor"));
 
 let bootPromise: Promise<void> | null = null;
 function boot() {
   bootPromise ??= (async () => {
-    if (await initializeLauncherConnection()) await syncUnifiedFraktumIdentityToGame();
+    if (await initializeLauncherConnection()) {
+      const identity = await syncUnifiedFraktumIdentityToGame();
+      if (identity) void loadProfileCosmetics(identity.userId);
+    }
   })().catch(error => { bootPromise = null; throw error; });
   return bootPromise;
 }

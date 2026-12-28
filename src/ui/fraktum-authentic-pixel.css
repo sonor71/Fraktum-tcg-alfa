@@ -38,7 +38,7 @@ html,body,#root,.coreShell{
 :where(
 .coreMenuPanel,.glass-panel,.playCardV2,.invTabletV2,.invCraftPanelV2,
 .deckLeft,.deckRight,.deckLeftBlock,.deckDemoPool,.deckMainSlot,
-.deckCharSlot,.deckBoostSlot,.shopCard,.packInfoBlock,.currencyCard,
+.deckCharSlot,.deckBoostSlot,.shopCard,.currencyCard,
 .marketHero,.marketStats,.marketInventoryPanel,.marketCatalogPanel,
 .marketAuctionsPanel,.marketCreatePanel,.marketSelectedCard,.marketInventoryCard,
 .marketPurchasePanel,.marketPurchaseEstimate,.auctionRow,.marketBackendNote,
