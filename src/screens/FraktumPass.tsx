@@ -309,7 +309,10 @@ export default function FraktumPass() {
         {reveal.chestDrop ? null : <strong>{reveal.cardName ?? kindLabel(reveal.reward)}</strong>}
         {reveal.reward.kind === "pack" ? <button type="button" className="fpRevealOpenPack"
           onClick={() => navigate("/inventory", { state: { view: "items" } })}>МОИ ПАКИ В ИНВЕНТАРЕ</button> : null}
-        <button type="button" className="fpRevealClose" onClick={() => rewardDialog.current?.close()} autoFocus>ПРОДОЛЖИТЬ</button>
+        <button type="button" className="fpRevealClose" onClick={event => {
+          // A reward can open the dialog between the clicks of a double-click.
+          if (event.detail <= 1) rewardDialog.current?.close();
+        }} autoFocus>ПРОДОЛЖИТЬ</button>
       </div>
     </dialog> : null}
   </section>;
