@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import PassportArtwork from "../components/CardPassport/PassportArtwork";
 import { useLayoutRoot } from "../features/homeLayout/surface";
 import { AUCTION_HOUSE_FEE_RATE, useGameStore } from "../useGameStore";
+import { PlayerMarket } from "../features/PlayerTrading";
+import { useProfileCosmetics } from "../features/profileCosmetics";
 import type { AuctionListing, OwnedCard } from "../game/types";
 import "./market.css";
 
@@ -82,6 +84,7 @@ function AuctionRow({
 
 export default function Market() {
   const layoutRoot = useLayoutRoot();
+  const user = useProfileCosmetics(state => state.userId);
   const listings = useGameStore(state => state.auctionListings);
   const claim = useGameStore(state => state.claimAuctionResult);
   const [notice, setNotice] = useState("");
@@ -96,10 +99,11 @@ export default function Market() {
     <header data-layout-id="hero" className="marketHero">
       <div>
         <h1>Маркет игроков</h1>
-        <p>Покупка и продажа станут доступны после подключения серверной коллекции и Premium.</p>
+        <p>Покупка и продажа карт за Premium между игроками.</p>
       </div>
       <Link to="/">В меню</Link>
     </header>
+    {user ? <PlayerMarket key={user} user={user} /> : <p>Открой игру через Fraktum Launcher, чтобы увидеть лоты игроков.</p>}
     {notice && <p className="marketNotice" role="status">{notice}</p>}
     <section data-layout-id="auctions" className="marketAuctionsPanel">
       <div className="marketPanelHead"><h2>Прежние аукционы</h2><strong>{listings.length}</strong></div>

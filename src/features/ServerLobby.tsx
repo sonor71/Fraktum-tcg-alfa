@@ -158,6 +158,7 @@ export default function ServerLobby() {
         <button type="button" className="pixel-control" disabled={busy} onClick={() => void invite()}>
           {pendingRoom?.recipient === other ? "Повторить отправку" : "Пригласить 1 на 1"}
         </button>
+        <Link className="pixel-control" to={`/mail?trade=${encodeURIComponent(selected.sender)}`}>Предложить обмен</Link>
         <button type="button" className="pixel-control" disabled={busy || (!isFriend && pendingRequest?.from_id === user)}
           onClick={() => void friendship()}>{isFriend ? "Удалить из друзей" : pendingRequest?.from_id === user ? "Заявка отправлена"
             : pendingRequest ? "Принять заявку" : "Добавить в друзья"}</button>

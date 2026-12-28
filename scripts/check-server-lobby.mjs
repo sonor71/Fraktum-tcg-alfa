@@ -12,6 +12,13 @@ const ray = { baseId: "ray_of_creation", instanceId: "RAY-001-000001", obtainedA
 const room = { id: "33333333-3333-4333-8333-333333333333", player_a_user_id: me, status: "waiting", invite_code: "QATEST" };
 let friends = [];
 let incoming = [];
+let tradingOnline = false;
+let premium = 150;
+const tradingCalls = [];
+const offeredCard = {id:"own-card",base_id:"energy_sword",title:"Energy Sword",serial:"OWN-001",foil:false};
+const wantedCard = {id:"peer-card",base_id:"ray_of_creation",title:"Ray of Creation",serial:"PEER-002",foil:true};
+let listings = [{...wantedCard,id:"listing-1",seller:other,nickname:"Соперник",price:100}];
+let offers = [];
 let messages = [{id:"1",sender:other,nickname:"Соперник",rank_id:"pro",avatar_url:null,recipient:null,kind:"message",body:"Привет [emote:0]"}];
 const browser = await chromium.launch();
 try {
@@ -44,6 +51,20 @@ try {
       return route.fulfill({ status:204 });
     }
     if (name === "fraktum_lobby_history") return route.fulfill({json:messages});
+    if (name === "fraktum_player_trading") {
+      if (!tradingOnline) return route.fulfill({status:404,json:{code:"PGRST202",message:"Function not available"}});
+      const request = route.request().postDataJSON();
+      assert.equal(request.p_expected_user, me);
+      tradingCalls.push(request);
+      if (request.p_action === "market") return route.fulfill({json:{premium,listings,cards:[offeredCard]}});
+      if (request.p_action === "mail") return route.fulfill({json:{visible:true,offers}});
+      if (request.p_action === "peer") return route.fulfill({json:{mine:[offeredCard],peer:[wantedCard]}});
+      if (request.p_action === "offer") offers = [{id:"outgoing",sender:me,sender_name:"QA",recipient:other,recipient_name:"Соперник",
+        offered_title:offeredCard.title,offered_serial:offeredCard.serial,wanted_title:wantedCard.title,wanted_serial:wantedCard.serial,status:"pending"}];
+      if (request.p_action === "accept") offers = offers.map(offer => offer.id === request.p_id ? {...offer,status:"accepted"} : offer);
+      if (request.p_action === "buy") { listings = []; premium = 50; }
+      return route.fulfill({json:{ok:true}});
+    }
     if (name === "fraktum_lobby_send") {
       const row = route.request().postDataJSON(); sent.push(row);
       return route.fulfill({json:null});
@@ -97,7 +118,7 @@ try {
   await expect(page.getByRole("button",{name:"Получить Premium"})).toHaveCount(0);
   const legacySerial = await page.locator(".auctionRow [data-card-id]").getAttribute("data-card-id");
   await page.getByRole("button",{name:"Вернуть карту"}).click();
-  await expect(page.getByRole("status")).toContainText("возвращена в инвентарь");
+  await expect(page.getByText(/возвращена в инвентарь/)).toBeVisible();
   await expect(page.getByRole("button",{name:"Вернуть карту"})).toHaveCount(0);
   const save = await page.evaluate(() => JSON.parse(localStorage.getItem("fraktum-game-store")).state);
   assert.equal(save.premium, 10000);
@@ -131,5 +152,25 @@ try {
   }
   await page.setViewportSize({width:1440,height:1000});
   await page.screenshot({path:evidence + "/chat.png"});
+  tradingOnline = true;
+  await chat.getByRole("button",{name:"Соперник",exact:true}).first().click();
+  await chat.getByRole("link",{name:"Предложить обмен"}).click();
+  await expect(page.getByLabel("Карта игрока")).toBeDisabled();
+  await page.getByLabel("Твоя карта").selectOption(offeredCard.id);
+  await page.getByLabel("Карта игрока").selectOption(wantedCard.id);
+  await page.getByRole("button",{name:"Отправить предложение"}).click();
+  await expect(page.getByText("Предложение отправлено в почту игрока.")).toBeVisible();
+  assert(tradingCalls.some(call => call.p_action === "offer" && call.p_peer === other &&
+    call.p_card === offeredCard.id && call.p_wanted === wantedCard.id));
+  offers.push({...offers[0],id:"incoming",sender:other,sender_name:"Соперник",recipient:me,recipient_name:"QA"});
+  await page.reload();
+  await page.getByRole("button",{name:"Принять обмен"}).click();
+  await expect(page.getByText("Обмен завершён")).toBeVisible();
+  await page.goto(base + "/#/market");
+  await page.getByRole("button",{name:/Ray of Creation/}).click();
+  await page.getByRole("button",{name:"Купить за 100 P"}).click();
+  await expect(page.getByText("Серверный Premium: 50 P")).toBeVisible();
+  assert(tradingCalls.some(call => call.p_action === "buy" && call.p_id === "listing-1" && call.p_price === 100));
   console.log("PASS lobby, emoji, rank, mail, friend request and removal, duel links, legacy auction recovery and showcase");
+  console.log("PASS server-backed shop and two-step trade UI with TatNet responses simulated");
 } finally { await browser.close(); }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { TradeCompose, TradeMail } from "../features/PlayerTrading";
 import { ClubEmoteText } from "../features/ClubEmotes";
 import { useProfileCosmetics } from "../features/profileCosmetics";
 import { requireSupabase } from "../services/supabaseClient";
@@ -19,9 +20,15 @@ type PrivateMessage = {
 
 export default function Mail() {
   const user = useProfileCosmetics(state => state.userId);
+  const [query] = useSearchParams();
+  const peer = query.get("trade");
   return <section className="frMail pixel-panel">
     <h1>Почта</h1>
-    {!user ? <p>Открой игру через Fraktum Launcher, чтобы получать заявки.</p> : <Inbox key={user} user={user} />}
+    {!user ? <p>Открой игру через Fraktum Launcher, чтобы получать заявки.</p> : <>
+      {peer && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(peer) && <TradeCompose key={user + peer} user={user} peer={peer} />}
+      <Inbox key={user} user={user} />
+      <TradeMail key={user + ":trade"} user={user} />
+    </>}
   </section>;
 }
 
