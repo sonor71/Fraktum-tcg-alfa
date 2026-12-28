@@ -49,6 +49,8 @@ export function useMatchDebugRecorder(input: UseMatchDebugRecorderInput) {
   const eventsRef = useRef<MatchDebugEvent[]>([]);
   const [startTime] = useState(() => Date.now());
   const sequenceRef = useRef(0);
+  const ignoredOnlineDeliveries = useRef(0);
+  const countIgnoredOnlineDelivery = useCallback(() => { ignoredOnlineDeliveries.current += 1; }, []);
   const previousStateRef = useRef<MatchState | null>(null);
   const lastProcessedEngineEventIdRef = useRef(0);
   const saveTimerRef = useRef<number | null>(null);
@@ -105,6 +107,7 @@ export function useMatchDebugRecorder(input: UseMatchDebugRecorderInput) {
     startTime,
     endTime: input.state.winner ? Date.now() : undefined,
     events: eventList.slice(-MAX_EVENTS),
+    ignoredOnlineDeliveries: ignoredOnlineDeliveries.current,
     finalState: finalState ?? createMatchDebugStateSummary(input.state),
   }), [input.matchMode, input.playerNames, input.roomId, input.seat, input.state, startTime]);
 
@@ -315,6 +318,7 @@ export function useMatchDebugRecorder(input: UseMatchDebugRecorderInput) {
     setIsOpen,
     events,
     record,
+    countIgnoredOnlineDelivery,
     addSnapshot,
     clearView,
     persistNow,

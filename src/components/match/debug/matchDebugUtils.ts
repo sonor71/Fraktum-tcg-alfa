@@ -72,6 +72,10 @@ export function createMatchDebugStateSummary(state: MatchState): MatchDebugState
   return {
     matchId: state.id,
     turn: state.turn,
+    battleNumber: state.battleNumber,
+    seriesScore: state.seriesScore,
+    battleResult: state.battleResult,
+    battleEndReason: state.battleEndReason,
     phase: state.phase,
     activePlayerId: state.activePlayerId,
     winner: state.winner,
@@ -272,6 +276,24 @@ export function sanitizeDebugValue(value: unknown, depth = 0, seen = new WeakSet
     output[key] = sanitizeDebugValue(entry, depth + 1, seen);
   });
   return output;
+}
+
+/** Snapshots are already projected to safe state. Sanitize only open-ended payloads. */
+export function serializeDebugSession(session: MatchDebugSession, space?: number) {
+  return JSON.stringify({
+    ...session,
+    events: session.events.map(event => ({
+      ...event,
+      action: sanitizeDebugValue(event.action),
+      metadata: sanitizeDebugValue(event.metadata),
+      changes: event.changes?.map(change => ({
+        ...change,
+        before: sanitizeDebugValue(change.before),
+        after: sanitizeDebugValue(change.after),
+        metadata: sanitizeDebugValue(change.metadata),
+      })),
+    })),
+  }, null, space);
 }
 
 export function formatDebugElapsed(elapsedMs: number) {
