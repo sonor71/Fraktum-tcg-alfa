@@ -11,6 +11,7 @@ const sent = [];
 const ray = { baseId: "ray_of_creation", instanceId: "RAY-001-000001", obtainedAt: 1, edition: "serial" };
 const room = { id: "33333333-3333-4333-8333-333333333333", player_a_user_id: me, status: "waiting", invite_code: "QATEST" };
 let friends = [];
+let incoming = [];
 let messages = [{id:"1",sender:other,nickname:"Соперник",rank_id:"pro",avatar_url:null,recipient:null,kind:"message",body:"Привет [emote:0]"}];
 const browser = await chromium.launch();
 try {
@@ -22,7 +23,10 @@ try {
     }) };
     const key = "fraktum-game-store";
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 13, state: {
-      ownedCards: deck, deckIds: deck.slice(0, 20).map(card => card.instanceId),
+      ownedCards: deck.slice(0, -1), premium: 10000,
+      auctionListings: [{ id: "legacy-lot", status: "active", card: deck.at(-1), startingPrice: 100,
+        currentBid: 110, bidCount: 1, listedAt: 1, endsAt: 10000 }],
+      deckIds: deck.slice(0, 20).map(card => card.instanceId),
       showcaseCardIds: [deck.at(-1).instanceId, deck[0].instanceId], settings: { sound: false, music: false },
     } }));
   }, { me, remote, deck: [...qaDeck, ray] });
@@ -44,6 +48,13 @@ try {
       const row = route.request().postDataJSON(); sent.push(row);
       return route.fulfill({json:null});
     }
+    if (name === "friend_requests" && url.searchParams.has("to_id")) return route.fulfill({ json: incoming });
+    if (name === "accept_friend_request") {
+      sent.push(route.request().postDataJSON());
+      incoming = [];
+      friends = [{friend_id:other}];
+      return route.fulfill({json:true});
+    }
     if (name === "friend_requests" && method === "POST") { sent.push(route.request().postDataJSON()); return route.fulfill({status:201, body:""}); }
     return route.fulfill({json: name.endsWith("_can_edit") ? false : name.endsWith("_current") ? null : []});
   });
@@ -58,20 +69,21 @@ try {
   await expect(chat.getByText("Отправлено",{exact:true})).toBeVisible();
   await chat.getByRole("button",{name:"Соперник",exact:true}).click();
   await chat.getByRole("button",{name:"Добавить в друзья"}).click();
-  await expect(chat.getByText("Заявка отправлена",{exact:true})).toBeVisible();
-  await chat.getByRole("button",{name:"Предложить карту"}).click();
-  await chat.getByRole("textbox",{name:"Сообщение"}).fill("Луч мироздания, 20000 Premium");
-  await chat.getByRole("button",{name:"Отправить",exact:true}).click();
-  await expect(chat.getByText("Отправлено",{exact:true})).toBeVisible();
+  await expect(chat.getByText("Заявка отправлена в почту игрока.",{exact:true})).toBeVisible();
   assert.deepEqual(sent, [
     {p_body:"Всем привет[emote:0]",p_kind:"message",p_recipient:null},
     {from_id:me,to_id:other,status:"pending"},
-    {p_body:"Луч мироздания, 20000 Premium",p_kind:"sale",p_recipient:other},
   ]);
+  incoming = [{id:"request-1",sender:{display_name:"Соперник"}}];
   messages = [...messages,{id:"2",sender:other,nickname:"Соперник",rank_id:"player",recipient:me,kind:"duel",body:"ABC123"}];
-  await chat.getByRole("link",{name:"Присоединиться к дуэли"}).click();
+  await page.getByRole("link",{name:"ПОЧТА",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"Почта",exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Принять",exact:true}).click();
+  await expect(page.getByText("Друг добавлен в игре и в лаунчере.")).toBeVisible();
+  assert.deepEqual(sent.at(-1), {request_id:"request-1"});
+  await expect(page.getByText("Новых заявок нет.")).toBeVisible();
+  await page.getByRole("link",{name:"Присоединиться к дуэли"}).click();
   await expect(page.getByRole("textbox",{name:"Код комнаты друга"})).toHaveValue("ABC123");
-  friends = [{friend_id:other}];
   await page.goto(base);
   await chat.getByRole("button",{name:"Соперник",exact:true}).first().click();
   await chat.getByRole("button",{name:"Удалить из друзей"}).click();
@@ -80,20 +92,27 @@ try {
   await expect(page).toHaveURL(new RegExp("hostRoom=" + room.id));
   assert.deepEqual(sent.at(-1), {p_body:room.invite_code,p_kind:"duel",p_recipient:other});
   await page.goto(base + "/#/market");
-  const tiles = page.locator(".marketCardGrid .cardArtViewport");
-  await tiles.first().waitFor();
-  await expect.poll(() => tiles.nth(1).locator("img").evaluate(el=>el.style.width)).not.toBe("");
-  assert(await tiles.first().evaluate(el => {
-    const tile = el.closest(".marketInventoryCard");
-    const gridBox = tile.parentElement.getBoundingClientRect();
-    const firstRow = [...tile.parentElement.children].filter(child => child.offsetTop === tile.offsetTop);
-    return gridBox.right - firstRow.at(-1).getBoundingClientRect().right < 25;
-  }));
-  await expect(page.locator("select option").first()).toHaveCSS("background-color","rgb(35, 22, 14)");
+  await expect(page.getByRole("heading",{name:"Маркет игроков"})).toBeVisible();
+  await expect(page.getByRole("button",{name:/Купить/})).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"Получить Premium"})).toHaveCount(0);
+  const legacySerial = await page.locator(".auctionRow [data-card-id]").getAttribute("data-card-id");
+  await page.getByRole("button",{name:"Вернуть карту"}).click();
+  await expect(page.getByRole("status")).toContainText("возвращена в инвентарь");
+  await expect(page.getByRole("button",{name:"Вернуть карту"})).toHaveCount(0);
+  const save = await page.evaluate(() => JSON.parse(localStorage.getItem("fraktum-game-store")).state);
+  assert.equal(save.premium, 10000);
+  assert.equal(save.ownedCards.filter(card => card.instanceId === legacySerial).length, 1);
+  // Old auction escrow removed the showcase slot when it listed the card.
+  await page.evaluate((id) => {
+    const save = JSON.parse(localStorage.getItem("fraktum-game-store"));
+    save.state.showcaseCardIds = [id, save.state.ownedCards.find(card => card.baseId === "energy_sword").instanceId];
+    localStorage.setItem("fraktum-game-store", JSON.stringify(save));
+  }, legacySerial);
   const evidence = "ui-scene-evidence/server-lobby";
   await mkdir(evidence, { recursive:true });
   await page.screenshot({path:evidence + "/market.png"});
   await page.goto(base + "/#/profile");
+  await page.reload();
   await page.getByRole("tab",{name:"ВИТРИНА КАРТ"}).click();
   const showcase = page.locator(".frShowcaseGrid .cardArtViewport");
   await expect(showcase).toHaveCount(2);
@@ -112,5 +131,5 @@ try {
   }
   await page.setViewportSize({width:1440,height:1000});
   await page.screenshot({path:evidence + "/chat.png"});
-  console.log("PASS lobby, emoji, rank, sale, friend request and removal, duel send and receive, dropdown and card fit");
+  console.log("PASS lobby, emoji, rank, mail, friend request and removal, duel links, legacy auction recovery and showcase");
 } finally { await browser.close(); }

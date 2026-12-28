@@ -31,7 +31,6 @@ export default function ServerLobby() {
   const [friends, setFriends] = useState<string[]>([]);
   const [requests, setRequests] = useState<PendingRequest[]>([]);
   const [selected, setSelected] = useState<Message | null>(null);
-  const [kind, setKind] = useState<"message" | "sale">("message");
   const [pendingRoom, setPendingRoom] = useState<{ id: string; code: string; recipient: string } | null>(null);
   const [text, setText] = useState("");
   const [notice, setNotice] = useState("");
@@ -75,16 +74,15 @@ export default function ServerLobby() {
 
   async function send(event: FormEvent) {
     event.preventDefault();
-    if (!text.trim() || busy || (kind !== "message" && !selected)) return;
+    if (!text.trim() || busy) return;
     setBusy(true);
     try {
       const { error } = await requireSupabase().rpc("fraktum_lobby_send", {
         p_body: text.trim(),
-        p_kind: kind, p_recipient: kind === "message" ? null : selected?.sender,
+        p_kind: "message", p_recipient: null,
       });
       if (error) throw error;
       setText("");
-      setKind("message");
       setNotice("Отправлено");
     } catch (error) { setNotice(errorText(error)); }
     finally { setBusy(false); }
@@ -131,7 +129,7 @@ export default function ServerLobby() {
         setFriends(list => [...list, other]);
         setRequests(list => list.filter(request => request.id !== pendingRequest.id));
       }
-      setNotice(isFriend ? "Удалено из друзей" : pendingRequest ? "Добавлено в друзья" : "Заявка отправлена");
+      setNotice(isFriend ? "Удалено из друзей" : pendingRequest ? "Добавлено в друзья" : "Заявка отправлена в почту игрока.");
     } catch (error) { setNotice(errorText(error)); }
     finally { setBusy(false); }
   }
@@ -146,8 +144,7 @@ export default function ServerLobby() {
           <div className="serverLobbyIdentity">
             {chatAvatar(message.avatar_url) && <img className="serverLobbyAvatar" src={chatAvatar(message.avatar_url)} alt="" referrerPolicy="no-referrer" />}
             <button type="button" disabled={message.sender === user} onClick={() => {
-              setSelected(message); setKind("message"); setNotice("");
-              if (kind === "sale") setText("");
+              setSelected(message); setNotice("");
             }}>{message.nickname}</button>
             <RankBadge rank={message.rank_id} />
           </div>
@@ -161,16 +158,14 @@ export default function ServerLobby() {
         <button type="button" className="pixel-control" disabled={busy} onClick={() => void invite()}>
           {pendingRoom?.recipient === other ? "Повторить отправку" : "Пригласить 1 на 1"}
         </button>
-        <button type="button" className="pixel-control" onClick={() => { setKind("sale"); setText(""); }}>Предложить карту</button>
         <button type="button" className="pixel-control" disabled={busy || (!isFriend && pendingRequest?.from_id === user)}
           onClick={() => void friendship()}>{isFriend ? "Удалить из друзей" : pendingRequest?.from_id === user ? "Заявка отправлена"
             : pendingRequest ? "Принять заявку" : "Добавить в друзья"}</button>
-        <button type="button" className="pixel-control" onClick={() => { setSelected(null); setKind("message"); setText(""); }}>Закрыть</button>
+        <button type="button" className="pixel-control" onClick={() => { setSelected(null); }}>Закрыть</button>
       </div>}
-      {kind === "sale" && <p>Укажи название, серийный номер и цену. Это личное сообщение об условиях сделки.</p>}
       <form className="frChatCompose" onSubmit={send}>
         <ClubEmotePicker onPick={token => setText(current => appendEmote(current, token, limit))} />
-        <input className="pixel-control" aria-label="Сообщение" placeholder={kind === "sale" ? "Предложение продажи" : "Сообщение"}
+        <input className="pixel-control" aria-label="Сообщение" placeholder="Сообщение"
           value={text} onChange={event => setText(event.target.value)} maxLength={limit} />
         <button type="submit" className="pixel-control" disabled={busy || !text.trim() || Boolean(serviceError)}>Отправить</button>
       </form>

@@ -9,6 +9,7 @@ import Collection from "./screens/Collection";
 import Clubs from "./screens/Clubs";
 import Deck from "./screens/Deck";
 import Inventory from "./screens/Inventory";
+import Mail from "./screens/Mail";
 import Market from "./screens/Market";
 import PublishedScreen from "./features/homeLayout/PublishedScreen";
 import "./features/homeLayout/editor.css";
@@ -94,6 +95,7 @@ function LauncherStartup() {
           <Route path="/collection" element={<PublishedScreen screen="collection"><Collection /></PublishedScreen>} />
           <Route path="/deck" element={<PublishedScreen screen="deck"><Deck /></PublishedScreen>} />
           <Route path="/deck-builder" element={<Navigate to="/deck" replace />} />
+          <Route path="/mail" element={<Mail />} />
           <Route path="/market" element={<PublishedScreen screen="market"><Market /></PublishedScreen>} />
           <Route path="/shop" element={<PublishedScreen screen="shop"><Shop /></PublishedScreen>} />
           <Route path="/clubs" element={<Clubs />} />

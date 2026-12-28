@@ -1,6 +1,6 @@
 import ServerLobby from "../features/ServerLobby";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { PlayerIdentityChip } from "../features/PlayerIdentity";
 import { useLayoutRoot } from "../features/homeLayout/surface";
 import "./core-menu.css";
@@ -88,6 +88,7 @@ export default function Menu() {
             ))}
           </div>
 
+          <Link className="pixel-control" to="/mail" {...bind("mail")}>ПОЧТА</Link>
           <button className="coreMenuSettings" {...bind("settings")} type="button" onClick={() => navigate("/settings")}>
             НАСТРОЙКИ
           </button>

@@ -126,7 +126,3 @@ export interface AuctionListing {
 export type AuctionClaimResult =
   | { kind: "sold"; gross: number; fee: number; net: number }
   | { kind: "returned"; card: OwnedCard };
-
-export type MarketPurchaseResult =
-  | { ok: true; card: OwnedCard; price: number }
-  | { ok: false; reason: "unknown_card" | "insufficient_premium" | "invalid_price"; price?: number };

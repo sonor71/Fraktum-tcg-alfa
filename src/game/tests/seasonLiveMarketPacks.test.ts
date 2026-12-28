@@ -73,15 +73,14 @@ describe("38 new FRAKTUM season cards: live market, booster and match registrati
     }
   });
 
-  it("actually buys each of the 38 unique cards and adds them to the inventory", () => {
+  it("grants each of the 38 unique cards and adds them to the inventory", () => {
     useGameStore.setState({ premium: 1_000_000, ownedCards: [], cardSerials: {} });
     for (const art of ART) {
-      const purchase = useGameStore.getState().purchaseMarketCard(art.id, "serial");
-      if (!purchase.ok) throw Error(art.title + ": " + purchase.reason);
-      expect(purchase.card.baseId).toBe(art.id);
-      expect(getDefinitionIdByUniqueId(purchase.card.instanceId)).toBe(art.id);
-      expect(purchase.card.frontSrc).toBe(art.image);
-      expect(purchase.card.description).toContain("ТЕСТОВЫЕ ПАРАМЕТРЫ");
+      const card = useGameStore.getState().grantCardByBaseId(art.id, "qa");
+      expect(card.baseId).toBe(art.id);
+      expect(getDefinitionIdByUniqueId(card.instanceId)).toBe(art.id);
+      expect(card.frontSrc).toBe(art.image);
+      expect(card.description).toContain("ТЕСТОВЫЕ ПАРАМЕТРЫ");
     }
     expect(useGameStore.getState().ownedCards).toHaveLength(38);
   });

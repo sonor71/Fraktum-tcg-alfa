@@ -1,0 +1,11 @@
+.frMail {
+  width: min(100% - 24px, 850px);
+  margin: 24px auto;
+  padding: clamp(12px, 3vw, 28px);
+  overflow-wrap: anywhere;
+}
+.frMail section { margin-block: 20px; }
+.frMail li { display: grid; gap: 12px; padding: 12px; border-block-start: 1px solid var(--pixel-line, #754728); }
+.frMail ul { list-style: none; padding: 0; }
+.frMailActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.frMail a { color: var(--pixel-focus, #ffd089); text-decoration: underline; }

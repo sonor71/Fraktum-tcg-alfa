@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { label: "Маркет", path: "/market", icon: "market" },
   { label: "Магазин", path: "/shop", icon: "shop" },
   { label: "Клубы", path: "/clubs", icon: "clubs" },
+  { label: "Почта", path: "/mail", icon: "mail" },
   { label: "Профиль", path: "/profile", icon: "profile" },
 ];
 
