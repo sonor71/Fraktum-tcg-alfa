@@ -1,5 +1,3 @@
-import { create } from "zustand";
-import { persist } from "zustand/middleware";
 import { useProfileCosmetics } from "./profileCosmetics";
 import "./club-emotes-ranks.css";
 export const RANKS = [
@@ -16,8 +14,7 @@ export const RANKS = [
 {id:"owner",label:"Основатель",asset:"owner.png"},
 ] as const;
 export type RankId = typeof RANKS[number]["id"];
-export const useRankPreview=create<{rank:RankId;setRank:(rank:RankId)=>void}>()(persist(set=>({rank:"player",setRank:rank=>set({rank})}),{name:"fraktum-rank-preview-v1"}));
-export function RankBadge({ rank }: { rank?: RankId }) {
+export function RankBadge({ rank }: { rank?: string }) {
   const confirmed = useProfileCosmetics(state => state.rank);
   const item = RANKS.find(candidate => candidate.id === (rank ?? confirmed)) ?? RANKS[0];
   const src = import.meta.env.BASE_URL + "custom/ranks/pack/textures/default/chat/" + item.asset;

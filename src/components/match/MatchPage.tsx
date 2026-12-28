@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import type { GameAction } from "../../game/core/GameAction";
-import type { CardDefinition, CardInstance, StartMatchPayload } from "../../game/core/types";
-import { getWillCostByRarity } from "../../game/rarityWillCost";
-import { FRAKTUM_MAIN_DECK_SIZE, splitDeckSelection } from "../../game/deckRules";
+import type { CardInstance, StartMatchPayload } from "../../game/core/types";
+import { FRAKTUM_MAIN_DECK_SIZE } from "../../game/deckRules";
 import { createInitialMatchState, dispatch } from "../../game/engine/MatchEngine";
 import { planNextAiAction } from "../../game/ai/SimpleAI";
 import { canPlayerMakeAnyMove, cardRequiresBoardSlot, getEffectiveCardCost, getPreferredFreeSlotIndex } from "../../game/engine/TurnManager";
@@ -18,7 +17,6 @@ import {
   useGameStore,
   type MatchOutcome,
   type MatchRewardResult,
-  type OwnedCard,
   type WillMatchStats,
 } from "../../useGameStore";
 import type { MatchFxEvent } from "./MatchFxLayer";
@@ -42,7 +40,6 @@ import {
   markOnlineRoomPlaying,
   subscribeToOnlineMatchRoom,
   type OnlineMatchRoom,
-  type OnlinePlayerSnapshot,
   type OnlineSeat,
 } from "../../services/onlineMatchmaking";
 import {
@@ -52,6 +49,7 @@ import {
   type OnlineMatchActionEvent,
 } from "../../services/onlineMatchActions";
 import { getOnlineMatchSeeds } from "../../services/onlineMatchSeed";
+import { buildMatchPayloadFromDeck, buildOnlinePlayerSnapshot, buildPlayerLoadoutForMatch } from "./matchDeck";
 import "./match.css";
 
 type MatchStateSnapshot = ReturnType<typeof createInitialMatchState>;
@@ -338,147 +336,6 @@ function buildFxEvents(previous: MatchStateSnapshot, current: MatchStateSnapshot
 }
 
 
-function safeNumber(value: unknown, fallback = 0) {
-  const parsed = typeof value === "number" ? value : Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-}
-
-function readOwnedCardText(card: OwnedCard, keys: string[], fallback = "") {
-  const record = card as unknown as Record<string, unknown>;
-
-  for (const key of keys) {
-    const value = record[key];
-    if (typeof value === "string" && value.trim().length > 0) return value;
-  }
-
-  return fallback;
-}
-
-function normalizeMatchCardType(value: unknown) {
-  const raw = String(value ?? "effect").trim().toLowerCase();
-
-  if (raw === "hero" || raw === "character" || raw === "персонаж") return "character";
-  if (raw === "bonus" || raw === "upgrade" || raw === "бонус" || raw === "улучшение") return "bonus";
-  if (raw === "event" || raw === "событие") return "event";
-  if (raw === "tactic" || raw === "тактика") return "tactic";
-  if (raw === "effect" || raw === "эффект") return "effect";
-
-  return raw || "effect";
-}
-
-function ownedCardToMatchDefinition(card: OwnedCard): CardDefinition {
-  const record = card as unknown as Record<string, unknown>;
-  const baseId = readOwnedCardText(card, ["baseId", "id"], card.instanceId);
-  const title = readOwnedCardText(card, ["title", "ruTitle", "name"], baseId);
-  const image = readOwnedCardText(card, ["frontSrc", "image", "imageUrl", "src", "path"], "/cards/card-back.png");
-  const type = normalizeMatchCardType(record.type);
-  const rarity = readOwnedCardText(card, ["rarity"], "common");
-  const cost = getWillCostByRarity(rarity);
-  const attack = Math.max(0, Math.floor(safeNumber(record.attack, 0)));
-  const health = Math.max(0, Math.floor(safeNumber(record.health, 0)));
-
-  return {
-    id: baseId,
-    title,
-    ruTitle: title,
-    name: title,
-    type,
-    rarity,
-    cost,
-    willCost: cost,
-    attack,
-    health,
-    image,
-    imageUrl: image,
-    src: image,
-    path: image,
-    description: readOwnedCardText(card, ["description", "text", "effectText"], ""),
-    effectKey: readOwnedCardText(card, ["effectKey"], ""),
-    effects: Array.isArray(record.effects) ? record.effects : undefined,
-    collection: readOwnedCardText(card, ["collection"], ""),
-    inventoryInstanceId: card.instanceId,
-    edition: record.edition,
-    isFoil: record.isFoil,
-    foilColor: record.foilColor,
-  } as unknown as CardDefinition;
-}
-
-type MatchDeckLoadout = {
-  mainDeck: CardDefinition[];
-  hero?: CardDefinition;
-  bonusCards: CardDefinition[];
-  mainDeckCount: number;
-  isReady: boolean;
-};
-
-function buildPlayerLoadoutForMatch(
-  ownedCards: OwnedCard[],
-  deckIds: string[],
-): MatchDeckLoadout {
-  const selection = splitDeckSelection(ownedCards, deckIds);
-  const mainDeck = selection.mainDeck.map(ownedCardToMatchDefinition);
-  const hero = selection.character
-    ? ownedCardToMatchDefinition(selection.character)
-    : undefined;
-  const bonusCards = selection.bonusCards.map(ownedCardToMatchDefinition);
-
-  return {
-    mainDeck,
-    hero,
-    bonusCards,
-    mainDeckCount: mainDeck.length,
-    isReady: mainDeck.length === FRAKTUM_MAIN_DECK_SIZE,
-  };
-}
-
-function buildMatchPayloadFromDeck(
-  ownedCards: OwnedCard[],
-  deckIds: string[],
-  willStats: WillMatchStats,
-  seed = Date.now(),
-): StartMatchPayload {
-  const loadout = buildPlayerLoadoutForMatch(ownedCards, deckIds);
-
-  if (!loadout.isReady) {
-    return {
-      seed,
-      playerWillStats: willStats,
-      deckError: `A FRAKTUM match requires exactly ${FRAKTUM_MAIN_DECK_SIZE} unique main-deck cards.`,
-    };
-  }
-
-  return {
-    seed,
-    playerDeck: loadout.mainDeck,
-    playerHero: loadout.hero,
-    playerBonusCards: loadout.bonusCards,
-    playerWillStats: willStats,
-  };
-}
-
-function buildOnlinePlayerSnapshot(
-  playerName: string,
-  ownedCards: OwnedCard[],
-  deckIds: string[],
-  willStats: WillMatchStats,
-  level: number,
-  avatar?: string,
-): OnlinePlayerSnapshot {
-  const loadout = buildPlayerLoadoutForMatch(ownedCards, deckIds);
-
-  return {
-    playerName: playerName || "FRAKTUM Player",
-    avatar,
-    level,
-    deck: loadout.mainDeck,
-    deckSize: loadout.mainDeckCount,
-    hero: loadout.hero,
-    bonusCards: loadout.bonusCards,
-    willStats,
-    createdAt: new Date().toISOString(),
-  };
-}
-
 function buildMatchPayloadFromOnlineRoom(
   room: OnlineMatchRoom,
   seat: OnlineSeat,
@@ -602,7 +459,11 @@ export default function MatchPage() {
   const [onlineQueueMessage, setOnlineQueueMessage] = useState("Онлайн готов. Быстрый поиск или приватная комната для друга.");
   const [onlineAuthReady, setOnlineAuthReady] = useState(!isOnlineMode);
   const [onlineAuthChecked, setOnlineAuthChecked] = useState(!isOnlineMode);
-  const [friendRoomCode, setFriendRoomCode] = useState("");
+  const lobbyQuery = new URLSearchParams(location.search);
+  const invitedRoomCode = (lobbyQuery.get("room") ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+  const [friendRoomCode, setFriendRoomCode] = useState(invitedRoomCode);
+  const lobbyRoomId = lobbyQuery.get("hostRoom");
+  const lobbyRoom = useRef<string | null>(null);
   const [onlineRoom, setOnlineRoom] = useState<OnlineMatchRoom | null>(null);
   const [onlineSeat, setOnlineSeat] = useState<OnlineSeat | null>(null);
   const [turnAnnouncement, setTurnAnnouncement] = useState<MatchTurnAnnouncement | null>(null);
@@ -889,14 +750,14 @@ export default function MatchPage() {
     startedOnlineRoomId.current = null;
     setOnlineRoom(null);
     setOnlineSeat(null);
-    setFriendRoomCode("");
+    setFriendRoomCode(isOnlineMode ? invitedRoomCode : "");
     setOnlineQueueState(isOnlineMode ? "idle" : "matched");
     setOnlineQueueMessage(
       isOnlineMode
         ? "Online mode is connected to Supabase. Login in Profile, then start matchmaking."
         : "AI match mode."
     );
-  }, [isOnlineMode]);
+  }, [invitedRoomCode, isOnlineMode]);
 
   const addUiLog = useCallback((message: string, tone: "warn" | "sys" = "warn") => {
     const prefix = tone === "sys" ? "[SYS]" : "[WARN]";
@@ -1403,6 +1264,22 @@ export default function MatchPage() {
       setOnlineQueueMessage(error instanceof Error ? error.message : String(error));
     }
   }, [avatar, deckIds, level, onlineAuthReady, ownedCards, playerName, watchOnlineRoom, willUpgrades]);
+
+  useEffect(() => {
+    if (!isOnlineMode || !onlineAuthReady || !lobbyRoomId || lobbyRoom.current === lobbyRoomId) return;
+    if (!/^[0-9a-f-]{36}$/i.test(lobbyRoomId)) return;
+    lobbyRoom.current = lobbyRoomId;
+    void Promise.all([fetchOnlineMatchRoom(lobbyRoomId), getCloudAuthState()]).then(([room, auth]) => {
+      if (!room?.invite_code || !auth.user || room.player_a_user_id !== auth.user.id ||
+          !["waiting", "ready", "playing"].includes(room.status)) throw new Error("Комната больше недоступна.");
+      setFriendRoomCode(room.invite_code);
+      setOnlineQueueState("searching");
+      return watchOnlineRoom({ room, seat: "a" });
+    }).catch(() => {
+      setOnlineQueueState("error");
+      setOnlineQueueMessage("Не удалось открыть приглашение.");
+    });
+  }, [isOnlineMode, lobbyRoomId, onlineAuthReady, watchOnlineRoom]);
 
   const joinFriendRoom = useCallback(async () => {
     if (!onlineAuthReady) {

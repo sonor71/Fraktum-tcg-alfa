@@ -140,14 +140,11 @@ try {
     await capture(page,`${scale}-items`);
     await ready(page,"profile",".frProfileHero");
     if (!before) {
-      await page.getByRole("combobox",{name:"ЗВАНИЕ ИГРОКА"}).selectOption("collector");
-      await expect(page.locator(".frProfileHero")).toContainText("Хранитель карт");
+      assert.equal(await page.getByRole("combobox",{name:"ЗВАНИЕ ИГРОКА"}).count(),0);
+      assert.equal(await page.getByRole("region",{name:"Фон профиля"}).count(),0);
+      await expect(page.getByRole("button",{name:"Аватар 03",exact:true})).toBeDisabled();
       await ready(page,"",".frMenuIdentity");
-      await expect(page.locator(".frMenuIdentity")).toContainText("Хранитель карт");
-      await page.reload();
-      await expect(page.locator(".frMenuIdentity")).toContainText("Хранитель карт");
-      await ready(page,"clubs",".frClubsHero");
-      await expect(page.locator(".frClubsHero")).toContainText("Хранитель карт");
+      await expect(page.getByRole("region",{name:"Общий чат"})).toContainText("Fraktum Launcher");
     }
     await ready(page,"match/ai",".matchArenaShell");
     await page.locator(".matchPresentationOverlay").waitFor({state:"hidden"});

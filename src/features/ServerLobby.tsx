@@ -1,0 +1,180 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { buildOnlinePlayerSnapshot } from "../components/match/matchDeck";
+import { createFriendOnlineRoom } from "../services/onlineMatchmaking";
+import { FRAKTUM_MAIN_DECK_SIZE } from "../game/deckRules";
+import { getWillStatsFromUpgrades, useGameStore } from "../useGameStore";
+import { publicTatNetUrl, requireSupabase } from "../services/supabaseClient";
+import { useProfileCosmetics } from "./profileCosmetics";
+import { RankBadge } from "./PlayerRanks";
+import { ClubEmotePicker, ClubEmoteText } from "./ClubEmotes";
+import { appendEmote } from "./clubEmoteTokens";
+import "./server-lobby.css";
+
+type Message = {
+  id: string; sender: string; recipient: string | null;
+  kind: "message" | "duel" | "sale"; body: string;
+  nickname: string; avatar_url: string | null; rank_id: string;
+};
+type PendingRequest = { id: string; from_id: string; to_id: string };
+const limit = 400;
+const errorText = (error: unknown) =>
+  typeof error === "object" && error !== null && "message" in error ? String(error.message) : "Операция недоступна";
+const chatAvatar = (value: string | null) => {
+  return value?.startsWith(publicTatNetUrl + "/storage/v1/object/public/avatars/") ? value : undefined;
+};
+
+export default function ServerLobby() {
+  const navigate = useNavigate();
+  const user = useProfileCosmetics(state => state.userId);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [friends, setFriends] = useState<string[]>([]);
+  const [requests, setRequests] = useState<PendingRequest[]>([]);
+  const [selected, setSelected] = useState<Message | null>(null);
+  const [kind, setKind] = useState<"message" | "sale">("message");
+  const [pendingRoom, setPendingRoom] = useState<{ id: string; code: string; recipient: string } | null>(null);
+  const [text, setText] = useState("");
+  const [notice, setNotice] = useState("");
+  const [serviceError, setServiceError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const log = useRef<HTMLDivElement>(null);
+  const latest = messages.at(-1)?.id;
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    let refreshing = false;
+    const client = requireSupabase();
+    async function refresh() {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const [history, relations, pending] = await Promise.all([
+          client.rpc("fraktum_lobby_history"),
+          client.from("friends").select("friend_id").eq("user_id", user),
+          client.from("friend_requests").select("id,from_id,to_id").eq("status", "pending"),
+        ]);
+        if (!active) return;
+        if (history.error) throw history.error;
+        setMessages(history.data ?? []);
+        setFriends((relations.data ?? []).map(row => row.friend_id));
+        setRequests(pending.data ?? []);
+        setServiceError("");
+      } catch {
+        if (active) setServiceError("Серверный чат недоступен. Повторяем подключение.");
+      } finally { refreshing = false; }
+    }
+    void refresh();
+    const timer = window.setInterval(refresh, 4000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [user]);
+
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [latest]);
+
+  async function send(event: FormEvent) {
+    event.preventDefault();
+    if (!text.trim() || busy || (kind !== "message" && !selected)) return;
+    setBusy(true);
+    try {
+      const { error } = await requireSupabase().rpc("fraktum_lobby_send", {
+        p_body: text.trim(),
+        p_kind: kind, p_recipient: kind === "message" ? null : selected?.sender,
+      });
+      if (error) throw error;
+      setText("");
+      setKind("message");
+      setNotice("Отправлено");
+    } catch (error) { setNotice(errorText(error)); }
+    finally { setBusy(false); }
+  }
+
+  async function invite() {
+    if (!selected || busy) return;
+    setBusy(true);
+    try {
+      let invitation = pendingRoom;
+      if (!invitation || invitation.recipient !== selected.sender) {
+        const { playerName, ownedCards, deckIds, willUpgrades, level, avatar } = useGameStore.getState();
+        const snapshot = buildOnlinePlayerSnapshot(playerName, ownedCards, deckIds, getWillStatsFromUpgrades(willUpgrades), level, avatar);
+        if (snapshot.deckSize !== FRAKTUM_MAIN_DECK_SIZE) throw new Error("Сначала собери полную боевую колоду.");
+        const { room } = await createFriendOnlineRoom(snapshot);
+        if (!room.invite_code) throw new Error("Сервер не выдал код комнаты.");
+        invitation = { id: room.id, code: room.invite_code, recipient: selected.sender };
+        setPendingRoom(invitation);
+      }
+      const { error } = await requireSupabase().rpc("fraktum_lobby_send", {
+        p_body: invitation.code, p_kind: "duel", p_recipient: invitation.recipient,
+      });
+      if (error) throw error;
+      navigate("/match/online?hostRoom=" + encodeURIComponent(invitation.id));
+    } catch (error) { setNotice(errorText(error)); }
+    finally { setBusy(false); }
+  }
+
+  const other = selected?.sender;
+  const isFriend = other ? friends.includes(other) : false;
+  const pendingRequest = requests.find(request => request.from_id === other || request.to_id === other);
+  async function friendship() {
+    if (!user || !other || busy || (pendingRequest && pendingRequest.from_id === user)) return;
+    setBusy(true);
+    try {
+      const client = requireSupabase();
+      const result = isFriend ? await client.from("friends").delete()
+        .or(`and(user_id.eq.${user},friend_id.eq.${other}),and(user_id.eq.${other},friend_id.eq.${user})`)
+        : pendingRequest ? await client.rpc("accept_friend_request", { request_id: pendingRequest.id })
+        : await client.from("friend_requests").insert({ from_id: user, to_id: other, status: "pending" });
+      if (result.error) throw result.error;
+      if (isFriend) setFriends(list => list.filter(id => id !== other));
+      else if (pendingRequest) {
+        setFriends(list => [...list, other]);
+        setRequests(list => list.filter(request => request.id !== pendingRequest.id));
+      }
+      setNotice(isFriend ? "Удалено из друзей" : pendingRequest ? "Добавлено в друзья" : "Заявка отправлена");
+    } catch (error) { setNotice(errorText(error)); }
+    finally { setBusy(false); }
+  }
+
+  return <section className="serverLobby pixel-panel" aria-label="Общий чат">
+    <h2>ОБЩИЙ ЧАТ</h2>
+    {!user ? <p>Войди через Fraktum Launcher, чтобы писать в чат.</p> : <>
+      {serviceError && <p role="status">{serviceError}</p>}
+      <div className="serverLobbyLog" role="log" ref={log}>
+        {!messages.length && !serviceError && <p>Сообщений пока нет.</p>}
+        {messages.map(message => <article key={message.id}>
+          <div className="serverLobbyIdentity">
+            {chatAvatar(message.avatar_url) && <img className="serverLobbyAvatar" src={chatAvatar(message.avatar_url)} alt="" referrerPolicy="no-referrer" />}
+            <button type="button" disabled={message.sender === user} onClick={() => {
+              setSelected(message); setKind("message"); setNotice("");
+              if (kind === "sale") setText("");
+            }}>{message.nickname}</button>
+            <RankBadge rank={message.rank_id} />
+          </div>
+          {message.kind === "duel" ? <p>Личное приглашение 1 на 1. {message.recipient === user &&
+            <Link to={"/match/online?room=" + encodeURIComponent(message.body)}>Присоединиться к дуэли</Link>}</p>
+            : <p>{message.kind === "sale" && "Личное предложение продажи: "}<ClubEmoteText text={message.body} /></p>}
+        </article>)}
+      </div>
+      {selected && <div className="serverLobbyActions" aria-label={`Действия: ${selected.nickname}`}>
+        <strong>{selected.nickname}</strong>
+        <button type="button" className="pixel-control" disabled={busy} onClick={() => void invite()}>
+          {pendingRoom?.recipient === other ? "Повторить отправку" : "Пригласить 1 на 1"}
+        </button>
+        <button type="button" className="pixel-control" onClick={() => { setKind("sale"); setText(""); }}>Предложить карту</button>
+        <button type="button" className="pixel-control" disabled={busy || (!isFriend && pendingRequest?.from_id === user)}
+          onClick={() => void friendship()}>{isFriend ? "Удалить из друзей" : pendingRequest?.from_id === user ? "Заявка отправлена"
+            : pendingRequest ? "Принять заявку" : "Добавить в друзья"}</button>
+        <button type="button" className="pixel-control" onClick={() => { setSelected(null); setKind("message"); setText(""); }}>Закрыть</button>
+      </div>}
+      {kind === "sale" && <p>Укажи название, серийный номер и цену. Это личное сообщение об условиях сделки.</p>}
+      <form className="frChatCompose" onSubmit={send}>
+        <ClubEmotePicker onPick={token => setText(current => appendEmote(current, token, limit))} />
+        <input className="pixel-control" aria-label="Сообщение" placeholder={kind === "sale" ? "Предложение продажи" : "Сообщение"}
+          value={text} onChange={event => setText(event.target.value)} maxLength={limit} />
+        <button type="submit" className="pixel-control" disabled={busy || !text.trim() || Boolean(serviceError)}>Отправить</button>
+      </form>
+      {notice && <p role="status">{notice}</p>}
+    </>}
+  </section>;
+}

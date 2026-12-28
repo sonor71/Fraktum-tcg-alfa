@@ -1,3 +1,4 @@
+import ServerLobby from "../features/ServerLobby";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PlayerIdentityChip } from "../features/PlayerIdentity";
@@ -93,6 +94,8 @@ export default function Menu() {
         </div>
 
         <div className="coreMenuRightColumn">
+          <div className="coreMenuLobbyRow">
+          <ServerLobby />
           <section className="coreMenuPassPreview" {...bind("pass")} aria-label="Предпросмотр FRAKTUM PASS">
             <img
               className="coreMenuPassArt"
@@ -116,6 +119,7 @@ export default function Menu() {
               onClick={() => navigate("/pass")}
             />
           </section>
+          </div>
 
           <aside
           className="coreMenuNews pixel-panel"

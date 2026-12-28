@@ -182,7 +182,7 @@
   100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
 
-/* Market: the <img> is the entire visible card. There is no tilting scene. */
+/* Market artwork is fitted within a transparent viewport. */
 #root .marketRoot .marketArtworkOnly {
   display: block;
   width: 100%;
@@ -301,16 +301,6 @@
   image-rendering: pixelated !important;
 }
 
-/* The market grid cards and its selected preview are enlarged together.
-   Art is still a plain PNG: no rotating/padded TiltCard scene returns. */
-#root .marketRoot .marketCardGrid {
-  grid-template-columns: repeat(auto-fill, minmax(162px, 184px)) !important;
-  gap: 16px !important;
-}
-#root .marketRoot .marketInventoryCard {
-  width: 184px !important;
-  max-width: 184px !important;
-}
 #root .marketRoot .marketSelectedCard {
   grid-template-columns: 150px minmax(0, 1fr) !important;
 }
@@ -350,14 +340,6 @@
   }
 }
 @media (max-width: 620px) {
-  #root .marketRoot .marketCardGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 12px !important;
-  }
-  #root .marketRoot .marketInventoryCard {
-    width: 100% !important;
-    max-width: none !important;
-  }
   #root .marketRoot .marketSelectedCard {
     grid-template-columns: 116px minmax(0, 1fr) !important;
   }

@@ -1,3 +1,4 @@
+import PassportArtwork from "../components/CardPassport/PassportArtwork";
 import { PixelIcon } from "../ui/PixelIcon";
 import { useLayoutRoot, useLayoutSurface } from "../features/homeLayout/surface";
 import { useEffect, useMemo, useState } from "react";
@@ -114,9 +115,10 @@ function createPreviewCard(definition: CardDefinition, edition: CardEdition): Ow
 
 /** Show the original card PNG only. No extra 3D shell, gloss, mask or tilting frame. */
 function CardArtwork({ card, className = "" }: { card: OwnedCard; className?: string }) {
-  return <img className={`marketCardImage marketArtworkOnly ${className}`}
-    src={card.frontSrc || card.image} alt={card.title} draggable={false}
-    data-card-base-id={card.baseId} data-card-id={card.instanceId} data-card-foil={Boolean(card.isFoil || card.edition === "foil_serial")} />;
+  return <span className={`marketArtworkOnly cardArtViewport ${className}`}
+    data-card-base-id={card.baseId} data-card-id={card.instanceId} data-card-foil={Boolean(card.isFoil || card.edition === "foil_serial")}>
+    <PassportArtwork src={card.frontSrc || card.image} alt={card.title} className="cardArtImage" />
+  </span>;
 }
 
 function AuctionRow({

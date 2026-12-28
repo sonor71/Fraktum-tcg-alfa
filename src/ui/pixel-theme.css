@@ -246,3 +246,23 @@ body .hpo-root :is(.hpo-actionButton, .hpo-exitButton) {
 body .hpo-root :is(.hpo-actionButton, .hpo-exitButton):hover { filter: brightness(1.15); }
 .pixelSpriteIcon { display: inline-block; flex: none; object-fit: contain; image-rendering: pixelated; }
 .frItemsTabs button:has(.pixelSpriteIcon) { display: inline-flex; align-items: center; gap: 7px; }
+
+:root { color-scheme: dark; }
+select option, select optgroup { background: #23160e; color: #fff0d4; }
+@supports (appearance: base-select) {
+  select, select::picker(select) { appearance: base-select; }
+  select::picker(select) { background: #23160e; color: #fff0d4; border: 2px solid #a4774d; }
+  select option { padding: .55em .75em; }
+  select option:is(:hover, :focus-visible, :checked) { background: #50341f; color: #fff0d4; }
+}
+.cardArtViewport { display: block; position: relative; overflow: hidden; aspect-ratio: 29 / 40; }
+#root .cardArtViewport > .cardArtImage {
+  position: absolute; inset: 0 auto auto 0; width: 100%; height: 100%;
+  max-width: none; max-height: none; object-fit: contain; image-rendering: pixelated;
+}
+#root .marketCardGrid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)) !important; }
+#root .marketCardGrid > .marketInventoryCard { width: 100% !important; max-width: none !important; min-width: 0; }
+#root .marketInventoryArt .cardArtViewport { width: 100%; height: 100%; }
+#root .frCardPickerGrid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr)); }
+#root :is(.frShowcaseGrid, .frCardPickerGrid) .cardArtViewport { width: min(100%, 184px); margin-inline: auto; }
+#root .frAvatarPicker button { position: relative; }

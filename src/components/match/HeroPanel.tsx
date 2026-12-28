@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import type { CardInstance, PlayerState } from "../../game/core/types";
 import { BonusSlots } from "./BonusSlots";
 import { StatusBar } from "./StatusBar";
-import { PlayerPortrait, usePlayerTitle } from "../../features/PlayerIdentity";
+import { PlayerPortrait } from "../../features/PlayerIdentity";
 
 type HeroPanelProps = {
   player: PlayerState;
@@ -98,7 +98,6 @@ function getActiveHeroEffectLabel(id: string): string {
 }
 
 export function HeroPanel({ player, label, alignment = "left" }: HeroPanelProps) {
-  const { selected: ownTitle } = usePlayerTitle();
   const hpMax = Math.max(1, player.maxHp);
   const hp = clamp(player.hp, 0, hpMax);
   const hpPct = percent(hp, hpMax);
@@ -148,7 +147,7 @@ export function HeroPanel({ player, label, alignment = "left" }: HeroPanelProps)
       <header className="matchHeroIdentity">
         {player.id === "player" ? <PlayerPortrait size="tiny" className="frMatchPlayerAvatar" /> : null}
         <div className="matchHeroIdentityText">
-          <span className="matchHeroRank">{player.id === "player" ? <><RankBadge /> {ownTitle.label}</> : getHeroSubtitle(player)}</span>
+          <span className="matchHeroRank">{player.id === "player" ? <RankBadge /> : getHeroSubtitle(player)}</span>
           <h2>{label}</h2>
           <small>{heroTitle}</small>
         </div>

@@ -38,3 +38,7 @@ export async function getCloudAuthState(): Promise<CloudAuthState> {
 }
 
 export const onCloudAuthStateChange = subscribeLauncherAuth;
+
+export function launcherAvatar(value: string | null | undefined) {
+  return value && !value.startsWith("fraktum-avatar:") && !value.startsWith("/ui/fraktum/icons/") && value !== "/vite.svg" ? value : "";
+}
