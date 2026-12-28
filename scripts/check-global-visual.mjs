@@ -191,17 +191,26 @@ try {
       await page.locator(".packCard").first().getByRole("button", { name: "КУПИТЬ И ОТКРЫТЬ" }).click();
       await page.locator(".hpo-root").waitFor();
       assert(await themeArt(page.locator(".hpo-brandBlock"), "panel2.png"));
+      await screenshot("pack-sealed");
+      await page.locator(".hpo-packButton").click();
+      await page.locator(".hpo-revealMeta").waitFor({timeout: 8000});
     });
     if (width > 700) {
       await check("duel", async () => {
         await open("match/ai", ".matchPage");
-        const roulette = page.locator(".fateRouletteOverlay");
-        await roulette.waitFor({ timeout: 8000 });
-        const spin = page.getByRole("button", {name: "КРУТИТЬ РУЛЕТКУ"});
-        if (await spin.isVisible()) await spin.click();
-        await screenshot("duel-roulette");
+        await page.locator(".matchPresentationOverlay").waitFor({ state: "hidden", timeout: 8000 });
+        await page.locator(".matchArenaShell").waitFor({ timeout: 8000 });
       });
       await check("triad", async () => { await open("match/triad/ai", ".triad-page"); });
+    }
+    if (width === 1366) {
+      await check("live-resize", async () => {
+        await open("", ".coreMenuRoot");
+        await page.setViewportSize({ width: 390, height: 844 });
+        assert(await containedBy(page.locator(".coreMenuPanel"), ".coreMenuAction,.frMenuIdentity,.coreMenuSettings"));
+        await page.setViewportSize({ width, height });
+        assert(await containedBy(page.locator(".coreMenuPanel"), ".coreMenuAction,.frMenuIdentity,.coreMenuSettings"));
+      });
     }
     console.log("Finished", tag);
     await context.close();
