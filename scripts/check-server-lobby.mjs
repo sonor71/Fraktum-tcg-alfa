@@ -11,6 +11,14 @@ const sent = [];
 const ray = { baseId: "ray_of_creation", instanceId: "RAY-001-000001", obtainedAt: 1, edition: "serial" };
 const room = { id: "33333333-3333-4333-8333-333333333333", player_a_user_id: me, status: "waiting", invite_code: "QATEST" };
 let friends = [];
+let incoming = [];
+let tradingOnline = false;
+let premium = 150;
+const tradingCalls = [];
+const offeredCard = {id:"own-card",base_id:"energy_sword",title:"Energy Sword",serial:"OWN-001",foil:false};
+const wantedCard = {id:"peer-card",base_id:"ray_of_creation",title:"Ray of Creation",serial:"PEER-002",foil:true};
+let listings = [{...wantedCard,id:"listing-1",seller:other,nickname:"Соперник",price:100}];
+let offers = [];
 let messages = [{id:"1",sender:other,nickname:"Соперник",rank_id:"pro",avatar_url:null,recipient:null,kind:"message",body:"Привет [emote:0]"}];
 const browser = await chromium.launch();
 try {
@@ -22,7 +30,10 @@ try {
     }) };
     const key = "fraktum-game-store";
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 13, state: {
-      ownedCards: deck, deckIds: deck.slice(0, 20).map(card => card.instanceId),
+      ownedCards: deck.slice(0, -1), premium: 10000,
+      auctionListings: [{ id: "legacy-lot", status: "active", card: deck.at(-1), startingPrice: 100,
+        currentBid: 110, bidCount: 1, listedAt: 1, endsAt: 10000 }],
+      deckIds: deck.slice(0, 20).map(card => card.instanceId),
       showcaseCardIds: [deck.at(-1).instanceId, deck[0].instanceId], settings: { sound: false, music: false },
     } }));
   }, { me, remote, deck: [...qaDeck, ray] });
@@ -40,9 +51,30 @@ try {
       return route.fulfill({ status:204 });
     }
     if (name === "fraktum_lobby_history") return route.fulfill({json:messages});
+    if (name === "fraktum_player_trading") {
+      if (!tradingOnline) return route.fulfill({status:404,json:{code:"PGRST202",message:"Function not available"}});
+      const request = route.request().postDataJSON();
+      assert.equal(request.p_expected_user, me);
+      tradingCalls.push(request);
+      if (request.p_action === "market") return route.fulfill({json:{premium,listings,cards:[offeredCard]}});
+      if (request.p_action === "mail") return route.fulfill({json:{visible:true,offers}});
+      if (request.p_action === "peer") return route.fulfill({json:{mine:[offeredCard],peer:[wantedCard]}});
+      if (request.p_action === "offer") offers = [{id:"outgoing",sender:me,sender_name:"QA",recipient:other,recipient_name:"Соперник",
+        offered_title:offeredCard.title,offered_serial:offeredCard.serial,wanted_title:wantedCard.title,wanted_serial:wantedCard.serial,status:"pending"}];
+      if (request.p_action === "accept") offers = offers.map(offer => offer.id === request.p_id ? {...offer,status:"accepted"} : offer);
+      if (request.p_action === "buy") { listings = []; premium = 50; }
+      return route.fulfill({json:{ok:true}});
+    }
     if (name === "fraktum_lobby_send") {
       const row = route.request().postDataJSON(); sent.push(row);
       return route.fulfill({json:null});
+    }
+    if (name === "friend_requests" && url.searchParams.has("to_id")) return route.fulfill({ json: incoming });
+    if (name === "accept_friend_request") {
+      sent.push(route.request().postDataJSON());
+      incoming = [];
+      friends = [{friend_id:other}];
+      return route.fulfill({json:true});
     }
     if (name === "friend_requests" && method === "POST") { sent.push(route.request().postDataJSON()); return route.fulfill({status:201, body:""}); }
     return route.fulfill({json: name.endsWith("_can_edit") ? false : name.endsWith("_current") ? null : []});
@@ -58,20 +90,21 @@ try {
   await expect(chat.getByText("Отправлено",{exact:true})).toBeVisible();
   await chat.getByRole("button",{name:"Соперник",exact:true}).click();
   await chat.getByRole("button",{name:"Добавить в друзья"}).click();
-  await expect(chat.getByText("Заявка отправлена",{exact:true})).toBeVisible();
-  await chat.getByRole("button",{name:"Предложить карту"}).click();
-  await chat.getByRole("textbox",{name:"Сообщение"}).fill("Луч мироздания, 20000 Premium");
-  await chat.getByRole("button",{name:"Отправить",exact:true}).click();
-  await expect(chat.getByText("Отправлено",{exact:true})).toBeVisible();
+  await expect(chat.getByText("Заявка отправлена в почту игрока.",{exact:true})).toBeVisible();
   assert.deepEqual(sent, [
     {p_body:"Всем привет[emote:0]",p_kind:"message",p_recipient:null},
     {from_id:me,to_id:other,status:"pending"},
-    {p_body:"Луч мироздания, 20000 Premium",p_kind:"sale",p_recipient:other},
   ]);
+  incoming = [{id:"request-1",sender:{display_name:"Соперник"}}];
   messages = [...messages,{id:"2",sender:other,nickname:"Соперник",rank_id:"player",recipient:me,kind:"duel",body:"ABC123"}];
-  await chat.getByRole("link",{name:"Присоединиться к дуэли"}).click();
+  await page.getByRole("link",{name:"ПОЧТА",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"Почта",exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Принять",exact:true}).click();
+  await expect(page.getByText("Друг добавлен в игре и в лаунчере.")).toBeVisible();
+  assert.deepEqual(sent.at(-1), {request_id:"request-1"});
+  await expect(page.getByText("Новых заявок нет.")).toBeVisible();
+  await page.getByRole("link",{name:"Присоединиться к дуэли"}).click();
   await expect(page.getByRole("textbox",{name:"Код комнаты друга"})).toHaveValue("ABC123");
-  friends = [{friend_id:other}];
   await page.goto(base);
   await chat.getByRole("button",{name:"Соперник",exact:true}).first().click();
   await chat.getByRole("button",{name:"Удалить из друзей"}).click();
@@ -80,20 +113,27 @@ try {
   await expect(page).toHaveURL(new RegExp("hostRoom=" + room.id));
   assert.deepEqual(sent.at(-1), {p_body:room.invite_code,p_kind:"duel",p_recipient:other});
   await page.goto(base + "/#/market");
-  const tiles = page.locator(".marketCardGrid .cardArtViewport");
-  await tiles.first().waitFor();
-  await expect.poll(() => tiles.nth(1).locator("img").evaluate(el=>el.style.width)).not.toBe("");
-  assert(await tiles.first().evaluate(el => {
-    const tile = el.closest(".marketInventoryCard");
-    const gridBox = tile.parentElement.getBoundingClientRect();
-    const firstRow = [...tile.parentElement.children].filter(child => child.offsetTop === tile.offsetTop);
-    return gridBox.right - firstRow.at(-1).getBoundingClientRect().right < 25;
-  }));
-  await expect(page.locator("select option").first()).toHaveCSS("background-color","rgb(35, 22, 14)");
+  await expect(page.getByRole("heading",{name:"Маркет игроков"})).toBeVisible();
+  await expect(page.getByRole("button",{name:/Купить/})).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"Получить Premium"})).toHaveCount(0);
+  const legacySerial = await page.locator(".auctionRow [data-card-id]").getAttribute("data-card-id");
+  await page.getByRole("button",{name:"Вернуть карту"}).click();
+  await expect(page.getByText(/возвращена в инвентарь/)).toBeVisible();
+  await expect(page.getByRole("button",{name:"Вернуть карту"})).toHaveCount(0);
+  const save = await page.evaluate(() => JSON.parse(localStorage.getItem("fraktum-game-store")).state);
+  assert.equal(save.premium, 10000);
+  assert.equal(save.ownedCards.filter(card => card.instanceId === legacySerial).length, 1);
+  // Old auction escrow removed the showcase slot when it listed the card.
+  await page.evaluate((id) => {
+    const save = JSON.parse(localStorage.getItem("fraktum-game-store"));
+    save.state.showcaseCardIds = [id, save.state.ownedCards.find(card => card.baseId === "energy_sword").instanceId];
+    localStorage.setItem("fraktum-game-store", JSON.stringify(save));
+  }, legacySerial);
   const evidence = "ui-scene-evidence/server-lobby";
   await mkdir(evidence, { recursive:true });
   await page.screenshot({path:evidence + "/market.png"});
   await page.goto(base + "/#/profile");
+  await page.reload();
   await page.getByRole("tab",{name:"ВИТРИНА КАРТ"}).click();
   const showcase = page.locator(".frShowcaseGrid .cardArtViewport");
   await expect(showcase).toHaveCount(2);
@@ -112,5 +152,25 @@ try {
   }
   await page.setViewportSize({width:1440,height:1000});
   await page.screenshot({path:evidence + "/chat.png"});
-  console.log("PASS lobby, emoji, rank, sale, friend request and removal, duel send and receive, dropdown and card fit");
+  tradingOnline = true;
+  await chat.getByRole("button",{name:"Соперник",exact:true}).first().click();
+  await chat.getByRole("link",{name:"Предложить обмен"}).click();
+  await expect(page.getByLabel("Карта игрока")).toBeDisabled();
+  await page.getByLabel("Твоя карта").selectOption(offeredCard.id);
+  await page.getByLabel("Карта игрока").selectOption(wantedCard.id);
+  await page.getByRole("button",{name:"Отправить предложение"}).click();
+  await expect(page.getByText("Предложение отправлено в почту игрока.")).toBeVisible();
+  assert(tradingCalls.some(call => call.p_action === "offer" && call.p_peer === other &&
+    call.p_card === offeredCard.id && call.p_wanted === wantedCard.id));
+  offers.push({...offers[0],id:"incoming",sender:other,sender_name:"Соперник",recipient:me,recipient_name:"QA"});
+  await page.reload();
+  await page.getByRole("button",{name:"Принять обмен"}).click();
+  await expect(page.getByText("Обмен завершён")).toBeVisible();
+  await page.goto(base + "/#/market");
+  await page.getByRole("button",{name:/Ray of Creation/}).click();
+  await page.getByRole("button",{name:"Купить за 100 P"}).click();
+  await expect(page.getByText("Серверный Premium: 50 P")).toBeVisible();
+  assert(tradingCalls.some(call => call.p_action === "buy" && call.p_id === "listing-1" && call.p_price === 100));
+  console.log("PASS lobby, emoji, rank, mail, friend request and removal, duel links, legacy auction recovery and showcase");
+  console.log("PASS server-backed shop and two-step trade UI with TatNet responses simulated");
 } finally { await browser.close(); }

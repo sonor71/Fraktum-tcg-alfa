@@ -78,14 +78,13 @@ describe("card catalog, pack issuance and market purchase integration", () => {
     expect(PACKS.find((pack) => pack.id === "electric")?.cardPool).toContain("Stun_Gun");
   });
 
-  it("purchases all six new cards using real market IDs and adds them to inventory", () => {
+  it("grants all six new cards using registered IDs and adds them to inventory", () => {
     useGameStore.setState({ premium: 100000, ownedCards: [], cardSerials: {} });
     for (const id of Object.keys(NEW_CARDS)) {
-      const result = useGameStore.getState().purchaseMarketCard(id, "serial");
-      if (!result.ok) throw new Error(`Cannot buy ${id}: ${result.reason}`);
-      expect(result.card.baseId).toBe(id);
-      expect(getDefinitionIdByUniqueId(result.card.instanceId)).toBe(id);
-      expect(useGameStore.getState().ownedCards.some((card) => card.instanceId === result.card.instanceId)).toBe(true);
+      const card = useGameStore.getState().grantCardByBaseId(id, "qa");
+      expect(card.baseId).toBe(id);
+      expect(getDefinitionIdByUniqueId(card.instanceId)).toBe(id);
+      expect(useGameStore.getState().ownedCards.some((card) => card.instanceId === card.instanceId)).toBe(true);
     }
   });
 

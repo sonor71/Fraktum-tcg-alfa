@@ -77,7 +77,7 @@ describe("season rarity migration: all 38 cards", () => {
     expect(PACKS.find(pack => pack.id === "normal")?.cardPool).toContain(ray.id);
   });
 
-  it("keeps each card in packs, and can buy a corrected Forgotten Ray", () => {
+  it("keeps each card in packs, and can issue the corrected Forgotten Ray", () => {
     for (const card of SEASON_CARD_ARTWORK) {
       expect(CARDS.some(entry => entry.id === card.id)).toBe(true);
       expect(PACKS.find(pack => pack.id === card.proposedPack)?.cardPool).toContain(card.id);
@@ -86,12 +86,9 @@ describe("season rarity migration: all 38 cards", () => {
       expect(getDefinitionIdByUniqueId(serialId)).toBe(card.id);
     }
     useGameStore.setState({ premium: 100_000, ownedCards: [], cardSerials: {} });
-    const purchase = useGameStore.getState().purchaseMarketCard("ray_of_creation");
-    expect(purchase.ok).toBe(true);
-    if (!purchase.ok) return;
-    expect(purchase.price).toBe(22000);
-    expect(purchase.card.rarity).toBe("forgotten");
-    expect(purchase.card.cost).toBe(9);
-    expect(purchase.card.marketValue).toBe(22000);
+    const card = useGameStore.getState().grantCardByBaseId("ray_of_creation", "qa");
+    expect(card.rarity).toBe("forgotten");
+    expect(card.cost).toBe(9);
+    expect(card.marketValue).toBe(22000);
   });
 });

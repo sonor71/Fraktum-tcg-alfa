@@ -16,7 +16,6 @@ import type {
   FriendEntry,
   MatchHistoryEntry,
   MatchResult,
-  MarketPurchaseResult,
   OwnedCard,
   PendingPackPurchase,
   PlayerSettings,
@@ -104,16 +103,6 @@ const MAX_PACK_HISTORY = 50;
 const MAX_AUCTION_HISTORY = 60;
 export const AUCTION_HOUSE_FEE_RATE = 0.08;
 
-const NPC_BIDDERS = [
-  "Astra",
-  "NullHunter",
-  "Echo-17",
-  "Orion",
-  "Valkyrie",
-  "Morrow",
-  "Khepri",
-  "Nox",
-] as const;
 
 const CRAFT_RARITY_CHAIN = [
   "common",
@@ -294,7 +283,6 @@ export type GameState = {
   addXp: (amount: number) => void;
   addPremium: (amount: number) => void;
   spendPremium: (amount: number) => boolean;
-  purchaseMarketCard: (baseId: string, edition?: CardEdition) => MarketPurchaseResult;
   addFree: (amount: number) => void;
   addOwnedCards: (cards: IncomingCardGrant[]) => OwnedCard[];
   grantCards: (cards: IncomingCardGrant[]) => OwnedCard[];
@@ -304,15 +292,6 @@ export type GameState = {
   openPackByBaseIds: (baseIds: string[], packId?: string) => OwnedCard[];
   purchasePack: (packId: string, price: number) => string | null;
   openPurchasedPack: (sessionId: string, packId: string, baseIds: string[]) => OwnedCard[] | null;
-  createAuctionListing: (
-    instanceId: string,
-    startingPrice: number,
-    durationMinutes: number,
-    buyoutPrice?: number
-  ) => string | null;
-  cancelAuctionListing: (listingId: string) => boolean;
-  simulateAuctionBid: (listingId: string) => boolean;
-  processAuctionMarket: (now?: number) => void;
   claimAuctionResult: (listingId: string) => AuctionClaimResult | null;
   addToDeck: (id: string) => void;
   removeFromDeck: (id: string) => void;
@@ -606,13 +585,6 @@ function getDeckIdsWithoutDuplicateBase(ownedCards: readonly OwnedCard[], ids: r
   return sanitizeDeckIds(ownedCards, ids);
 }
 
-function createAuctionId(instanceId: string) {
-  const randomPart = typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : Math.random().toString(36).slice(2);
-  return `auction-${instanceId}-${Date.now()}-${randomPart}`;
-}
-
 function normalizeAuctionStatus(value: unknown): AuctionStatus {
   if (value === "sold" || value === "expired" || value === "cancelled") return value;
   return "active";
@@ -622,94 +594,6 @@ function getAuctionNetProceeds(gross: number) {
   const safeGross = toNonNegativeInteger(gross);
   const fee = safeGross > 0 ? Math.max(1, Math.ceil(safeGross * AUCTION_HOUSE_FEE_RATE)) : 0;
   return { gross: safeGross, fee, net: Math.max(0, safeGross - fee) };
-}
-
-function getNextNpcBidAt(now: number) {
-  void now;
-  return undefined;
-}
-
-function getBidChance(listing: AuctionListing) {
-  const referenceValue = Math.max(1, listing.card.marketValue);
-  const priceRatio = listing.startingPrice / referenceValue;
-  const foilBonus = listing.card.isFoil || listing.card.edition === "foil_serial" ? 0.08 : 0;
-
-  if (priceRatio <= 0.65) return Math.min(0.96, 0.88 + foilBonus);
-  if (priceRatio <= 0.95) return Math.min(0.9, 0.7 + foilBonus);
-  if (priceRatio <= 1.2) return Math.min(0.78, 0.48 + foilBonus);
-  if (priceRatio <= 1.6) return Math.min(0.52, 0.24 + foilBonus);
-  return 0.1 + foilBonus;
-}
-
-export function placeNpcBid(listing: AuctionListing, now: number, force = false): AuctionListing {
-  if (listing.status !== "active" || now >= listing.endsAt) return listing;
-
-  const chance = getBidChance(listing);
-  if (!force && Math.random() > chance) {
-    return { ...listing, nextNpcBidAt: getNextNpcBidAt(now) };
-  }
-
-  const current = listing.currentBid > 0 ? listing.currentBid : listing.startingPrice;
-  const minimumBid = listing.currentBid > 0
-    ? current + Math.max(1, Math.ceil(current * 0.05))
-    : listing.startingPrice;
-  const willingness = Math.max(
-    force ? minimumBid : 0,
-    Math.round(listing.card.marketValue * (0.82 + Math.random() * 0.78))
-  );
-
-  if (minimumBid > willingness && !force) {
-    return { ...listing, nextNpcBidAt: getNextNpcBidAt(now) };
-  }
-
-  const spread = Math.max(1, Math.round(minimumBid * (0.03 + Math.random() * 0.08)));
-  let bid = Math.max(minimumBid, Math.min(willingness, minimumBid + spread));
-  const bidder = NPC_BIDDERS[Math.floor(Math.random() * NPC_BIDDERS.length)];
-
-  if (listing.buyoutPrice && bid >= Math.floor(listing.buyoutPrice * 0.92)) {
-    bid = listing.buyoutPrice;
-    return {
-      ...listing,
-      currentBid: bid,
-      bidCount: listing.bidCount + 1,
-      highestBidder: bidder,
-      salePrice: bid,
-      status: "sold",
-      endsAt: now,
-      nextNpcBidAt: undefined,
-    };
-  }
-
-  return {
-    ...listing,
-    currentBid: bid,
-    bidCount: listing.bidCount + 1,
-    highestBidder: bidder,
-    nextNpcBidAt: getNextNpcBidAt(now),
-  };
-}
-
-function finishAuction(listing: AuctionListing, now: number): AuctionListing {
-  if (listing.status !== "active") return listing;
-
-  // No NPC/бот last-second sales. Until Supabase player bids are connected,
-  // a lot without real bids simply expires and the card can be returned.
-  if (listing.currentBid > 0) {
-    return {
-      ...listing,
-      status: "sold",
-      salePrice: listing.currentBid,
-      endsAt: now,
-      nextNpcBidAt: undefined,
-    };
-  }
-
-  return {
-    ...listing,
-    status: "expired",
-    endsAt: now,
-    nextNpcBidAt: undefined,
-  };
 }
 
 function createInitialState() {
@@ -829,7 +713,7 @@ function normalizePersistedState(persisted: unknown): ReturnType<typeof createIn
       ? undefined
       : Math.max(startingPrice + 1, toNonNegativeInteger(rawListing.buyoutPrice));
 
-    let listing: AuctionListing = {
+    const listing: AuctionListing = {
       id: String(rawListing.id),
       sellerId: String(rawListing.sellerId || "player"),
       sellerName: String(rawListing.sellerName || incoming.playerName || base.playerName),
@@ -840,16 +724,12 @@ function normalizePersistedState(persisted: unknown): ReturnType<typeof createIn
       bidCount: toNonNegativeInteger(rawListing.bidCount),
       listedAt,
       endsAt,
-      status: rawStatus,
+      status: rawStatus === "active" ? "expired" : rawStatus,
       highestBidder: rawListing.highestBidder ? String(rawListing.highestBidder) : undefined,
-      nextNpcBidAt: rawListing.nextNpcBidAt ? toNonNegativeInteger(rawListing.nextNpcBidAt) : undefined,
+      nextNpcBidAt: undefined,
       salePrice: rawListing.salePrice ? toNonNegativeInteger(rawListing.salePrice) : undefined,
       claimedAt: rawListing.claimedAt ? toNonNegativeInteger(rawListing.claimedAt) : undefined,
     };
-
-    if (listing.status === "active" && Date.now() >= listing.endsAt) {
-      listing = finishAuction(listing, Date.now());
-    }
 
     auctionListings.push(listing);
   }
@@ -1011,45 +891,6 @@ export const useGameStore = create<GameState>()(
         return true;
       },
 
-      purchaseMarketCard: (baseId, edition = "serial") => {
-        const definition = CARDS_BY_ID[baseId];
-        if (!definition) return { ok: false, reason: "unknown_card" };
-
-        const normalizedEdition: CardEdition = edition === "foil_serial" ? "foil_serial" : "serial";
-        const price = getMarketCardPrice(definition.rarity, normalizedEdition);
-        if (!Number.isFinite(price) || price <= 0) {
-          return { ok: false, reason: "invalid_price" };
-        }
-        if (get().premium < price) {
-          return { ok: false, reason: "insufficient_premium", price };
-        }
-
-        const serials = { ...get().cardSerials };
-        const nextSerial = (serials[baseId] ?? 0) + 1;
-        serials[baseId] = nextSerial;
-        const isFoil = normalizedEdition === "foil_serial";
-        const card = normalizeOwned(
-          definition,
-          createUniqueCardId(baseId, nextSerial),
-          Date.now(),
-          "market",
-          {
-            edition: normalizedEdition,
-            isFoil,
-            isNew: true,
-            marketValue: price,
-          }
-        );
-
-        set({
-          premium: get().premium - price,
-          ownedCards: [card, ...get().ownedCards],
-          cardSerials: serials,
-        });
-
-        return { ok: true, card, price };
-      },
-
       addFree: (amount) => get().addCoins(amount),
 
       addOwnedCards: (cards) => {
@@ -1128,84 +969,6 @@ export const useGameStore = create<GameState>()(
         return issued;
       },
 
-      createAuctionListing: (instanceId, startingPrice, durationMinutes, buyoutPrice) => {
-        const card = get().ownedCards.find((entry) => entry.instanceId === instanceId);
-        if (!card) return null;
-
-        const safeStartingPrice = Math.min(100_000_000, Math.max(1, toNonNegativeInteger(startingPrice)));
-        const safeDurationMinutes = Math.min(10_080, Math.max(1, toNonNegativeInteger(durationMinutes, 60)));
-        const requestedBuyout = buyoutPrice === undefined ? 0 : toNonNegativeInteger(buyoutPrice);
-        const safeBuyoutPrice = requestedBuyout > safeStartingPrice
-          ? Math.min(100_000_000, requestedBuyout)
-          : undefined;
-        const now = Date.now();
-        const listingId = createAuctionId(card.instanceId);
-        const listing: AuctionListing = {
-          id: listingId,
-          sellerId: "player",
-          sellerName: get().playerName,
-          card,
-          startingPrice: safeStartingPrice,
-          currentBid: 0,
-          buyoutPrice: safeBuyoutPrice,
-          bidCount: 0,
-          listedAt: now,
-          endsAt: now + safeDurationMinutes * 60 * 1000,
-          status: "active",
-          nextNpcBidAt: undefined,
-        };
-
-        set({
-          auctionListings: [listing, ...get().auctionListings].slice(0, MAX_AUCTION_HISTORY),
-          ownedCards: get().ownedCards.filter((entry) => entry.instanceId !== instanceId),
-          deckIds: get().deckIds.filter((id) => id !== instanceId),
-          showcaseCardIds: get().showcaseCardIds.filter((id) => id !== instanceId),
-        });
-
-        return listingId;
-      },
-
-      cancelAuctionListing: (listingId) => {
-        const listing = get().auctionListings.find((entry) => entry.id === listingId);
-        if (!listing || listing.status !== "active" || listing.bidCount > 0) return false;
-        if (get().ownedCards.some((card) => card.instanceId === listing.card.instanceId)) return false;
-
-        const now = Date.now();
-        set({
-          ownedCards: [listing.card, ...get().ownedCards].sort((a, b) => b.obtainedAt - a.obtainedAt),
-          auctionListings: get().auctionListings.map((entry) =>
-            entry.id === listingId
-              ? { ...entry, status: "cancelled" as const, claimedAt: now, nextNpcBidAt: undefined }
-              : entry
-          ),
-        });
-        return true;
-      },
-
-      simulateAuctionBid: (listingId) => {
-        void listingId;
-        // Stage W: market bots/test bids are disabled. Real bids must come from
-        // Supabase player accounts in the next backend stage.
-        return false;
-      },
-
-      processAuctionMarket: (requestedNow) => {
-        const now = toNonNegativeInteger(requestedNow, Date.now());
-        let changed = false;
-        const auctionListings = get().auctionListings.map((listing) => {
-          if (listing.status !== "active") return listing;
-
-          if (now >= listing.endsAt) {
-            changed = true;
-            return finishAuction(listing, now);
-          }
-
-          return listing;
-        });
-
-        if (changed) set({ auctionListings });
-      },
-
       claimAuctionResult: (listingId) => {
         const listing = get().auctionListings.find((entry) => entry.id === listingId);
         if (!listing || listing.claimedAt) return null;
@@ -1223,14 +986,14 @@ export const useGameStore = create<GameState>()(
           return { kind: "sold", ...proceeds };
         }
 
-        if (listing.status === "expired") {
+        if (listing.status === "expired" || listing.status === "active") {
           const alreadyOwned = get().ownedCards.some((card) => card.instanceId === listing.card.instanceId);
           set({
             ownedCards: alreadyOwned
               ? get().ownedCards
               : [listing.card, ...get().ownedCards].sort((a, b) => b.obtainedAt - a.obtainedAt),
             auctionListings: get().auctionListings.map((entry) =>
-              entry.id === listingId ? { ...entry, claimedAt: now } : entry
+              entry.id === listingId ? { ...entry, status: "expired" as const, claimedAt: now } : entry
             ),
           });
           return { kind: "returned", card: listing.card };

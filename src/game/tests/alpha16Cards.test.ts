@@ -45,11 +45,9 @@ describe("16 alpha card artworks: full game wiring", () => {
       expect(gameDefinitions.get(id)?.rarity).toBe(rarity);
       expect(gameDefinitions.get(id)?.cost).toBe(cost);
       expect(getMarketCardPrice(definition.rarity)).toBe(price);
-      const result = useGameStore.getState().purchaseMarketCard(id);
-      if (!result.ok) throw new Error("Cannot purchase " + id + ": " + result.reason);
-      expect(result.price).toBe(price);
-      expect(result.card.rarity).toBe(rarity);
-      expect(result.card.cost).toBe(cost);
+      const card = useGameStore.getState().grantCardByBaseId(id, "qa");
+      expect(card.rarity).toBe(rarity);
+      expect(card.cost).toBe(cost);
     }
   });
 
@@ -84,14 +82,13 @@ describe("16 alpha card artworks: full game wiring", () => {
     }
   });
 
-  it("purchases all 16 cards with Premium and stores the new serial instances", () => {
+  it("grants all 16 cards and stores the new serial instances", () => {
     useGameStore.setState({ premium: 200_000, ownedCards: [], cardSerials: {} });
     for (const id of ALPHA_16) {
-      const result = useGameStore.getState().purchaseMarketCard(id, "serial");
-      if (!result.ok) throw new Error("Cannot purchase " + id + ": " + result.reason);
-      expect(result.card.baseId).toBe(id);
-      expect(getDefinitionIdByUniqueId(result.card.instanceId)).toBe(id);
-      expect(useGameStore.getState().ownedCards.some((owned) => owned.instanceId === result.card.instanceId)).toBe(true);
+      const card = useGameStore.getState().grantCardByBaseId(id, "qa");
+      expect(card.baseId).toBe(id);
+      expect(getDefinitionIdByUniqueId(card.instanceId)).toBe(id);
+      expect(useGameStore.getState().ownedCards.some((owned) => owned.instanceId === card.instanceId)).toBe(true);
     }
     expect(useGameStore.getState().ownedCards).toHaveLength(16);
   });
