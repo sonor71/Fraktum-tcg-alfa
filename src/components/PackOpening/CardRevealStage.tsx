@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { CardRarity, OwnedCard } from "../../game/types";
-import { RarityBurst } from "./RarityBurst";
+import PassportArtwork from "../CardPassport/PassportArtwork";
+import { isFoilFace } from "../cardEffects/sprites";
+import { ArchaicBurst, RarityBurst } from "./RarityBurst";
 import type { PackOpeningPhase } from "./types";
 
 const CARD_BACK_SRC = "/cards/card-back.png";
@@ -67,27 +69,25 @@ export function CardRevealStage({
   cardIndex,
   totalCards,
   canAdvance,
+  isLastCard,
+  onContinue,
 }: {
   card: OwnedCard;
   phase: PackOpeningPhase;
   cardIndex: number;
   totalCards: number;
   canAdvance: boolean;
+  isLastCard: boolean;
+  onContinue: () => void;
 }) {
   const [frontSrc, setFrontSrc] = useState(
     card.frontSrc || card.image || CARD_BACK_SRC,
   );
-  const isFoil = card.edition === "foil_serial" || card.isFoil;
+  const isFoil = isFoilFace(card);
   const presentation = RARITY_COPY[card.rarity];
   const isVisible = phase === "reveal" || phase === "transition";
 
-  useEffect(() => {
-    setFrontSrc(card.frontSrc || card.image || CARD_BACK_SRC);
-  }, [card]);
-
   if (!isVisible) return null;
-
-  const isLastCard = cardIndex >= totalCards - 1;
 
   return (
     <section
@@ -96,7 +96,7 @@ export function CardRevealStage({
       }`}
       aria-live="polite"
     >
-      <RarityBurst rarity={card.rarity} isFoil={isFoil} />
+      {card.rarity === "archaic" && <div className="hpo-legacyReveal"><ArchaicBurst /></div>}
 
       <div className="hpo-rarityTitleBlock">
         <span>{presentation.code}</span>
@@ -105,20 +105,17 @@ export function CardRevealStage({
       </div>
 
       <div className="hpo-revealCardFrame" key={card.instanceId}>
-        <div className="hpo-revealCardShadow" aria-hidden="true" />
+        <RarityBurst rarity={card.rarity} isFoil={isFoil} />
         <div className="hpo-revealCardInner">
           <div className="hpo-revealCardFace hpo-revealCardBack">
             <img src={CARD_BACK_SRC} alt="Рубашка карты" draggable={false} />
           </div>
           <div className="hpo-revealCardFace hpo-revealCardFront">
-            <img
+            <PassportArtwork className="hpo-cardFaceArtwork" foil={isFoil && frontSrc !== CARD_BACK_SRC}
               src={frontSrc}
               alt={card.title}
-              draggable={false}
               onError={() => setFrontSrc(CARD_BACK_SRC)}
             />
-            <span className="hpo-revealCardLight" aria-hidden="true" />
-            {isFoil ? <span className="hpo-revealCardFoil" aria-hidden="true" /> : null}
           </div>
         </div>
       </div>
@@ -139,17 +136,10 @@ export function CardRevealStage({
       </div>
 
       {phase === "reveal" ? (
-        <div
-          className={`hpo-screenContinueHint ${
-            canAdvance ? "is-ready" : ""
-          }`}
-          aria-live="polite"
-        >
-          <strong>
-            {isLastCard ? "НАЖМИТЕ, ЧТОБЫ ПОКАЗАТЬ РЕЗУЛЬТАТ" : "НАЖМИТЕ ДЛЯ СЛЕДУЮЩЕЙ КАРТЫ"}
-          </strong>
-          <small>Можно нажать в любом свободном месте экрана</small>
-        </div>
+        <button type="button" className="hpo-screenContinueHint is-ready pixel-control" disabled={!canAdvance}
+          onClick={onContinue}>
+          {isLastCard ? "ПОКАЗАТЬ РЕЗУЛЬТАТ" : "К ОСТАВШИМСЯ КАРТАМ"}
+        </button>
       ) : null}
     </section>
   );

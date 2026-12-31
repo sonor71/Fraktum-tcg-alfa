@@ -38,7 +38,7 @@ function PlayerCard({ card }: { card: Card }) {
   const info = CARDS_BY_ID[card.base_id];
   if (!info) return null;
   return <span className="cardArtViewport">
-    <PassportArtwork src={info.frontSrc || info.image} alt={card.title} className="cardArtImage" />
+    <PassportArtwork foil={card.foil} src={info.frontSrc || info.image} alt={card.title} className="cardArtImage" />
   </span>;
 }
 

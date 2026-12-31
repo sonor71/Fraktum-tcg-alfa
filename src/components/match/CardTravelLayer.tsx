@@ -1,3 +1,4 @@
+import FoilCardImage from "../cardEffects/FoilCardImage";
 import { useMemo } from "react";
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -5,6 +6,7 @@ import { createPortal } from "react-dom";
 export type CardTravelEvent = {
   id: string;
   image: string;
+  foil?: boolean;
   title: string;
   from: DOMRect;
   to: DOMRect;
@@ -67,7 +69,7 @@ export function CardTravelLayer({ events }: CardTravelLayerProps) {
             key={event.id}
             aria-hidden="true"
           >
-            <img src={event.image} alt="" draggable={false} />
+            <FoilCardImage foil={event.foil} src={event.image} alt="" draggable={false} />
             <span>{event.reason === "destroyed" ? "DESTROYED" : "DISCARD"}</span>
           </div>
         );

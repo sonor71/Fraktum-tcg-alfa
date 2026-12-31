@@ -267,8 +267,6 @@
   background: transparent !important;
   box-shadow: none !important;
 }
-.hpo-root .hpo-revealCardLight,
-.hpo-root .hpo-revealCardFoil { display: none !important; }
 .hpo-root .hpo-summaryCard,
 .hpo-root .hpo-summaryCardArt {
   border: 0 !important;
@@ -283,8 +281,6 @@
   image-rendering: pixelated !important;
   background: transparent !important;
 }
-.hpo-root .hpo-summaryCardLight,
-.hpo-root .hpo-summaryFoil { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
   #root .fpChestLootItem { animation: none !important; transform: translateX(-50%); opacity: 1; }
 }
@@ -317,10 +313,6 @@
   width: min(402px, 41vw, 51dvh) !important;
   aspect-ratio: .68 !important;
 }
-.hpo-root .hpo-revealCardFrame {
-  width: min(390px, 39vw, 49dvh) !important;
-  aspect-ratio: .714 !important;
-}
 .hpo-root .hpo-summaryCard {
   width: clamp(154px, 12vw, 192px) !important;
 }
@@ -335,9 +327,6 @@
   .hpo-root .hpo-packButton {
     width: min(355px, 61vw, 48dvh) !important;
   }
-  .hpo-root .hpo-revealCardFrame {
-    width: min(340px, 62vw, 45dvh) !important;
-  }
 }
 @media (max-width: 620px) {
   #root .marketRoot .marketSelectedCard {
@@ -350,9 +339,6 @@
 @media (max-width: 560px) {
   .hpo-root .hpo-packButton {
     width: min(290px, 73vw, 40dvh) !important;
-  }
-  .hpo-root .hpo-revealCardFrame {
-    width: min(278px, 72vw, 40dvh) !important;
   }
   .hpo-root .hpo-summaryCard {
     width: min(172px, 43vw) !important;

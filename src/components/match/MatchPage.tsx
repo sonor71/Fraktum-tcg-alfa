@@ -1,3 +1,4 @@
+import { isFoilFace } from "../cardEffects/sprites";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import type { GameAction } from "../../game/core/GameAction";
@@ -131,6 +132,7 @@ function buildCardTravelEvents(
       events.push({
         id: `travel_${Date.now()}_${nextId++}`,
         image: getCardImage(beforeCard),
+        foil: isFoilFace(beforeCard) || isFoilFace(beforeCard.definition),
         title: getCardTitle(beforeCard),
         from,
         to,

@@ -1,3 +1,4 @@
+import FoilCardImage from "../cardEffects/FoilCardImage";
 import { useEffect, useState } from "react";
 import { openCardPassport } from "../CardPassport";
 
@@ -5,6 +6,7 @@ export type TacticalRevealCard = {
   id: string;
   title: string;
   image: string;
+  foil?: boolean;
   baseId?: string;
   cost?: number;
   rarity?: string;
@@ -48,6 +50,7 @@ function ManualHandReveal({ event, onDismiss }: { event: TacticalRevealEvent; on
       baseId: chosen.baseId!,
       instanceId: chosen.id,
       frontImage: chosen.image,
+      isFoil: chosen.foil === true,
     }), passportRequest.delayMs);
     return () => window.clearTimeout(timer);
   }, [event, passportRequest]);
@@ -92,7 +95,7 @@ function ManualHandReveal({ event, onDismiss }: { event: TacticalRevealEvent; on
                     <img src="/cards/card-back.png" alt="" draggable={false} />
                   </div>
                   <div className="matchTacticalRevealCardFront">
-                    {opened ? <img src={card.image} alt={card.title} draggable={false} /> : null}
+                    {opened ? <FoilCardImage foil={card.foil} src={card.image} alt={card.title} draggable={false} /> : null}
                     {opened && typeof card.cost === "number" ? <i>{card.cost}</i> : null}
                   </div>
                 </div>
@@ -140,7 +143,7 @@ export function TacticalRevealLayer({ events, onDismiss = () => undefined }: { e
               <div className="matchTacticalRevealCardInner">
                 <div className="matchTacticalRevealCardBack" aria-hidden="true">F</div>
                 <div className="matchTacticalRevealCardFront">
-                  <img src={card.image} alt={card.title} draggable={false} />
+                  <FoilCardImage foil={card.foil} src={card.image} alt={card.title} draggable={false} />
                   {typeof card.cost === "number" ? <i>{card.cost}</i> : null}
                 </div>
               </div>

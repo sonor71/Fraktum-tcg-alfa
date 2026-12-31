@@ -159,15 +159,7 @@ export default function TiltCard({
       >
         {children}
 
-        {isFoil ? (
-          <>
-            <div className="tiltFoilLayer" aria-hidden="true" />
-            <div className="tiltShineLayer" aria-hidden="true" />
-            <div className="tiltSparkLayer" aria-hidden="true" />
-          </>
-        ) : (
-          <div className="tiltNormalShineLayer" aria-hidden="true" />
-        )}
+        {!isFoil && <div className="tiltNormalShineLayer" aria-hidden="true" />}
       </div>
     </div>
   );

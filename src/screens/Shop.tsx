@@ -1,5 +1,5 @@
 import { useLayoutRoot } from "../features/homeLayout/surface";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PACKS, type PackMeta } from "../data/packs";
 import { useGameStore } from "../useGameStore";
@@ -75,9 +75,11 @@ export default function Shop() {
   const nav = useNavigate();
   const coins = useGameStore((state) => state.coins);
   const purchasePack = useGameStore((state) => state.purchasePack);
+  const openingPurchase = useRef(false);
   const [warning, setWarning] = useState("");
 
   function handleBuy(pack: PackMeta, save = false) {
+    if (openingPurchase.current) return;
     const sessionId = purchasePack(pack.id, pack.price);
     if (!sessionId) {
       setWarning(`Не хватает монет для "${pack.title}". Нужно ${pack.price}, доступно ${coins}.`);
@@ -85,6 +87,7 @@ export default function Shop() {
     }
 
     if (save) { setWarning("Пак сохранён в общем инвентаре. Открой Инвентарь → Общий инвентарь."); return; }
+    openingPurchase.current = true;
     setWarning("");
     nav(`/pack?packId=${pack.id}`, {
       state: { packId: pack.id, packTitle: pack.title, openSessionId: sessionId },

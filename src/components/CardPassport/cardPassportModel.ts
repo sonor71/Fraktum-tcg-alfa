@@ -293,10 +293,11 @@ export function resolvePassportFromElement(
   const runtimeCostRaw = root?.dataset.cardCost;
   const runtimeCost = runtimeCostRaw === undefined ? undefined : toFiniteNumber(runtimeCostRaw);
   const imageSrc = resolved.image?.currentSrc || resolved.image?.src;
+  const foil = root?.dataset.cardFoil ?? resolved.image?.dataset.cardFoil;
 
   return buildPassportData(resolved.definition, ownedCards, {
     instanceId,
-    isFoil: root?.dataset.cardFoil === undefined ? undefined : root.dataset.cardFoil === "true",
+    isFoil: foil === undefined ? undefined : foil === "true",
     code: instanceId,
     frontImage: imageSrc,
     runtimeCost,

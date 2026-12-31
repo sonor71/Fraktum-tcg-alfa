@@ -1,3 +1,4 @@
+import { isFoilFace } from "../components/cardEffects/sprites";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import PassportArtwork from "../components/CardPassport/PassportArtwork";
@@ -21,7 +22,7 @@ function statusLabel(listing: AuctionListing) {
 function CardArtwork({ card, className = "" }: { card: OwnedCard; className?: string }) {
   return <span className={`marketArtworkOnly cardArtViewport ${className}`}
     data-card-base-id={card.baseId} data-card-id={card.instanceId} data-card-foil={Boolean(card.isFoil || card.edition === "foil_serial")}>
-    <PassportArtwork src={card.frontSrc || card.image} alt={card.title} className="cardArtImage" />
+    <PassportArtwork foil={isFoilFace(card)} src={card.frontSrc || card.image} alt={card.title} className="cardArtImage" />
   </span>;
 }
 

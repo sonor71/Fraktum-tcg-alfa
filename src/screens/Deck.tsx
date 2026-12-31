@@ -1,3 +1,4 @@
+import FoilCardImage from "../components/cardEffects/FoilCardImage";
 import { useLayoutRoot } from "../features/homeLayout/surface";
 import { DeckWillUpgradePanel } from "../components/match/DeckWillUpgradePanel";
 import { useMemo, useState, type DragEvent } from "react";
@@ -80,7 +81,7 @@ function DeckCardVisual({ card, compact = false }: { card: Card; compact?: boole
       maxTilt={compact ? 6 : 9}
       className={`deckTiltCard ${compact ? "isCompact" : ""}`}
     >
-      <img
+      <FoilCardImage foil={card.isFoil}
         className="deckCardImg"
         src={card.frontSrc}
         alt={card.title}
@@ -505,7 +506,7 @@ export default function Deck() {
                   onDragEnd={onDragEnd}
                   title={c.isFoil ? `${c.title} · FOIL SERIAL` : c.title}
                 >
-                  <img className="deckMiniCardImg" src={c.frontSrc} alt="" draggable={false} />
+                  <FoilCardImage foil={c.isFoil} className="deckMiniCardImg" src={c.frontSrc} alt="" draggable={false} />
                   {c.isFoil ? <span className="deckMiniFoilBadge">F</span> : null}
                   <span className="deckMiniKindBadge">C</span>
                 </div>
@@ -534,7 +535,7 @@ export default function Deck() {
                   onDragEnd={onDragEnd}
                   title={c.isFoil ? `${c.title} · FOIL SERIAL` : c.title}
                 >
-                  <img className="deckMiniCardImg" src={c.frontSrc} alt="" draggable={false} />
+                  <FoilCardImage foil={c.isFoil} className="deckMiniCardImg" src={c.frontSrc} alt="" draggable={false} />
                   {c.isFoil ? <span className="deckMiniFoilBadge">F</span> : null}
                   <span className="deckMiniKindBadge">B</span>
                 </div>
@@ -563,7 +564,7 @@ export default function Deck() {
                   onDragEnd={onDragEnd}
                   title={c.isFoil ? `${c.title} · FOIL SERIAL` : c.title}
                 >
-                  <img className="deckMiniCardImg" src={c.frontSrc} alt="" draggable={false} />
+                  <FoilCardImage foil={c.isFoil} className="deckMiniCardImg" src={c.frontSrc} alt="" draggable={false} />
                   {c.isFoil ? <span className="deckMiniFoilBadge">F</span> : null}
                   <span className="deckMiniKindBadge">M</span>
                 </div>

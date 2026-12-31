@@ -1,3 +1,5 @@
+import { isFoilFace } from "../components/cardEffects/sprites";
+import FoilCardImage from "../components/cardEffects/FoilCardImage";
 import { useLayoutRoot, useLayoutSurface } from "../features/homeLayout/surface";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -207,7 +209,7 @@ export default function Inventory() {
                         maskSrc={card.frontSrc}
                         className="invTiltCard"
                       >
-                        <img className="invCardImg" src={card.frontSrc} alt={card.title} draggable={false} />
+                        <FoilCardImage foil={isFoil} className="invCardImg" src={card.frontSrc} alt={card.title} draggable={false} />
                         {isFoil ? <div className="foilBadge">FOIL</div> : null}
                         {card.isNew ? <div className="invNewBadge">NEW</div> : null}
                       </TiltCard>
@@ -268,7 +270,7 @@ export default function Inventory() {
             onClick={(event) => event.stopPropagation()}
           >
             <button className="invSheetClose" type="button" onClick={() => setSelectedId(null)} aria-label="Закрыть">×</button>
-            <img src={selected.frontSrc} alt={selected.title} />
+            <FoilCardImage foil={isFoilFace(selected)} src={selected.frontSrc} alt={selected.title} />
             <div className="invSheetInfo">
               <span>{rarityLabel(normalizeRarity(selected.rarity))}{selected.isFoil ? " · FOIL" : ""}</span>
               <h2>{selected.title}</h2>

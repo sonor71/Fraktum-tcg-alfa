@@ -1,3 +1,5 @@
+import FoilCardImage from "./cardEffects/FoilCardImage";
+import { isFoilFace } from "./cardEffects/sprites";
 import type { CSSProperties } from "react";
 import type { CardInstance } from "../game/core/types";
 import { getWillCostByRarity } from "../game/rarityWillCost";
@@ -120,7 +122,7 @@ export function CardView({
       data-card-hp={hasHp ? currentHp : undefined}
       aria-label={`${title}. Will cost ${cost}${hasHp ? `. HP ${hpLabel}` : ""}`}
     >
-      <img className="matchCardImage" src={image} alt={title} draggable={false} />
+      <FoilCardImage foil={isFoilFace(card) || isFoilFace(card.definition)} className="matchCardImage" src={image} alt={title} draggable={false} />
 
       <span className="matchCardBadge is-cost" aria-hidden="true">
         {cost}

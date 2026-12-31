@@ -1,3 +1,5 @@
+import FoilCardImage from "../cardEffects/FoilCardImage";
+import { isFoilFace } from "../cardEffects/sprites";
 import { RankBadge } from "../../features/PlayerRanks";
 import type { CSSProperties } from "react";
 import type { CardInstance, PlayerState } from "../../game/core/types";
@@ -160,7 +162,7 @@ export function HeroPanel({ player, label, alignment = "left" }: HeroPanelProps)
 
       <div className="matchHeroCombat">
         <div className="matchHeroPortrait" title={heroTitle}>
-          <img src={heroImage} alt={heroTitle} draggable={false} />
+          <FoilCardImage foil={isFoilFace(player.hero) || isFoilFace(player.hero?.definition)} src={heroImage} alt={heroTitle} draggable={false} />
           <span className="matchHeroPortraitGlow" aria-hidden="true" />
           <div className="matchHeroNameplate" aria-hidden="true">
             <b>{label}</b>

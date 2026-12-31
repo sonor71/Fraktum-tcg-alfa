@@ -1,3 +1,5 @@
+import FoilCardImage from "../cardEffects/FoilCardImage";
+import { isFoilFace } from "../cardEffects/sprites";
 import type { CardInstance } from "../../game/core/types";
 import { getBonusPercent } from "../../game/engine/BonusSystem";
 
@@ -81,7 +83,7 @@ export function BonusSlots({
             data-card-id={card.baseId}
             data-rarity={card.definition.rarity}
           >
-            <img src={getCardImage(card)} alt={title} draggable={false} />
+            <FoilCardImage foil={isFoilFace(card) || isFoilFace(card.definition)} src={getCardImage(card)} alt={title} draggable={false} />
             <b>+{bonus}%</b>
           </div>
         );

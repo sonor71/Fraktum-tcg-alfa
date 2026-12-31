@@ -1,3 +1,5 @@
+import { isFoilFace } from "../components/cardEffects/sprites";
+import FoilCardImage from "../components/cardEffects/FoilCardImage";
 import { useLayoutRoot } from "../features/homeLayout/surface";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -156,7 +158,7 @@ export default function Collection() {
         <div data-layout-id="cards" className="card-grid">
           {cards.map((card) => {
             const ownedInstances = ownedByBaseId.get(card.id) ?? [];
-            const foilInstance = ownedInstances.find((ownedCard) => ownedCard.isFoil);
+            const foilInstance = ownedInstances.find((ownedCard) => isFoilFace(ownedCard));
             const displayInstance = foilInstance ?? ownedInstances[0];
             const isOwned = ownedInstances.length > 0;
             const hasFoil = Boolean(foilInstance);
@@ -204,7 +206,7 @@ export default function Collection() {
                   }}
                 >
                   <TiltCard rarity={card.rarity} isFoil={hasFoil} maskSrc={image} className="collectionTiltCard">
-                    <img
+                    <FoilCardImage foil={hasFoil}
                       src={image}
                       alt={card.title}
                       style={{
@@ -287,7 +289,7 @@ export default function Collection() {
           {selectedCard ? (
             (() => {
               const selectedOwnedInstances = ownedByBaseId.get(selectedCard.id) ?? [];
-              const selectedFoilInstance = selectedOwnedInstances.find((ownedCard) => ownedCard.isFoil);
+              const selectedFoilInstance = selectedOwnedInstances.find((ownedCard) => isFoilFace(ownedCard));
               const selectedDisplayInstance = selectedFoilInstance ?? selectedOwnedInstances[0];
               const selectedIsOwned = selectedOwnedInstances.length > 0;
               const selectedHasFoil = Boolean(selectedFoilInstance);
@@ -307,7 +309,7 @@ export default function Collection() {
                       maskSrc={selectedDisplayInstance?.frontSrc ?? getCardImage(selectedCard)}
                       className="collectionDetailTiltCard"
                     >
-                      <img
+                      <FoilCardImage foil={selectedHasFoil}
                         src={selectedDisplayInstance?.frontSrc ?? getCardImage(selectedCard)}
                         alt={selectedCard.title}
                         style={{

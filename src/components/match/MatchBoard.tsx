@@ -1,3 +1,5 @@
+import FoilCardImage from "../cardEffects/FoilCardImage";
+import { isFoilFace } from "../cardEffects/sprites";
 import { PixelExperienceBar } from "../../ui/PixelExperienceBar";
 import { useState } from "react";
 import type { CardInstance, MatchState } from "../../game/core/types";
@@ -372,7 +374,7 @@ export function MatchBoard({
           <b>{enemyName}</b>
           <small>{enemyRankLabel}</small>
         </div>
-        <img src={getHeroImage(state.enemy)} alt={enemyName} draggable={false} />
+        <FoilCardImage foil={isFoilFace(state.enemy.hero) || isFoilFace(state.enemy.hero?.definition)} src={getHeroImage(state.enemy)} alt={enemyName} draggable={false} />
       </section>
 
       <section className="matchEnemyArc" aria-label="Enemy hand area">

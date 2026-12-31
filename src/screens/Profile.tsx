@@ -1,3 +1,4 @@
+import { isFoilFace } from "../components/cardEffects/sprites";
 import PassportArtwork from "../components/CardPassport/PassportArtwork";
 import { useLayoutRoot } from "../features/homeLayout/surface";
 import { useMemo, useState } from "react";
@@ -136,14 +137,14 @@ export default function Profile(){
     {tab==="cards"&&<section data-layout-id="showcase" className="frFantasyPanel frShowcasePanel">
       <header><h2>ВИТРИНА КАРТ</h2><p>Нажмите на слот, чтобы выбрать карту из своей коллекции.</p></header>
       <div className="frShowcaseGrid">{chosen.map((card,i)=><button type="button" className="frShowcaseSlot" key={i} data-ui-key={`showcase-${i}`} onClick={()=>setEditSlot(i)}>
-        {card?<span className="cardArtViewport" data-card-id={card.instanceId} data-card-base-id={card.baseId}><PassportArtwork src={cardImage(card)} alt={card.title} className="cardArtImage" /></span>:<span className="frShowcaseEmpty">✦</span>}
+        {card?<span className="cardArtViewport" data-card-id={card.instanceId} data-card-base-id={card.baseId}><PassportArtwork foil={isFoilFace(card)} src={cardImage(card)} alt={card.title} className="cardArtImage" /></span>:<span className="frShowcaseEmpty">✦</span>}
         <strong>{card?card.title:"ВЫБРАТЬ КАРТУ "+(i+1)}</strong><small>СЛОТ {i+1}</small>
       </button>)}</div>
       {editSlot!==null&&<div className="frCardPicker">
         <div className="frPanelHeading"><h3>КАРТА ДЛЯ СЛОТА {editSlot+1}</h3><button type="button" onClick={()=>setEditSlot(null)}>ЗАКРЫТЬ</button></div>
         <input value={query} placeholder="Поиск по коллекции..." onChange={e=>setQuery(e.target.value)}/>
         <div className="frCardPickerGrid">{filtered.map(card=><button key={card.instanceId} data-ui-key={`showcase-card-${card.instanceId}`} type="button" onClick={()=>{setShowcaseCard(editSlot,card.instanceId);setEditSlot(null);}}>
-          <span className="cardArtViewport" data-card-id={card.instanceId} data-card-base-id={card.baseId}><PassportArtwork src={cardImage(card)} alt={card.title} className="cardArtImage" /></span><span>{card.title}</span></button>)}</div>
+          <span className="cardArtViewport" data-card-id={card.instanceId} data-card-base-id={card.baseId}><PassportArtwork foil={isFoilFace(card)} src={cardImage(card)} alt={card.title} className="cardArtImage" /></span><span>{card.title}</span></button>)}</div>
         {!filtered.length&&<p>Нет карт для выбора. Получите их в магазине.</p>}
       </div>}
     </section>}

@@ -1,0 +1,24 @@
+.frPixelStrip {
+  display: block;
+  pointer-events: none;
+  image-rendering: pixelated;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  animation: frStripFrames var(--strip-time) steps(var(--strip-frames), jump-none) var(--strip-loop) both;
+}
+@keyframes frStripFrames { to { background-position: var(--strip-last) 0; } }
+.frPixelStrip:is([data-strip-away], [data-strip-stopped]) { animation-play-state: paused; }
+:where(:has(> .frFoilMask)) { position: relative; }
+.frFoilMask {
+  display: block;
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 1;
+  mask-mode: alpha;
+  mask-repeat: no-repeat;
+  overflow: hidden;
+  image-rendering: pixelated;
+}
+.frFoilMask > .frPixelStrip { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: var(--foil-width); height: var(--foil-height); }
+@media (prefers-reduced-motion: reduce) { .frPixelStrip { animation: none !important; } }
