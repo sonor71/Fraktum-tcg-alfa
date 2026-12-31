@@ -1587,6 +1587,8 @@
 @media (max-width: 600px) { .hpo-cardTrayGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 .hpo-cardRevealScene {
+  --hpo-flip-time: 420ms;
+  --hpo-face-time: calc(var(--hpo-flip-time) / 2);
   inset: clamp(72px, 13vh, 118px) 0 0;
   align-content: center;
   grid-template-rows: auto auto auto auto;
@@ -1600,12 +1602,12 @@
   aspect-ratio: 29 / 40;
   animation: none;
 }
-.hpo-revealCardInner { animation: hpoPixelFlip 420ms ease-in-out both; }
+.hpo-revealCardInner { animation: hpoPixelFlip var(--hpo-flip-time) ease-in-out both; }
 .hpo-revealCardFace { -webkit-backface-visibility: hidden; }
 @keyframes hpoPixelFlip { from { transform: rotateY(0deg); } to { transform: rotateY(-180deg); } }
 .hpo-root :is(.hpo-rarityTitleBlock, .hpo-revealMeta, .hpo-screenContinueHint) {
   position: relative; inset: auto; transform: none; min-width: 0;
-  animation: hpoShowFace 1ms 210ms both;
+  animation: hpoShowFace 1ms var(--hpo-face-time) both;
 }
 .hpo-root .hpo-rarityTitleBlock h2 { font-size: clamp(16px, 3.4vw, 40px); }
 .hpo-root .hpo-rarityTitleBlock p { font-size: clamp(8px, 1.2vw, 12px); }
@@ -1616,9 +1618,12 @@
 .hpo-revealStrips {
   position: absolute; width: min(145%, 94vw); aspect-ratio: 1; left: 50%; top: 50%;
   transform: translate(-50%, -50%); pointer-events: none;
-  animation: hpoShowFace 1ms 210ms both;
+  animation: hpoShowFace 1ms var(--hpo-face-time) both;
 }
 .hpo-revealStrips > .frPixelStrip { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hpo-cardRevealScene :is(.hpo-revealStrips, .hpo-revealCardFront) .frPixelStrip {
+  animation-delay: var(--hpo-face-time);
+}
 @keyframes hpoShowFace { from { visibility: hidden; } to { visibility: visible; } }
 @media (prefers-reduced-motion: reduce) {
   .hpo-root :is(.hpo-revealStrips, .hpo-rarityTitleBlock, .hpo-revealMeta, .hpo-screenContinueHint) { animation-delay: 0ms !important; }
@@ -1638,7 +1643,7 @@
   .hpo-rarityTitleBlock p { display: none; }
 }
 .hpo-root .hpo-revealCardFront .hpo-cardFaceArtwork { max-width: none; max-height: none; }
-.hpo-legacyReveal { position: absolute; inset: 0; pointer-events: none; animation: hpoShowFace 1ms 210ms both; }
+.hpo-legacyReveal { position: absolute; inset: 0; pointer-events: none; animation: hpoShowFace 1ms var(--hpo-face-time) both; }
 @media (prefers-reduced-motion: reduce) { .hpo-legacyReveal { animation-delay: 0ms !important; } }
 
 @media (max-width: 600px) {

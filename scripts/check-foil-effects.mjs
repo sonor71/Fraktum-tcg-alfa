@@ -128,6 +128,17 @@ try {
       const strip = stage.locator('[data-strip="' + rarity + '_reveal.png"]');
       await strip.waitFor();
       assert.equal(await strip.evaluate(el => getComputedStyle(el).animationIterationCount), "infinite");
+      const firstVisibleFrame = await strip.evaluate(el => {
+        const animation = el.getAnimations()[0];
+        const time = animation.currentTime;
+        const delay = animation.effect.getTiming().delay;
+        animation.currentTime = delay + 1;
+        const position = getComputedStyle(el).backgroundPositionX;
+        animation.currentTime = time;
+        return { delay, position };
+      });
+      assert.deepEqual(firstVisibleFrame, { delay: 210, position: "0%" });
+
       const isFoil = rarity === "legendary" || rarity === "forgotten";
       assert.equal(await stage.locator('[data-strip="foil_reveal.png"]').count(), Number(isFoil));
       assert.equal(await stage.locator('.hpo-revealCardFront [data-strip="foil_shimmer.png"]').count(), Number(isFoil));
