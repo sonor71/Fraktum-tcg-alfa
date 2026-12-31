@@ -11,11 +11,13 @@ import "../src/ui/pixel-theme.css";
 
 const parameters = new URLSearchParams(location.search);
 const pack = getPackById("normal");
-const effects = ["common", "rare", "epic", "mythic", "legendary", "chromatic", "exotic", "divine", "forgotten"];
+const effects = ["common", "rare", "epic", "mythic", "legendary", "chromatic", "exotic", "divine", "forgotten", "archaic"] as const;
 const cards = effects.map((rarity, index): OwnedCard => {
-  const definition = CARDS.find(card => rarity === "legendary" ? card.id === "tree_of_life" : card.rarity === rarity)!;
+  // The current pack pools contain no Archaic, so its legacy rendering is exercised with a visual stand-in.
+  const definition = CARDS.find(card => rarity === "legendary" ? card.id === "tree_of_life" :
+    rarity === "archaic" ? card.id === "warlock" : card.rarity === rarity)!;
   const isFoil = rarity === "legendary" || rarity === "forgotten";
-  return { ...definition, frontSrc: definition.frontSrc ?? definition.image, baseId: definition.id,
+  return { ...definition, rarity, frontSrc: definition.frontSrc ?? definition.image, baseId: definition.id,
     instanceId: `FIXTURE-${index + 1}`, isFoil, edition: isFoil ? "foil_serial" : "serial", obtainedAt: 0, marketValue: 0 };
 });
 const root = createRoot(document.querySelector("#root")!);
@@ -38,7 +40,14 @@ if (parameters.has("many")) {
     )}
   </main>);
 } else {
-  const group = parameters.get("group") === "2" ? cards.slice(5) : cards.slice(0, 5);
-  root.render(<PackOpeningOverlay cards={group} packData={{ ...pack, packId: pack.id }}
+  const summary = parameters.get("summary");
+  const source = summary === "common" ? [0, 0, 0, 0, 0] : summary === "legendary" ? [4, 4, 4, 4, 1] :
+    summary === "foil" ? [4, 5, 6, 7, 8] : [0, 1, 3, 4, 8];
+  const group = summary ? source.map((id, index) => {
+    const card = cards[id];
+    const isFoil = summary === "foil" || (summary === "mixed" && (index === 3 || index === 4));
+    return { ...card, instanceId: `FIXTURE-${index + 1}`, isFoil, edition: isFoil ? "foil_serial" as const : "serial" as const };
+  }) : parameters.get("group") === "2" ? cards.slice(5) : cards.slice(0, 5);
+  root.render(<PackOpeningOverlay embedded={Boolean(summary)} samplePhase={summary ? "summary" : undefined} cards={group} packData={{ ...pack, packId: pack.id }}
     onClose={() => root.unmount()} onBackToShop={() => root.unmount()} onBuyAnother={() => root.unmount()} />);
 }

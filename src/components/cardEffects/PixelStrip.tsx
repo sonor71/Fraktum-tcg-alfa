@@ -5,7 +5,7 @@ import "./card-effects.css";
 let observer: IntersectionObserver | undefined;
 
 export function PixelStrip({ strip, className = "", playing = true, loop = true, opacity = 1,
-  scale = 1 }: { strip: Strip; className?: string; playing?: boolean; loop?: boolean; opacity?: number; scale?: number }) {
+  scale }: { strip: Strip; className?: string; playing?: boolean; loop?: boolean; opacity?: number; scale?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const element = ref.current;

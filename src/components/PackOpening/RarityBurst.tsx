@@ -118,6 +118,6 @@ export function ArchaicBurst() {
 export function RarityBurst({ rarity, isFoil }: { rarity: CardRarity; isFoil: boolean }) {
   return <div className="hpo-revealStrips" aria-hidden="true">
     {rarity !== "archaic" && <PixelStrip strip={rarityStrips[rarity]} className="hpo-revealRarityStrip" />}
-    {isFoil && <PixelStrip strip={foilReveal} className="hpo-revealFoilStrip" opacity={0.46} scale={1.04} />}
+    {isFoil && <PixelStrip strip={foilReveal} className="hpo-revealFoilStrip" opacity={0.60} />}
   </div>;
 }

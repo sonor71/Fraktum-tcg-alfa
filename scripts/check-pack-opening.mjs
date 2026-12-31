@@ -9,7 +9,7 @@ const { chromium } = require("playwright");
 const base = process.env.VISUAL_QA_URL ?? "http://127.0.0.1:4175";
 const evidence = process.env.VISUAL_QA_EVIDENCE ?? "ui-scene-evidence/pack-opening";
 const packs = [["egypt", 100], ["ice", 100], ["void", 120], ["electric", 100], ["flame", 100], ["normal", 80]];
-const viewports = [[1920, 1080], [2560, 1440], [1366, 768], [1280, 720], [390, 844], [1920, 1080]];
+const viewports = [[1920, 1080], [2560, 1440], [1366, 768], [1280, 720], [390, 844], [3840, 2160]];
 const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem("fraktum-game-store")).state);
 await mkdir(evidence, { recursive: true });
 
@@ -17,7 +17,7 @@ const browser = await chromium.launch();
 try {
   for (const [index, [id, price]] of packs.entries()) {
     const [width, height] = viewports[index];
-    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, hasTouch: width < 500 });
     await context.route(/^https?:/, route => new URL(route.request().url()).origin === base
       ? route.continue() : route.abort("blockedbyclient"));
     await context.addInitScript(() => {
@@ -57,7 +57,11 @@ try {
     if (id === "egypt") await shot("01-sealed");
     await seal.evaluate(element => { element.click(); element.click(); });
     if (id === "egypt") {
-      await page.waitForTimeout(380);
+      await page.locator(".phase-opening.hpo-root").waitFor();
+      await page.setViewportSize({ width: 1366, height: 768 });
+      assert.equal(await page.locator(".hpo-emergingCards img").count(), 5);
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(320);
       await shot("02-tear");
     }
     await page.locator(".hpo-cardTray").waitFor();
@@ -69,12 +73,29 @@ try {
       await page.getByRole("button", { name: "Раскрыть карту 5" }).scrollIntoViewIfNeeded();
       await page.setViewportSize({ width, height });
     }
+    const closedCard = page.getByRole("button", { name: "Раскрыть карту 5" });
+    assert.equal(await closedCard.evaluate(element => element.dispatchEvent(
+      new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 }))), false);
+    await closedCard.click({ button: "right" });
+    assert.equal(await page.locator(".fraktumPassportOverlay").count(), 0);
+
     for (const card of [5, 1, 4, 2, 3]) {
       const tile = page.getByRole("button", { name: "Раскрыть карту " + card });
       await tile.click();
       const stage = page.locator(".hpo-cardRevealScene.phase-reveal");
       await stage.waitFor();
       const next = stage.locator("button");
+      if (card === 5) {
+        const front = stage.locator(".hpo-revealCardFrame");
+        const box = await front.boundingBox();
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: "right" });
+        assert.equal(await page.locator(".fraktumPassportOverlay").count(), 0);
+        await page.locator(".hpo-cardRevealScene.phase-reveal button:enabled").waitFor();
+        await front.click({ button: "right" });
+        await front.click();
+        assert.equal(await page.locator(".fraktumPassportOverlay").count(), 0);
+        assert.equal(await stage.count(), 1, "clicking the artwork stays on the card");
+      }
       await next.waitFor();
       const rect = await next.boundingBox();
       assert(rect && rect.y >= 0 && rect.y + rect.height <= height, id + " continue inside viewport");
@@ -82,38 +103,68 @@ try {
         await page.locator(".hpo-cardRevealScene.phase-reveal button:enabled").waitFor();
         await shot("04-reveal");
       }
-      await next.click();
+      if (card === 5 || card === 3) {
+        await page.locator(".hpo-cardRevealScene.phase-reveal button:enabled").waitFor();
+        if (width < 500) await page.touchscreen.tap(10, height / 2);
+        else await page.mouse.click(10, height / 2);
+        await stage.waitFor({ state: "detached" });
+        if (card === 5) {
+          await page.locator(".hpo-cardTray:not(.is-hidden):not(.is-returning)").waitFor();
+          assert.equal(await page.locator(".hpo-trayCard:disabled").count(), 1);
+          assert.equal(await page.locator(".hpo-trayCard img[src='/cards/card-back.png']").count(), 4);
+        }
+      } else {
+        await next.click();
+      }
     }
     {
-      await page.locator(".hpo-summary").waitFor();
+      await page.locator(".hpo-root.phase-summary .hpo-summary").waitFor();
       assert.equal(await page.locator(".hpo-summaryCard").count(), 5);
-      if (id === "egypt") await shot("05-summary");
-      await page.reload();
-      await page.locator(".hpo-root.phase-sealed").waitFor();
-      let reloaded = await saved(page);
-      assert.equal(reloaded.coins, paid.coins);
-      assert.deepEqual(reloaded.ownedCards.map(card => card.instanceId), paid.ownedCards.map(card => card.instanceId));
-      if (id === "egypt" || id === "normal") {
-        await page.locator(".hpo-packButton").click();
-        for (const card of [1, 2, 3, 4, 5]) {
-          await page.getByRole("button", { name: "Раскрыть карту " + card }).click();
-          await page.locator(".hpo-cardRevealScene.phase-reveal button").click();
-        }
-        await page.getByRole("button", { name: "ОТКРЫТЬ ЕЩЁ" }).evaluate(element => { element.click(); element.click(); });
+      if (id !== "normal") {
+        assert(await page.locator(".hpo-summaryCard [data-strip]").count() >= 5);
+      }
+      if (id === "egypt" || id === "flame") {
+        await page.locator(".hpo-summaryCard").last().evaluate(async el => {
+          const motion = el.getAnimations().find(animation => animation.animationName === "hpoSummaryCardIn");
+          if (motion) await motion.finished;
+        });
+        await shot("05-summary");
+      }
+      if (id === "ice" || id === "void") {
+        const shop = id === "ice";
+        await page.locator(".hpo-summary").getByRole("button", { name: shop ? "МАГАЗИН" : "ИНВЕНТАРЬ", exact: true }).click();
+        await page.waitForURL(shop ? "**/#/shop" : "**/#/inventory");
+        await page.locator(".hpo-root").waitFor({ state: "detached" });
+        assert.equal(await page.locator(".hpo-root [data-strip]").count(), 0);
+        assert.equal((await saved(page)).ownedCards.length, paid.ownedCards.length);
+      } else {
+        await page.reload();
         await page.locator(".hpo-root.phase-sealed").waitFor();
-        reloaded = await saved(page);
-        assert.equal(reloaded.coins, paid.coins - price);
-        assert.equal(reloaded.ownedCards.length, paid.ownedCards.length + 5);
-        if (id === "normal") {
+        let reloaded = await saved(page);
+        assert.equal(reloaded.coins, paid.coins);
+        assert.deepEqual(reloaded.ownedCards.map(card => card.instanceId), paid.ownedCards.map(card => card.instanceId));
+        if (id === "egypt" || id === "normal") {
           await page.locator(".hpo-packButton").click();
-          await page.locator(".hpo-root.phase-opening").waitFor();
-          await page.keyboard.press("Escape");
-          await page.waitForURL("**/#/inventory");
-          const afterClose = await saved(page);
-          assert.equal(afterClose.coins, reloaded.coins);
-          assert.deepEqual(afterClose.ownedCards.map(card => card.instanceId), reloaded.ownedCards.map(card => card.instanceId));
-        }
+          for (const card of [1, 2, 3, 4, 5]) {
+            await page.getByRole("button", { name: "Раскрыть карту " + card }).click();
+            await page.locator(".hpo-cardRevealScene.phase-reveal button").click();
+          }
+          await page.getByRole("button", { name: "ОТКРЫТЬ ЕЩЁ" }).evaluate(element => { element.click(); element.click(); });
+          await page.locator(".hpo-root.phase-sealed").waitFor();
+          reloaded = await saved(page);
+          assert.equal(reloaded.coins, paid.coins - price);
+          assert.equal(reloaded.ownedCards.length, paid.ownedCards.length + 5);
+          if (id === "normal") {
+            await page.locator(".hpo-packButton").click();
+            await page.locator(".hpo-root.phase-opening").waitFor();
+            await page.keyboard.press("Escape");
+            await page.waitForURL("**/#/inventory");
+            const afterClose = await saved(page);
+            assert.equal(afterClose.coins, reloaded.coins);
+            assert.deepEqual(afterClose.ownedCards.map(card => card.instanceId), reloaded.ownedCards.map(card => card.instanceId));
+          }
 
+        }
       }
     }
     assert.deepEqual(errors, [], id + " browser errors");
