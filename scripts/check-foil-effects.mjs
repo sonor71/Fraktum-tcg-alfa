@@ -161,6 +161,20 @@ try {
           });
         });
         await page.screenshot({ path: resolve(evidence, rarity + "-flip.png") });
+        if (rarity === "legendary") {
+          const previousWidth = await flip.evaluate(el => el.offsetWidth);
+          await page.setViewportSize({ width: 390, height: 620 });
+          await page.waitForFunction(oldWidth => {
+            const face = document.querySelector(".hpo-revealCardFront");
+            const img = face?.querySelector("img");
+            const mask = face?.querySelector(".frFoilMask");
+            const inner = face?.parentElement;
+            return img && mask && inner?.offsetWidth !== oldWidth &&
+              Math.abs(parseFloat(getComputedStyle(img).width) - parseFloat(getComputedStyle(mask).width)) < 0.5;
+          }, previousWidth);
+          await page.setViewportSize({ width: 1366, height: 768 });
+        }
+
         await page.evaluate(() => {
           document.querySelectorAll(".hpo-revealCardInner,.hpo-revealStrips,.hpo-rarityTitleBlock,.hpo-revealMeta")
             .forEach(el => { el.getAnimations()[0].play(); });
@@ -175,7 +189,7 @@ try {
     await page.locator(".hpo-root").waitFor({ state: "detached" });
     assert.equal(await page.locator("[data-strip]").count(), 0);
   }
-  console.log("PASS nine rarity sequences, two simultaneous Foil reveals, and cleanup");
+  console.log("PASS nine rarity sequences, two simultaneous Foil reveals, resize during a flip, and cleanup");
 } finally {
   await browser.close();
 }
