@@ -80,6 +80,12 @@ export function CardPassportHost() {
   useEffect(() => {
     const onContextMenu = (event: MouseEvent) => {
       if (!(event.target instanceof Element)) return;
+      // This listener runs in capture, before the pack portal sees the event.
+      if (event.target.closest("[data-pack-opening]")) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       if (event.target.closest(".fraktumPassportOverlay")) return;
 
       const resolved = resolvePassportFromElement(event.target, ownedCards);

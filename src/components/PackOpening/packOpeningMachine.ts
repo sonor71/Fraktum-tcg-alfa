@@ -30,10 +30,11 @@ export function packOpeningReducer(
 
     case "NEXT_CARD":
       if (state.phase !== "reveal") return state;
-      return { ...state, phase: state.revealedCardIndexes.length >= action.totalCards ? "summary" : "transition" };
+      return { ...state, phase: "transition" };
 
-    case "SHOW_NEXT_CARD":
-      return state.phase === "transition" ? { ...state, phase: "cards" } : state;
+    case "FINISH_TRANSITION":
+      if (state.phase !== "transition") return state;
+      return { ...state, phase: state.revealedCardIndexes.length >= action.totalCards ? "summary" : "cards" };
 
     default:
       return state;

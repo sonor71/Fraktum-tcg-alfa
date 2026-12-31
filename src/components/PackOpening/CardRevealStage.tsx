@@ -1,66 +1,23 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { CardRarity, OwnedCard } from "../../game/types";
-import PassportArtwork from "../CardPassport/PassportArtwork";
+import { PackCardArt } from "./PackCardArt";
 import { isFoilFace } from "../cardEffects/sprites";
 import { ArchaicBurst, RarityBurst } from "./RarityBurst";
-import type { PackOpeningPhase } from "./types";
+import { PACK_RETURN_MS, type PackOpeningPhase } from "./types";
 
 const CARD_BACK_SRC = "/cards/card-back.png";
 
-const RARITY_COPY: Record<
-  CardRarity,
-  { title: string; subtitle: string; code: string }
-> = {
-  common: {
-    title: "ОБЫЧНАЯ",
-    subtitle: "Стабильная сигнатура",
-    code: "STANDARD DROP",
-  },
-  rare: {
-    title: "РЕДКАЯ",
-    subtitle: "Обнаружен усиленный резонанс",
-    code: "RARE SIGNAL",
-  },
-  epic: {
-    title: "ЭПИЧЕСКАЯ",
-    subtitle: "Фиолетовый импульс подтверждён",
-    code: "EPIC SURGE",
-  },
-  mythic: {
-    title: "МИФИЧЕСКАЯ",
-    subtitle: "Нестабильная красная аномалия",
-    code: "MYTHIC BREACH",
-  },
-  legendary: {
-    title: "ЛЕГЕНДАРНАЯ",
-    subtitle: "Золотой протокол активирован",
-    code: "LEGENDARY RELIC",
-  },
-  chromatic: {
-    title: "ХРОМАТИЧЕСКАЯ",
-    subtitle: "Призматический спектр разрушен",
-    code: "CHROMATIC BREAK",
-  },
-  exotic: {
-    title: "ЭКЗОТИЧЕСКАЯ",
-    subtitle: "Двойная энергия неизвестного класса",
-    code: "EXOTIC ANOMALY",
-  },
-  divine: {
-    title: "БОЖЕСТВЕННАЯ",
-    subtitle: "Протокол вознесения завершён",
-    code: "DIVINE ASCENSION",
-  },
-  forgotten: {
-    title: "ЗАБЫТАЯ",
-    subtitle: "Архив памяти восстановлен",
-    code: "FORGOTTEN MEMORY",
-  },
-  archaic: {
-    title: "АРХАИЧЕСКАЯ",
-    subtitle: "Древний разлом отвечает",
-    code: "ARCHAIC RIFT",
-  },
+const RARITY_TITLE: Record<CardRarity, string> = {
+  common: "ОБЫЧНАЯ",
+  rare: "РЕДКАЯ",
+  epic: "ЭПИЧЕСКАЯ",
+  mythic: "МИФИЧЕСКАЯ",
+  legendary: "ЛЕГЕНДАРНАЯ",
+  chromatic: "ХРОМАТИЧЕСКАЯ",
+  exotic: "ЭКЗОТИЧЕСКАЯ",
+  divine: "БОЖЕСТВЕННАЯ",
+  forgotten: "ЗАБЫТАЯ",
+  archaic: "АРХАИЧЕСКАЯ",
 };
 
 export function CardRevealStage({
@@ -80,11 +37,29 @@ export function CardRevealStage({
   isLastCard: boolean;
   onContinue: () => void;
 }) {
-  const [frontSrc, setFrontSrc] = useState(
-    card.frontSrc || card.image || CARD_BACK_SRC,
-  );
+  const frame = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const element = frame.current;
+    if (phase !== "transition" || isLastCard || !element?.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const slot = element.closest("[data-pack-opening]")?.querySelector(`[data-pack-slot="${cardIndex}"]`);
+    if (!slot) return;
+    const source = element.getBoundingClientRect();
+    const target = slot.getBoundingClientRect();
+    if (!source.width || !target.width) return;
+    const dx = target.left + target.width / 2 - source.left - source.width / 2;
+    const dy = target.top + target.height / 2 - source.top - source.height / 2;
+    // Use local units when the live scene is scaled down inside the layout editor.
+    const localScale = source.width / parseFloat(getComputedStyle(element).width);
+    const scale = target.width / source.width;
+    const animation = element.animate([
+      { transform: "none" },
+      { transform: `translate(${dx / localScale}px, ${dy / localScale}px) scale(${scale})` },
+    ], { duration: PACK_RETURN_MS, easing: "cubic-bezier(.25,.65,.25,1)", fill: "forwards" });
+    return () => animation.cancel();
+  }, [cardIndex, isLastCard, phase]);
+
   const isFoil = isFoilFace(card);
-  const presentation = RARITY_COPY[card.rarity];
   const isVisible = phase === "reveal" || phase === "transition";
 
   if (!isVisible) return null;
@@ -93,29 +68,22 @@ export function CardRevealStage({
     <section
       data-layout-id="card" data-layout-safe className={`hpo-cardRevealScene phase-${phase} rarity-${card.rarity} ${
         isFoil ? "is-foil" : ""
-      }`}
+      }${isLastCard ? " is-last" : ""}`}
       aria-live="polite"
     >
       {card.rarity === "archaic" && <div className="hpo-legacyReveal"><ArchaicBurst /></div>}
+      <div className="hpo-rarityTitleBlock"><h2>{RARITY_TITLE[card.rarity]}</h2></div>
 
-      <div className="hpo-rarityTitleBlock">
-        <span>{presentation.code}</span>
-        <h2>{presentation.title}</h2>
-        <p>{presentation.subtitle}</p>
-      </div>
-
-      <div className="hpo-revealCardFrame" key={card.instanceId}>
+      <div className="hpo-revealShowcase">
         <RarityBurst rarity={card.rarity} isFoil={isFoil} />
-        <div className="hpo-revealCardInner">
-          <div className="hpo-revealCardFace hpo-revealCardBack">
-            <img src={CARD_BACK_SRC} alt="Рубашка карты" draggable={false} />
-          </div>
-          <div className="hpo-revealCardFace hpo-revealCardFront">
-            <PassportArtwork className="hpo-cardFaceArtwork" foil={isFoil && frontSrc !== CARD_BACK_SRC}
-              src={frontSrc}
-              alt={card.title}
-              onError={() => setFrontSrc(CARD_BACK_SRC)}
-            />
+        <div ref={frame} className="hpo-revealCardFrame" data-hpo-no-advance>
+          <div className="hpo-revealCardInner">
+            <div className="hpo-revealCardFace hpo-revealCardBack">
+              <img src={CARD_BACK_SRC} alt="Рубашка карты" draggable={false} />
+            </div>
+            <div className="hpo-revealCardFace hpo-revealCardFront">
+              <PackCardArt card={card} />
+            </div>
           </div>
         </div>
       </div>
@@ -135,12 +103,10 @@ export function CardRevealStage({
         </div>
       </div>
 
-      {phase === "reveal" ? (
-        <button type="button" className="hpo-screenContinueHint is-ready pixel-control" disabled={!canAdvance}
-          onClick={onContinue}>
-          {isLastCard ? "ПОКАЗАТЬ РЕЗУЛЬТАТ" : "К ОСТАВШИМСЯ КАРТАМ"}
-        </button>
-      ) : null}
+      <button type="button" className="hpo-screenContinueHint pixel-control"
+        disabled={phase !== "reveal" || !canAdvance} onClick={onContinue}>
+        {isLastCard ? "ПОКАЗАТЬ РЕЗУЛЬТАТ" : "К ОСТАВШИМСЯ КАРТАМ"}
+      </button>
     </section>
   );
 }

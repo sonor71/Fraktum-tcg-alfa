@@ -22,6 +22,11 @@ try {
     const standard = { baseId: "warlock", instanceId: "WRL-046-000001", obtainedAt: 1 };
     const foilCard = { ...standard, instanceId: "WRL-046-000002", obtainedAt: 2, isFoil: true, edition: "foil_serial" };
     const ownedCards = [standard, foilCard, ...deck.map(card => ({ ...card, isFoil: true, edition: "foil_serial" }))];
+    ownedCards.push(...Array.from({ length: 10 }, (_, index) => ({
+      baseId: "shadow_sword", instanceId: "SHS-021-" + String(index + 900).padStart(6, "0"),
+      isFoil: true, edition: "foil_serial", obtainedAt: index + 10,
+    })));
+
     localStorage.setItem("fraktum-game-store", JSON.stringify({ version: 13, state: {
       ownedCards, battlePassXp: 1200, showcaseCardIds: [foilCard.instanceId, standard.instanceId], deckIds: deck.slice(0, 20).map(card => card.instanceId),
       settings: { sound: false, music: false },
@@ -103,8 +108,38 @@ try {
   await matchFoil.locator("img").dispatchEvent("contextmenu", {button: 2, bubbles: true});
   await expect(page.locator(".fraktumPassport__face--front " + foil)).toBeVisible();
   await shot("duel-passport-foil");
+  await page.keyboard.press("Escape");
+  // The tutorial fixes the first roll, allowing the actual board drop to be exercised.
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await open("play");
+  await open("match/ai?tutorial=1");
+  await page.locator(".tutorialTooltip").waitFor();
+  await page.getByRole("button", { name: "Выйти", exact: true }).click();
+  await page.getByRole("button", { name: "Roll D20" }).click();
+  await expect(page.getByRole("button", { name: "End Turn" })).toBeEnabled({ timeout: 15000 });
+  const slot = page.locator('[data-slot-side="player"][data-slot-index="0"]');
+  const playable = page.locator(".matchCardView.is-hand.is-type-attack:not(:disabled):not(.has-play-blocker)").first();
+  const origin = await playable.boundingBox();
+  const target = await slot.boundingBox();
+  assert(origin && target);
+  await page.mouse.move(origin.x + origin.width / 2, origin.y + origin.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 10 });
+  await page.mouse.up();
+  await expect(slot.locator(foil)).toBeVisible();
+  await shot("duel-board-foil");
+
+  await open("inventory");
+  await page.getByRole("button", { name: "КРАФТ", exact: true }).click();
+  await page.locator('[data-ui-key="craft-common"]').getByRole("button", { name: /^FOIL/ }).click();
+  await expect(page.locator(".invCraftMessage")).toContainText("Готово");
+  const crafted = await page.evaluate(() => JSON.parse(localStorage.getItem("fraktum-game-store")).state.ownedCards.find(card => card.packId === "foil-craft"));
+  assert.equal(crafted.edition, "foil_serial");
+  await page.reload();
+  await expect(page.locator('.invCardV2[data-card-id="' + crafted.instanceId + '"] ' + foil)).toBeVisible();
+
   assert.deepEqual(errors, []);
-  console.log("PASS inventory, matching standard and Foil copies, passport front/tilt/back, collection, profile, deck, pass reward/chest and duel hand/zoom");
+  console.log("PASS inventory, matching standard and Foil copies, passport front/tilt/back, collection, profile, deck, pass reward/chest, duel hand/board/zoom, and Foil crafting");
 } finally {
   await browser.close();
 }

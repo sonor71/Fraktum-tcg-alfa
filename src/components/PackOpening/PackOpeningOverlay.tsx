@@ -9,7 +9,8 @@ import {
 import { createPortal } from "react-dom";
 import type { CardRarity, OwnedCard } from "../../game/types";
 import { playPackOpen, playRareDrop } from "../../services/audio";
-import FoilCardImage from "../cardEffects/FoilCardImage";
+import { PackCardArt } from "./PackCardArt";
+import { RarityBurst } from "./RarityBurst";
 import { isFoilFace, rarityStrips, foilReveal, foilShimmer, preloadStrip } from "../cardEffects/sprites";
 import { CardRevealStage } from "./CardRevealStage";
 import { PackShell } from "./PackShell";
@@ -17,12 +18,12 @@ import {
   initialPackOpeningState,
   packOpeningReducer,
 } from "./packOpeningMachine";
-import type { PackOpeningOverlayProps } from "./types";
+import { PACK_FLIP_MS, PACK_RETURN_MS, type PackOpeningOverlayProps } from "./types";
 import "./pack-opening.css";
 
 const HIGH_RARITIES = new Set<CardRarity>(["epic", "mythic", "legendary", "chromatic", "exotic", "divine", "forgotten", "archaic"]);
 const OPENING_MS = 760;
-const FLIP_MS = 420;
+
 
 type SummaryStyle = CSSProperties & {
   "--hpo-summary-delay": string;
@@ -30,7 +31,6 @@ type SummaryStyle = CSSProperties & {
 
 function SummaryCard({ card, index }: { card: OwnedCard; index: number }) {
   const isFoil = isFoilFace(card);
-  const src = card.frontSrc || card.image || "/cards/card-back.png";
 
   return (
     <article
@@ -39,12 +39,13 @@ function SummaryCard({ card, index }: { card: OwnedCard; index: number }) {
       }`}
       style={{ "--hpo-summary-delay": `${130 + index * 95}ms` } as SummaryStyle}
     >
-      <div className="hpo-summaryCardArt">
-        <FoilCardImage foil={isFoil} src={src} alt={card.title} />
+      <div className="hpo-summaryShowcase">
+        <RarityBurst rarity={card.rarity} isFoil={isFoil} />
+        <div className="hpo-summaryCardArt"><PackCardArt card={card} /></div>
       </div>
       <div className="hpo-summaryCardMeta">
         <strong>{card.title}</strong>
-        <span>{isFoil ? "FOIL SERIAL" : card.rarity.toUpperCase()}</span>
+        <span>{card.rarity.toUpperCase()}{isFoil && " · FOIL"}</span>
         <small>{card.instanceId}</small>
         <small>₵ {card.marketValue.toLocaleString("ru-RU")}</small>
       </div>
@@ -97,11 +98,11 @@ export function PackOpeningOverlay({
     if (samplePhase || state.phase !== "transition") return undefined;
 
     const timer = window.setTimeout(() => {
-      dispatch({ type: "SHOW_NEXT_CARD" });
-    }, 150);
+      dispatch({ type: "FINISH_TRANSITION", totalCards: cards.length });
+    }, PACK_RETURN_MS);
 
     return () => window.clearTimeout(timer);
-  }, [state.phase, samplePhase]);
+  }, [state.phase, samplePhase, cards.length]);
 
   useEffect(() => {
     if (state.phase !== "reveal") return undefined;
@@ -111,7 +112,7 @@ export function PackOpeningOverlay({
 
     const timer = window.setTimeout(() => {
       setCanAdvance(true);
-    }, FLIP_MS);
+    }, PACK_FLIP_MS);
 
     return () => window.clearTimeout(timer);
   }, [cards, state.currentCardIndex, state.phase]);
@@ -127,7 +128,7 @@ export function PackOpeningOverlay({
 
     const timer = window.setTimeout(() => {
       playRareDrop();
-    }, FLIP_MS / 2);
+    }, PACK_FLIP_MS / 2);
 
     return () => window.clearTimeout(timer);
   }, [cards, state.currentCardIndex, state.phase]);
@@ -149,8 +150,8 @@ export function PackOpeningOverlay({
     if (samplePhase || state.phase !== "reveal" || !canAdvance) return;
 
     setCanAdvance(false);
-    dispatch({ type: "NEXT_CARD", totalCards: cards.length });
-  }, [samplePhase, state.phase, canAdvance, cards.length]);
+    dispatch({ type: "NEXT_CARD" });
+  }, [samplePhase, state.phase, canAdvance]);
 
   useEffect(() => {
     if (embedded) return;
@@ -179,6 +180,11 @@ export function PackOpeningOverlay({
   if (!cards.length || typeof document === "undefined") return null;
 
   const activeCard = cards[state.currentCardIndex];
+  const isLastCard = state.revealedCardIndexes.length >= cards.length;
+  const showTray = state.phase === "cards" || state.phase === "reveal" || (state.phase === "transition" && !isLastCard);
+  const trayHidden = state.phase === "reveal";
+  const isReturning = state.phase === "transition" && !isLastCard;
+  const showSummary = state.phase === "summary" || (state.phase === "transition" && isLastCard);
 
   function startOpening() {
     if (samplePhase || state.phase !== "sealed") return;
@@ -187,7 +193,17 @@ export function PackOpeningOverlay({
   }
 
   const content = (
-    <div ref={layoutRoot} data-layout-root data-layout-embedded={embedded ? "" : undefined}
+    <div ref={layoutRoot} data-layout-root data-pack-opening data-layout-embedded={embedded ? "" : undefined}
+      style={{ "--hpo-flip-time": `${PACK_FLIP_MS}ms`, "--hpo-return-time": `${PACK_RETURN_MS}ms` } as CSSProperties}
+      onContextMenu={event => {
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+      onClick={event => {
+        if (event.button !== 0 || !(event.target instanceof Element) ||
+            event.target.closest("button, a, input, select, textarea, [data-hpo-no-advance]")) return;
+        continueReveal();
+      }}
       className={`hpo-root phase-${state.phase} ${
         canAdvance ? "is-ready-to-advance" : ""
       }`}
@@ -231,16 +247,21 @@ export function PackOpeningOverlay({
           cardCount={cards.length}
         />
 
-        {state.phase === "cards" && <section data-layout-id="cards" className="hpo-cardTray" aria-label="Карты из бустера">
+        {showTray && <section data-layout-id="cards"
+          className={`hpo-cardTray${trayHidden ? " is-hidden" : ""}${isReturning ? " is-returning" : ""}`}
+          aria-label="Карты из бустера" inert={state.phase !== "cards"}>
           <h2>ВЫБЕРИ КАРТУ</h2>
           <div className="hpo-cardTrayGrid">
             {cards.map((card, index) => {
               const revealed = state.revealedCardIndexes.includes(index);
-              return <button type="button" key={index} data-layout-safe className="hpo-trayCard" disabled={revealed || Boolean(samplePhase)}
+              const returning = isReturning && index === state.currentCardIndex;
+              return <button type="button" key={card.instanceId} data-layout-safe className="hpo-trayCard"
+                disabled={revealed || Boolean(samplePhase)}
                 aria-label={revealed ? card.title : `Раскрыть карту ${index + 1}`}
                 onClick={() => dispatch({ type: "SELECT_CARD", index, totalCards: cards.length })}>
-                <FoilCardImage foil={revealed && isFoilFace(card)} src={revealed ? card.frontSrc || card.image : "/cards/card-back.png"}
-                  alt="" draggable={false} />
+                <span data-pack-slot={index} className={`hpo-trayArtwork${returning ? " is-arriving" : ""}`}>
+                  {revealed ? <PackCardArt card={card} /> : <img src="/cards/card-back.png" alt="" draggable={false} />}
+                </span>
               </button>;
             })}
           </div>
@@ -254,7 +275,7 @@ export function PackOpeningOverlay({
             cardIndex={state.currentCardIndex}
             totalCards={cards.length}
             canAdvance={canAdvance}
-            isLastCard={state.revealedCardIndexes.length >= cards.length}
+            isLastCard={isLastCard}
             onContinue={continueReveal}
           />
         ) : null}
@@ -267,8 +288,8 @@ export function PackOpeningOverlay({
         </div>
       ) : null}
 
-      {state.phase === "summary" ? (
-        <section className="hpo-summary">
+      {showSummary ? (
+        <section className="hpo-summary" inert={state.phase !== "summary"}>
           <div data-layout-id="summary" className="hpo-summaryHeading">
             <span>PACK REVEALED</span>
             <h1>{packData.title}</h1>

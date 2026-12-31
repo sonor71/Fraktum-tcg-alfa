@@ -60,7 +60,9 @@ export default function FoilCardImage({ foil, ...props }: ComponentPropsWithoutR
         width: `${contentWidth}px`, height: `${contentHeight}px`, borderRadius: style.borderRadius,
         maskImage: `url(${JSON.stringify(img.currentSrc || img.src)})`,
         maskSize: style.objectFit === "contain" || style.objectFit === "cover" ? style.objectFit : "100% 100%",
-        maskPosition: style.objectPosition, visibility: "visible",
+        maskPosition: style.objectPosition,
+        // A hidden face or tray must also hide an already measured Foil layer.
+        visibility: "inherit",
         transform: style.transform, transformOrigin: style.transformOrigin,
         translate: style.translate, rotate: style.rotate, scale: style.scale,
         backfaceVisibility: style.backfaceVisibility, opacity: style.opacity,

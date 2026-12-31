@@ -536,7 +536,7 @@ img,.coreShell button,.matchPage button,.triad-page button {
   linear-gradient(135deg,#252025,#111017) !important;
 }
 .hpo-brandBlock,.hpo-progressBlock,.hpo-revealMeta,.hpo-screenContinueHint,
-.hpo-summary,.hpo-packPrompt,.hpo-summaryCard {
+.hpo-summary,.hpo-packPrompt {
   background:linear-gradient(#2c2730,#19171e) !important;
   border:2px solid #8c6d52 !important;
   border-radius:2px !important;color:#efdfcd !important;

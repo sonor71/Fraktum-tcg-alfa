@@ -267,20 +267,6 @@
   background: transparent !important;
   box-shadow: none !important;
 }
-.hpo-root .hpo-summaryCard,
-.hpo-root .hpo-summaryCardArt {
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-.hpo-root .hpo-summaryCardArt img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain !important;
-  image-rendering: pixelated !important;
-  background: transparent !important;
-}
 @media (prefers-reduced-motion: reduce) {
   #root .fpChestLootItem { animation: none !important; transform: translateX(-50%); opacity: 1; }
 }
@@ -313,14 +299,6 @@
   width: min(402px, 41vw, 51dvh) !important;
   aspect-ratio: .68 !important;
 }
-.hpo-root .hpo-summaryCard {
-  width: clamp(154px, 12vw, 192px) !important;
-}
-.hpo-root .hpo-summaryCardArt {
-  width: 100% !important;
-  height: auto !important;
-  aspect-ratio: .714 !important;
-}
 
 /* Smaller screens: never let a larger sprite cover game actions, navigation or text. */
 @media (max-width: 900px) {
@@ -340,10 +318,7 @@
   .hpo-root .hpo-packButton {
     width: min(290px, 73vw, 40dvh) !important;
   }
-  .hpo-root .hpo-summaryCard {
-    width: min(172px, 43vw) !important;
   }
-}
 @media (max-width: 420px) {
   #root .shopRoot .packCard {
     grid-template-columns: minmax(106px, 38%) minmax(0, 1fr) !important;

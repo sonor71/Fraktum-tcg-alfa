@@ -8,8 +8,8 @@ function run(...actions: PackOpeningAction[]) {
 const start = { type: "START_OPENING" } as const;
 const opened = { type: "OPENING_COMPLETE" } as const;
 const select = (index: number) => ({ type: "SELECT_CARD", totalCards: 2, index } as const);
-const next = { type: "NEXT_CARD", totalCards: 2 } as const;
-const tray = { type: "SHOW_NEXT_CARD" } as const;
+const next = { type: "NEXT_CARD" } as const;
+const tray = { type: "FINISH_TRANSITION", totalCards: 2 } as const;
 
 describe("pack presentation", () => {
   it("only lets the player choose after the pack tears", () => {
@@ -25,7 +25,10 @@ describe("pack presentation", () => {
     expect(run(start, opened, select(1), next, tray, select(1))).toMatchObject({
       phase: "cards", revealedCardIndexes: [1],
     });
-    expect(run(start, opened, select(1), next, tray, select(0), next, next)).toMatchObject({
+    expect(run(start, opened, select(1), next, tray, select(0), next, next, select(0))).toMatchObject({
+      phase: "transition", revealedCardIndexes: [1, 0],
+    });
+    expect(run(start, opened, select(1), next, tray, select(0), next, tray, tray)).toMatchObject({
       phase: "summary", revealedCardIndexes: [1, 0],
     });
   });

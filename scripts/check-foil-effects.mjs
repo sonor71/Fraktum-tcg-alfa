@@ -14,10 +14,57 @@ const sizes = [["common", 26, 17], ["rare", 39, 16], ...[
 const groups = [sizes.slice(0, 5), sizes.slice(5, 9)];
 await mkdir(evidence, { recursive: true });
 
+async function checkSummaryContour(showcase) {
+  const img = showcase.locator(".hpo-cardFaceArtwork");
+  const mask = showcase.locator(".frFoilMask");
+  const strip = mask.locator(".frPixelStrip");
+  await img.evaluate(el => el.decode());
+  await showcase.evaluate(el => { el.style.background = "#000"; });
+  await showcase.locator(".hpo-revealStrips").evaluate(el => { el.style.visibility = "hidden"; });
+  await mask.evaluate(el => { el.style.display = "none"; });
+  const clean = (await showcase.screenshot()).toString("base64");
+  // Render the actual image's alpha in white over black as an independent reference.
+  await img.evaluate(el => { el.style.filter = "brightness(0) invert(1)"; });
+  const contour = (await showcase.screenshot()).toString("base64");
+  await img.evaluate(el => { el.style.filter = ""; });
+  await mask.evaluate(el => { el.style.removeProperty("display"); });
+  for (const time of [0, 420, 1332]) {
+    await strip.evaluate((el, frame) => {
+      const animation = el.getAnimations()[0];
+      animation.pause();
+      animation.currentTime = frame;
+    }, time);
+    const effect = (await showcase.screenshot()).toString("base64");
+    const counts = await showcase.page().evaluate(async ([clean, contour, effect]) => {
+      async function rgba(source) {
+        const image = new Image();
+        image.src = "data:image/png;base64," + source;
+        await image.decode();
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        const context = canvas.getContext("2d");
+        context.drawImage(image, 0, 0);
+        return context.getImageData(0, 0, image.width, image.height).data;
+      }
+      const [before, alpha, after] = await Promise.all([clean, contour, effect].map(rgba));
+      let inside = 0;
+      let outside = 0;
+      for (let i = 0; i < before.length; i += 4) {
+        if (before[i] === after[i] && before[i + 1] === after[i + 1] && before[i + 2] === after[i + 2]) continue;
+        if (alpha[i] > 0) inside++;
+        else outside++;
+      }
+      return { inside, outside };
+    }, [clean, contour, effect]);
+    assert.equal(counts.outside, 0, "Foil escaped the actual reward artwork at " + time + "ms");
+    assert(counts.inside > 0, "summary Foil must have visible pixels at " + time + "ms");
+  }
+}
+
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
-  page.on("pageerror", error => console.error(error));
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
   await page.route(base + "/__foil_fixture?*", route => route.fulfill({ contentType: "text/html",
     body: '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><div id="root"></div><script type="module">import RefreshRuntime from "/@react-refresh"; RefreshRuntime.injectIntoGlobalHook(window); window.$RefreshReg$=()=>{}; window.$RefreshSig$=()=>type=>type; window.__vite_plugin_react_preamble_installed__=true; await import("/scripts/foil-visual-fixture.tsx");</script>' }));
   await page.goto(base + "/__foil_fixture?contour");
@@ -38,6 +85,27 @@ try {
     assert.deepEqual(measured, [source * width, height, ...Array.from({length: source}, (_, index) => index < visible)], file);
   }
   console.log("PASS alpha and frame boundaries of all 11 original sheets");
+  const foilFrameMargins = await page.evaluate(async () => {
+    const image = new Image();
+    image.src = "/ui/fraktum/vfx/pack-opening/foil_reveal.png";
+    await image.decode();
+    const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, image.width, image.height).data;
+    const frame = image.height;
+    let margin = frame;
+    for (let y = 0; y < frame; y++) {
+      for (let x = 0; x < image.width; x++) {
+        if (pixels[(y * image.width + x) * 4 + 3] > 0) {
+          const column = x % frame;
+          margin = Math.min(margin, column, y, frame - 1 - column, frame - 1 - y);
+        }
+      }
+    }
+    return margin;
+  });
+  assert.equal(foilFrameMargins, 9);
+
 
   for (const index of [0, 1, 2, 3]) {
     const card = page.locator('[data-mask-case="' + index + '"]');
@@ -143,6 +211,10 @@ try {
       assert.equal(await stage.locator('[data-strip="foil_reveal.png"]').count(), Number(isFoil));
       assert.equal(await stage.locator('.hpo-revealCardFront [data-strip="foil_shimmer.png"]').count(), Number(isFoil));
       assert.equal(await stage.locator('.hpo-revealCardBack [data-strip]').count(), 0);
+      assert(await page.locator(".hpo-cardTray .frFoilMask").evaluateAll(elements =>
+        elements.every(element => getComputedStyle(element).visibility === "hidden")),
+      "Foil in the hidden rack must not shine through the reveal UI");
+
       const next = stage.locator("button");
       if (isFoil) {
         await stage.locator(".hpo-revealCardFront img").evaluate(img => img.decode());
@@ -180,9 +252,27 @@ try {
             .forEach(el => { el.getAnimations()[0].play(); });
         });
         await page.waitForTimeout(540);
+        if (rarity === "legendary") {
+          await page.setViewportSize({ width: 1280, height: 720 });
+          const sceneGeometry = await stage.evaluate(el => {
+            const fx = el.querySelector(".hpo-revealFoilStrip").getBoundingClientRect();
+            const art = el.querySelector(".hpo-revealCardFrame").getBoundingClientRect();
+            const meta = el.querySelector(".hpo-revealMeta").getBoundingClientRect();
+            return Math.abs(fx.width - fx.height) < 1 &&
+              Math.abs(fx.x + fx.width / 2 - art.x - art.width / 2) < 1 &&
+              fx.bottom <= meta.top && fx.height > art.height;
+          });
+          assert(sceneGeometry, "active Foil Reveal must retain its bounds after resizing");
+          await page.setViewportSize({ width: 1366, height: 768 });
+        }
         await page.screenshot({ path: resolve(evidence, rarity + "-foil.png") });
       }
       await next.click();
+    }
+    if (group === 1) {
+      await page.getByRole("button", { name: "Раскрыть карту 5" }).click();
+      await page.locator(".hpo-cardRevealScene.rarity-archaic .hpo-legacyReveal").waitFor();
+      await page.locator(".hpo-cardRevealScene.phase-reveal button").click();
     }
     await page.locator(".hpo-root.phase-summary").waitFor();
     await page.keyboard.press("Escape");
@@ -190,6 +280,65 @@ try {
     assert.equal(await page.locator("[data-strip]").count(), 0);
   }
   console.log("PASS nine rarity sequences, two simultaneous Foil reveals, resize during a flip, and cleanup");
+  for (const [mode, width, height] of [
+    ["common", 1280, 720], ["legendary", 1366, 768], ["mixed", 1920, 1080],
+    ["foil", 2560, 1440], ["foil", 3840, 2160], ["foil", 390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(base + "/__foil_fixture?summary=" + mode);
+    const tiles = page.locator(".hpo-summaryCard");
+    await tiles.last().waitFor();
+    assert.equal(await tiles.count(), 5);
+    assert.equal(await tiles.locator(".hpo-revealRarityStrip").count(), 5);
+    const foilCount = mode === "foil" ? 5 : mode === "mixed" ? 2 : 0;
+    assert.equal(await tiles.locator(".hpo-revealFoilStrip").count(), foilCount);
+    assert.equal(await tiles.locator(".frFoilMask .frPixelStrip").count(), foilCount);
+    await tiles.evaluateAll(async elements => {
+      await document.fonts.ready;
+      await Promise.all(elements.map(tile => tile.getAnimations().find(a => a.animationName === "hpoSummaryCardIn")?.finished));
+    });
+    const violations = await tiles.evaluateAll(elements => elements.flatMap((tile, index) => {
+      const area = tile.querySelector(".hpo-summaryShowcase").getBoundingClientRect();
+      const art = tile.querySelector(".hpo-summaryCardArt").getBoundingClientRect();
+      const meta = tile.querySelector(".hpo-summaryCardMeta").getBoundingClientRect();
+      const errors = [];
+      if (Math.abs(area.x + area.width / 2 - art.x - art.width / 2) > 1 ||
+          Math.abs(area.y + area.height / 2 - art.y - art.height / 2) > 1) errors.push(index + ": off-center");
+      for (const strip of tile.querySelectorAll(".hpo-revealStrips > .frPixelStrip")) {
+        const fx = strip.getBoundingClientRect();
+        if (Math.abs(fx.width - fx.height) > 1 || fx.width <= art.height) errors.push(index + ": distorted or too small");
+        if (fx.left < area.left - 1 || fx.right > area.right + 1 || fx.bottom > meta.top + 1)
+          errors.push(index + ": overflow into adjacent content");
+        if (getComputedStyle(strip).animationIterationCount !== "infinite") errors.push(index + ": not looping");
+      }
+      return errors;
+    }));
+    assert.deepEqual(violations, [], mode + " " + width + "x" + height);
+    if (width > 540) {
+      await page.waitForFunction(() => Array.from(document.querySelectorAll(".hpo-summaryCard [data-strip]"))
+        .every(strip => getComputedStyle(strip).animationPlayState === "running"));
+    }
+    if (width === 1920 || width === 2560 || width === 390) {
+      await page.screenshot({path: resolve(evidence, "summary-" + mode + "-" + width + ".png")});
+    }
+    if (mode === "foil" && (width === 2560 || width === 390)) {
+      await checkSummaryContour(tiles.first().locator(".hpo-summaryShowcase"));
+      if (width === 2560) {
+        const original = await tiles.first().locator(".hpo-summaryShowcase").boundingBox();
+        await page.setViewportSize({ width: 1366, height: 768 });
+        const resized = await tiles.first().locator(".hpo-summaryShowcase").boundingBox();
+        assert(resized.width < original.width && Math.abs(resized.width - resized.height) < 1);
+        assert.equal(await tiles.locator(".hpo-revealFoilStrip").count(), 5);
+      }
+
+    }
+    const back = page.getByRole("button", { name: "ИНВЕНТАРЬ", exact: true });
+    await back.click();
+    assert.equal(await page.locator(".hpo-root [data-strip]").count(), 0);
+    console.log("PASS summary", mode, width + "x" + height);
+  }
+
+  assert.deepEqual(errors, [], "browser errors");
 } finally {
   await browser.close();
 }

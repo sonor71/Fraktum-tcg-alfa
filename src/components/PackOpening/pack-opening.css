@@ -4,6 +4,7 @@
 }
 
 .hpo-root {
+  --hpo-header-space: 94px;
   position: fixed;
   inset: 0;
   z-index: 999999;
@@ -84,7 +85,7 @@
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 20px;
-  padding: 24px 30px;
+  padding: 16px 30px;
   pointer-events: none;
 }
 
@@ -500,238 +501,141 @@
   letter-spacing: 0.18em;
 }
 
-/* Card reveal */
+/* The showcase reserves room for the entire atlas frame. Only the card face clips. */
 .hpo-cardRevealScene {
+  --hpo-face-time: calc(var(--hpo-flip-time) / 2);
+  --hpo-reveal-space: min(96vw, max(120px, calc(100dvh - var(--hpo-header-space) - 199px)));
+  --hpo-reveal-art: min(351.5px, 60.8vw, 30.4dvh, calc(var(--hpo-reveal-space) * .68));
+  --hpo-effect-size: min(var(--hpo-reveal-space), calc(var(--hpo-reveal-art) * 2.34));
   position: absolute;
-  inset: 0;
+  inset: var(--hpo-header-space) 0 0;
   z-index: 34;
   display: grid;
   place-items: center;
-  overflow: hidden;
-}
-
-.hpo-cardRevealScene.phase-transition {
-  pointer-events: none;
-  animation: hpoSceneTransition 420ms ease both;
+  align-content: center;
+  gap: clamp(6px, 1vh, 12px);
+  padding: 6px 12px 12px;
+  isolation: isolate;
 }
 
 .hpo-rarityTitleBlock {
-  position: absolute;
-  left: 50%;
-  top: max(88px, 10vh);
-  z-index: 46;
   display: grid;
   justify-items: center;
-  gap: 3px;
-  width: min(680px, calc(100vw - 40px));
-  transform: translateX(-50%);
+  gap: 4px;
+  width: min(680px, 100%);
   text-align: center;
-  animation: hpoRarityTitleIn 900ms 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.hpo-rarityTitleBlock span {
-  color: var(--hpo-accent, #d8ecff);
-  font-size: 10px;
-  font-weight: 950;
-  letter-spacing: 0.34em;
+  text-shadow: 0 2px #170e0a;
 }
 
 .hpo-rarityTitleBlock h2 {
   margin: 0;
   color: #fff;
-  font-size: clamp(30px, 4.4vw, 68px);
-  line-height: 1;
-  letter-spacing: 0.08em;
-  text-shadow: 0 0 32px var(--hpo-glow, rgba(174, 217, 255, 0.38));
+  font-size: clamp(16px, 3.4vw, 40px);
+  line-height: 1.15;
+  letter-spacing: .06em;
 }
 
-.hpo-rarityTitleBlock p {
-  margin: 4px 0 0;
-  color: rgba(228, 243, 255, 0.68);
-  font-size: 12px;
-  letter-spacing: 0.08em;
+.hpo-revealShowcase,
+.hpo-summaryShowcase {
+  display: grid;
+  position: relative;
+  place-items: center;
+  isolation: isolate;
+  aspect-ratio: 1;
 }
 
+.hpo-revealShowcase { width: var(--hpo-effect-size); }
 .hpo-revealCardFrame {
   position: relative;
-  z-index: 44;
-  width: min(310px, 31vw, 51vh);
-  aspect-ratio: 0.714;
+  z-index: 1;
+  width: var(--hpo-reveal-art);
+  aspect-ratio: 29 / 40;
   perspective: 1300px;
-  animation: hpoCardFrameArrive 1.16s cubic-bezier(0.18, 0.84, 0.18, 1) both;
 }
-
-.hpo-revealCardShadow {
-  position: absolute;
-  left: 11%;
-  right: 11%;
-  bottom: -7%;
-  height: 14%;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.8);
-  filter: blur(24px);
-  transform: rotateX(70deg);
-}
-
 .hpo-revealCardInner {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  animation: hpoCardFlipReveal 1.24s 170ms cubic-bezier(0.16, 0.86, 0.18, 1) both;
+  animation: hpoPixelFlip var(--hpo-flip-time) ease-in-out both;
 }
-
 .hpo-revealCardFace {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: 15px;
   backface-visibility: hidden;
-  background: #070910;
-  box-shadow:
-    0 30px 60px rgba(0, 0, 0, 0.58),
-    0 0 0 1px rgba(255, 255, 255, 0.12),
-    0 0 45px var(--hpo-glow, rgba(117, 207, 255, 0.28));
 }
-
-.hpo-revealCardFace img {
+.hpo-revealCardFront { transform: rotateY(180deg); }
+.hpo-root .hpo-cardFaceArtwork { position: absolute; top: 0; left: 0; max-width: none; max-height: none; }
+.hpo-root :is(.hpo-revealCardFace, .hpo-summaryCardArt, .hpo-trayArtwork) img {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  image-rendering: pixelated;
 }
+@keyframes hpoPixelFlip { from { transform: rotateY(0deg); } to { transform: rotateY(-180deg); } }
 
-.hpo-revealCardBack {
-  transform: rotateY(0deg);
-}
-
-.hpo-revealCardFront {
-  transform: rotateY(180deg);
-}
-
-.hpo-revealCardLight {
-  opacity: 0.58;
-  mix-blend-mode: screen;
-  background: linear-gradient(118deg, transparent 28%, rgba(255, 255, 255, 0.28) 46%, transparent 62%);
-  transform: translateX(-120%);
-  animation: hpoCardLightSweep 2.7s 1.05s ease-in-out infinite;
-}
-
-.hpo-revealMeta {
+.hpo-revealStrips {
   position: absolute;
-  left: 50%;
-  bottom: max(82px, 9vh);
-  z-index: 48;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(145px, 1fr));
-  width: min(760px, calc(100vw - 48px));
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 17px;
-  background: rgba(3, 7, 15, 0.66);
-  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(15px);
-  transform: translateX(-50%);
-  animation: hpoMetaIn 700ms 760ms ease both;
-}
-
-.hpo-revealMeta > div {
-  display: grid;
-  gap: 4px;
-  padding: 12px 17px;
-  text-align: center;
-}
-
-.hpo-revealMeta > div + div {
-  border-left: 1px solid rgba(255, 255, 255, 0.09);
-}
-
-.hpo-revealMeta span {
-  color: rgba(156, 222, 245, 0.65);
-  font-size: 8px;
-  font-weight: 900;
-  letter-spacing: 0.18em;
-}
-
-.hpo-revealMeta strong {
-  overflow: hidden;
-  color: #f8fbff;
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-
-
-.hpo-root.is-ready-to-advance {
-  cursor: pointer;
-}
-
-.hpo-screenContinueHint {
-  position: absolute;
-  left: 50%;
-  bottom: 28px;
-  z-index: 62;
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  min-width: min(460px, calc(100vw - 36px));
-  padding: 12px 20px;
-  border: 1px solid rgba(126, 226, 255, 0.16);
-  border-radius: 15px;
-  color: rgba(229, 244, 255, 0.68);
-  background: rgba(3, 7, 15, 0.58);
-  box-shadow: 0 16px 46px rgba(0, 0, 0, 0.42);
-  backdrop-filter: blur(14px);
-  opacity: 0;
-  transform: translate(-50%, 12px);
-  transition:
-    opacity 260ms ease,
-    transform 260ms ease,
-    border-color 260ms ease,
-    box-shadow 260ms ease;
+  inset: 0;
   pointer-events: none;
 }
-
-.hpo-screenContinueHint.is-ready {
-  opacity: 1;
-  transform: translate(-50%, 0);
-  border-color: color-mix(
-    in srgb,
-    var(--hpo-accent, #79e8ff) 34%,
-    transparent
-  );
-  box-shadow:
-    0 16px 46px rgba(0, 0, 0, 0.42),
-    0 0 26px var(--hpo-glow, rgba(112, 230, 255, 0.22));
-  animation: hpoScreenContinuePulse 1.7s ease-in-out infinite;
+.hpo-revealStrips > .frPixelStrip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: 100%;
+  height: 100%;
 }
+.hpo-revealStrips > .hpo-revealRarityStrip { scale: var(--hpo-rarity-footprint, .96); }
+.rarity-common { --hpo-rarity-footprint: .92; }
+.rarity-divine { --hpo-rarity-footprint: .94; }
+.rarity-exotic { --hpo-rarity-footprint: .98; }
+.hpo-legacyReveal { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.hpo-cardRevealScene :is(.hpo-legacyReveal, .hpo-revealStrips, .hpo-rarityTitleBlock, .hpo-revealMeta, .hpo-screenContinueHint) {
+  animation: hpoShowFace 1ms var(--hpo-face-time) both;
+}
+.hpo-cardRevealScene :is(.hpo-revealStrips, .hpo-revealCardFront) .frPixelStrip {
+  animation-delay: var(--hpo-face-time);
+}
+@keyframes hpoShowFace { from { visibility: hidden; } to { visibility: visible; } }
 
-.hpo-screenContinueHint strong {
-  color: #fff2bd;
-  font-size: 10px;
-  font-weight: 950;
-  letter-spacing: 0.16em;
+.hpo-revealMeta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(760px, 100%);
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(3, 7, 15, .84);
+}
+.hpo-revealMeta > div {
+  display: grid;
+  gap: 5px;
+  padding: clamp(5px, 1vw, 12px);
+  min-width: 0;
   text-align: center;
+  overflow-wrap: anywhere;
 }
-
-.hpo-screenContinueHint small {
-  color: rgba(219, 237, 249, 0.58);
-  font-size: 9px;
-  letter-spacing: 0.05em;
-  text-align: center;
+.hpo-revealMeta > div + div { border-left: 1px solid rgba(255, 255, 255, .10); }
+.hpo-revealMeta span { color: rgba(156, 222, 245, .8); font-size: 8px; }
+.hpo-revealMeta strong { color: #f8fbff; font-size: clamp(9px, 1.2vw, 15px); line-height: 1.35; }
+.hpo-screenContinueHint {
+  min-height: 36px;
+  max-width: 100%;
+  padding: 8px 18px;
+  font-size: clamp(8px, 1vw, 12px);
+  cursor: pointer;
 }
-
-@keyframes hpoScreenContinuePulse {
-  0%, 100% {
-    filter: brightness(0.94);
-  }
-  50% {
-    filter: brightness(1.12);
-  }
+.hpo-screenContinueHint:disabled { cursor: default; }
+.hpo-root.is-ready-to-advance .hpo-stage { cursor: pointer; }
+.hpo-revealShowcase .hpo-revealCardFrame { cursor: default; }
+.hpo-cardRevealScene.phase-transition { pointer-events: none; }
+.hpo-cardRevealScene.phase-transition :is(.hpo-rarityTitleBlock, .hpo-revealMeta, .hpo-screenContinueHint, .hpo-revealStrips, .hpo-legacyReveal),
+.hpo-cardRevealScene.phase-transition.is-last .hpo-revealCardFrame {
+  animation: hpoDismissReveal var(--hpo-return-time) ease both;
 }
+@keyframes hpoDismissReveal { to { opacity: 0; } }
 
-/* Generic rarity palette */
 .hpo-cardRevealScene.rarity-common,
 .hpo-summaryCard.rarity-common {
   --hpo-accent: #d6e3ef;
@@ -1088,114 +992,81 @@
   mix-blend-mode: screen;
 }
 
-/* Summary */
+/* Reward effects have a reserved square above the metadata in every tile. */
 .hpo-summary {
   position: absolute;
-  inset: 0;
-  z-index: 100;
+  inset: var(--hpo-header-space) 0 0;
+  z-index: 60;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 28px;
-  padding: 84px 30px 30px;
-  background:
-    radial-gradient(circle at 50% 42%, rgba(88, 65, 148, 0.22), transparent 38%),
-    rgba(2, 4, 10, 0.97);
-  backdrop-filter: blur(15px);
-  animation: hpoSummaryIn 600ms ease both;
+  gap: clamp(10px, 2.4vh, 34px);
+  padding: 8px clamp(8px, 2vw, 28px) 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: hpoSummaryIn 300ms ease both;
 }
-
 .hpo-summaryHeading {
+  flex: none;
+  margin-block-start: auto;
+  max-width: 100%;
+  padding: 8px 12px;
   text-align: center;
 }
-
-.hpo-summaryHeading span {
-  color: #77e7ff;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.3em;
-}
-
+.hpo-summaryHeading span { color: #77e7ff; font-size: 10px; letter-spacing: .22em; }
 .hpo-summaryHeading h1 {
-  margin: 5px 0 0;
+  margin: 7px 0;
   color: #fff0b6;
-  font-size: clamp(30px, 4vw, 54px);
-  letter-spacing: 0.04em;
+  font-size: clamp(17px, 2.7vw, 40px);
+  line-height: 1.25;
 }
-
-.hpo-summaryHeading p {
-  margin: 8px 0 0;
-  color: rgba(225, 241, 252, 0.66);
-}
+.hpo-summaryHeading p { margin: 7px 0 0; font-size: clamp(9px, 1vw, 13px); }
 
 .hpo-summaryGrid {
+  --hpo-tile-gap: clamp(6px, .75vw, 16px);
+  --hpo-columns: 5;
+  --hpo-gaps: 4;
   display: flex;
-  align-items: stretch;
+  flex: none;
   justify-content: center;
-  gap: 18px;
-  width: min(1280px, 100%);
   flex-wrap: wrap;
+  gap: var(--hpo-tile-gap);
+  width: min(100%, 1840px);
 }
-
 .hpo-summaryCard {
   --hpo-summary-delay: 130ms;
-  position: relative;
+  flex: 0 1 min(calc((100% - var(--hpo-gaps) * var(--hpo-tile-gap)) / var(--hpo-columns)), 350px);
+  min-width: 0;
   display: grid;
-  width: clamp(136px, 10vw, 178px);
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--hpo-accent) 34%, rgba(255, 255, 255, 0.12));
-  border-radius: 17px;
-  background: #080a11;
-  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.5), 0 0 22px var(--hpo-glow);
-  animation: hpoSummaryCardIn 700ms var(--hpo-summary-delay) cubic-bezier(0.18, 0.84, 0.18, 1) both;
+  grid-template-rows: auto 1fr;
+  animation: hpoSummaryCardIn 420ms var(--hpo-summary-delay) cubic-bezier(.18,.84,.18,1) both;
 }
-
+.hpo-summaryShowcase { width: 100%; }
 .hpo-summaryCardArt {
   position: relative;
+  z-index: 1;
+  width: 49%;
+  aspect-ratio: 29 / 40;
   overflow: hidden;
-  aspect-ratio: 0.714;
 }
-
-.hpo-summaryCardArt img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.hpo-summaryCardLight {
-  opacity: 0.34;
-  mix-blend-mode: screen;
-  background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.28) 48%, transparent 65%);
-  transform: translateX(-120%);
-  animation: hpoSummaryLight 3.2s ease-in-out infinite;
-}
-
 .hpo-summaryCardMeta {
   display: grid;
-  gap: 3px;
-  padding: 10px;
+  align-content: start;
+  gap: 5px;
+  padding: 5px 3px 8px;
+  text-align: center;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
-
-.hpo-summaryCardMeta strong {
-  overflow: hidden;
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
+.hpo-summaryCardMeta strong { font-size: clamp(9px, .9vw, 15px); }
 .hpo-summaryCardMeta span,
-.hpo-summaryCardMeta small {
-  color: rgba(220, 238, 250, 0.64);
-  font-size: 9px;
-}
-
+.hpo-summaryCardMeta small { color: rgba(220, 238, 250, .85); font-size: clamp(8px, .65vw, 12px); }
 .hpo-summaryActions {
   display: flex;
   justify-content: center;
-  gap: 12px;
+  gap: 9px;
   flex-wrap: wrap;
+  margin-block-end: auto;
 }
 
 .hpo-actionButton {
@@ -1315,39 +1186,6 @@
   100% { opacity: 0; transform: translate(-50%, -8px); }
 }
 
-@keyframes hpoSceneTransition {
-  from { opacity: 1; filter: blur(0); }
-  to { opacity: 0; filter: blur(18px); transform: scale(1.04); }
-}
-
-@keyframes hpoRarityTitleIn {
-  from { opacity: 0; transform: translate(-50%, -20px) scale(0.94); letter-spacing: 0.2em; }
-  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
-}
-
-@keyframes hpoCardFrameArrive {
-  0% { opacity: 0; transform: translateY(180px) scale(0.5); filter: blur(14px); }
-  50% { opacity: 1; }
-  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
-}
-
-@keyframes hpoCardFlipReveal {
-  0% { transform: rotateY(0deg) scale(0.9); }
-  32% { transform: rotateY(0deg) scale(1.05); }
-  68% { transform: rotateY(168deg) scale(1.02); }
-  100% { transform: rotateY(180deg) scale(1); }
-}
-
-@keyframes hpoCardLightSweep {
-  0%, 20% { transform: translateX(-120%); }
-  65%, 100% { transform: translateX(120%); }
-}
-
-@keyframes hpoMetaIn {
-  from { opacity: 0; transform: translate(-50%, 18px); }
-  to { opacity: 1; transform: translate(-50%, 0); }
-}
-
 @keyframes hpoNextButtonIn {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
@@ -1448,71 +1286,12 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-@keyframes hpoSummaryLight {
-  0%, 25% { transform: translateX(-120%); }
-  75%, 100% { transform: translateX(120%); }
-}
-
 @media (max-width: 900px) {
-  .hpo-header {
-    grid-template-columns: 1fr auto;
-    padding: 16px;
-  }
-
-  .hpo-progressBlock {
-    display: none;
-  }
-
-  .hpo-packButton {
-    width: min(300px, 52vw, 42vh);
-  }
-
-  .hpo-rarityTitleBlock {
-    top: 82px;
-  }
-
-  .hpo-rarityTitleBlock h2 {
-    font-size: clamp(27px, 8vw, 48px);
-  }
-
-  .hpo-revealCardFrame {
-    width: min(278px, 58vw, 46vh);
-  }
-
-  .hpo-revealMeta {
-    bottom: 72px;
-    grid-template-columns: 1fr;
-    width: min(390px, calc(100vw - 32px));
-  }
-
-  .hpo-revealMeta > div {
-    padding: 6px 12px;
-  }
-
-  .hpo-revealMeta > div + div {
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    border-left: 0;
-  }
-
-
-  .hpo-summary {
-    overflow-y: auto;
-    justify-content: flex-start;
-    padding-top: 100px;
-  }
+  .hpo-header { grid-template-columns: 1fr auto; padding: 16px; }
+  .hpo-progressBlock { display: none; }
 }
-
 @media (max-width: 560px) {
-  .hpo-screenContinueHint {
-    bottom: 14px;
-    padding: 10px 14px;
-  }
-
-
-  .hpo-brandBlock span {
-    display: none;
-  }
-
+  .hpo-brandBlock span { display: none; }
   .hpo-brandBlock strong {
     max-width: 180px;
     overflow: hidden;
@@ -1520,24 +1299,9 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-
-  .hpo-exitButton {
-    min-width: 76px;
-  }
-
-  .hpo-packPrompt {
-    bottom: 24px;
-  }
-
-  .hpo-rarityTitleBlock p {
-    font-size: 10px;
-  }
-
-  .hpo-revealCardFrame {
-    width: min(252px, 68vw, 42vh);
-  }
+  .hpo-exitButton { min-width: 76px; }
+  .hpo-packPrompt { bottom: 24px; }
 }
-
 @media (prefers-reduced-motion: reduce) {
   .hpo-root *,
   .hpo-root *::before,
@@ -1586,67 +1350,41 @@
 .hpo-trayCard img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
 @media (max-width: 600px) { .hpo-cardTrayGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
-.hpo-cardRevealScene {
-  --hpo-flip-time: 420ms;
-  --hpo-face-time: calc(var(--hpo-flip-time) / 2);
-  inset: clamp(72px, 13vh, 118px) 0 0;
-  align-content: center;
-  grid-template-rows: auto auto auto auto;
-  gap: clamp(6px, 1.5vh, 12px);
-  padding: 6px 12px 12px;
-  isolation: isolate;
-}
-.hpo-cardRevealScene.phase-transition { animation-duration: 150ms; }
-.hpo-root .hpo-revealCardFrame {
-  width: min(370px, 64vw, 32dvh);
-  aspect-ratio: 29 / 40;
-  animation: none;
-}
-.hpo-revealCardInner { animation: hpoPixelFlip var(--hpo-flip-time) ease-in-out both; }
-.hpo-revealCardFace { -webkit-backface-visibility: hidden; }
-@keyframes hpoPixelFlip { from { transform: rotateY(0deg); } to { transform: rotateY(-180deg); } }
-.hpo-root :is(.hpo-rarityTitleBlock, .hpo-revealMeta, .hpo-screenContinueHint) {
-  position: relative; inset: auto; transform: none; min-width: 0;
-  animation: hpoShowFace 1ms var(--hpo-face-time) both;
-}
-.hpo-root .hpo-rarityTitleBlock h2 { font-size: clamp(16px, 3.4vw, 40px); }
-.hpo-root .hpo-rarityTitleBlock p { font-size: clamp(8px, 1.2vw, 12px); }
-.hpo-revealMeta { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.hpo-revealMeta > div { padding: clamp(5px, 1vw, 12px); min-width: 0; overflow-wrap: anywhere; }
-.hpo-revealMeta strong { font-size: clamp(9px, 1.2vw, 15px); }
-.hpo-screenContinueHint { pointer-events: auto; z-index: 50; cursor: pointer; }
-.hpo-revealStrips {
-  position: absolute; width: min(145%, 94vw); aspect-ratio: 1; left: 50%; top: 50%;
-  transform: translate(-50%, -50%); pointer-events: none;
-  animation: hpoShowFace 1ms var(--hpo-face-time) both;
-}
-.hpo-revealStrips > .frPixelStrip { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hpo-cardRevealScene :is(.hpo-revealStrips, .hpo-revealCardFront) .frPixelStrip {
-  animation-delay: var(--hpo-face-time);
-}
-@keyframes hpoShowFace { from { visibility: hidden; } to { visibility: visible; } }
-@media (prefers-reduced-motion: reduce) {
-  .hpo-root :is(.hpo-revealStrips, .hpo-rarityTitleBlock, .hpo-revealMeta, .hpo-screenContinueHint) { animation-delay: 0ms !important; }
-}
 
 .hpo-packScene.phase-sealed .hpo-packWhole { animation: hpoPackIdle 3.4s ease-in-out infinite; }
 .hpo-root :is(.hpo-packWhole, .hpo-packSplit) img { image-rendering: pixelated; }
+.hpo-cardTray.is-hidden { visibility: hidden; }
+.hpo-cardTray.is-hidden .frPixelStrip,
+.hpo-trayArtwork.is-arriving .frPixelStrip { animation-play-state: paused; }
+.hpo-cardTray.is-returning { animation: hpoSummaryIn var(--hpo-return-time) ease both; }
+.hpo-trayArtwork {
+  display: block;
+  position: relative;
+  aspect-ratio: 29 / 40;
+  overflow: hidden;
+}
+.hpo-trayArtwork.is-arriving { visibility: hidden; }
 
-.hpo-cardFaceArtwork { position: absolute; top: 0; left: 0; }
-.hpo-revealCardInner { z-index: 1; }
-.hpo-cardRevealScene .hpo-rarityTitleBlock { text-shadow: 0 2px #170e0a; }
+@media (max-width: 900px) {
+  .hpo-root { --hpo-header-space: 85px; }
+  .hpo-summaryGrid { --hpo-columns: 3; --hpo-gaps: 2; }
+}
+@media (max-width: 540px) {
+  .hpo-root { --hpo-header-space: 72px; }
+  .hpo-cardRevealScene { --hpo-reveal-art: min(54vw, 29dvh, calc(var(--hpo-reveal-space) * .60)); }
+  .hpo-summaryGrid { --hpo-columns: 2; --hpo-gaps: 1; }
+  .hpo-summaryCardArt { width: 54%; }
+  .hpo-summaryActions .hpo-actionButton { min-width: 0; padding: 0 9px; }
+}
 @media (max-height: 480px) {
+  .hpo-root { --hpo-header-space: 61px; }
+  .hpo-header { padding-block: 4px; }
   .hpo-cardTray { max-width: min(92vw, 440px); }
   .hpo-cardTrayGrid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .hpo-cardRevealScene { inset: 64px 0 0; }
-  .hpo-root .hpo-revealCardFrame { width: min(28dvh, 30vw); }
-  .hpo-rarityTitleBlock p { display: none; }
+  .hpo-cardRevealScene { --hpo-reveal-space: min(85vw, max(80px, calc(100dvh - 211px))); }
 }
-.hpo-root .hpo-revealCardFront .hpo-cardFaceArtwork { max-width: none; max-height: none; }
-.hpo-legacyReveal { position: absolute; inset: 0; pointer-events: none; animation: hpoShowFace 1ms var(--hpo-face-time) both; }
-@media (prefers-reduced-motion: reduce) { .hpo-legacyReveal { animation-delay: 0ms !important; } }
-
-@media (max-width: 600px) {
-  .hpo-revealMeta strong { white-space: normal; overflow-wrap: anywhere; line-height: 1.45; }
-  .hpo-cardRevealScene .hpo-rarityTitleBlock p { text-wrap: balance; }
+@media (prefers-reduced-motion: reduce) {
+  .hpo-cardRevealScene :is(.hpo-legacyReveal, .hpo-revealStrips, .hpo-rarityTitleBlock, .hpo-revealMeta, .hpo-screenContinueHint) {
+    animation-delay: 0ms !important;
+  }
 }

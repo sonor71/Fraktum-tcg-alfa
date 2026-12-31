@@ -51,7 +51,7 @@ html,body,#root,.coreShell{
 .matchBonusSlot,.matchD20Help,.matchContextBanner,.fateRoulettePanel,
 .matchWinnerCard,.triad-player-block,.triad-deck-zone,.triad-discard-zone,
 .triad-controls,.triad-log,.triad-chat,.triad-lobby,.hpo-brandBlock,
-.hpo-progressBlock,.hpo-summary,.hpo-summaryCard,.hpo-revealMeta,
+.hpo-progressBlock,.hpo-summary,.hpo-revealMeta,
 .fraktumPassport,.fraktumPassport__topbar){
   border-radius:1px !important;
   border:4px solid #846246 !important;
@@ -224,7 +224,7 @@ html,body,#root,.coreShell{
    url("/ui/fraktum/battle/arena_1v1.png") !important;
  background-size:cover !important;
 }
-.hpo-summaryCard,.hpo-revealMeta,.hpo-brandBlock,.hpo-progressBlock{
+.hpo-revealMeta,.hpo-brandBlock,.hpo-progressBlock{
   background-image:var(--fx-wood-sprite) !important;
   background-size:32px 32px !important;
 }

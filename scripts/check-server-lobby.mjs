@@ -8,7 +8,7 @@ const base = process.env.VISUAL_QA_URL ?? "http://127.0.0.1:4175";
 const remote = "https://16c0d51e8c6d8e76fa515c676ad928de.supa.tatnet.cloud";
 const me = "11111111-1111-4111-8111-111111111111", other = "22222222-2222-4222-8222-222222222222";
 const sent = [];
-const ray = { baseId: "ray_of_creation", instanceId: "RAY-001-000001", obtainedAt: 1, edition: "serial" };
+const ray = { baseId: "ray_of_creation", instanceId: "RAY-001-000001", obtainedAt: 1, edition: "foil_serial", isFoil: true };
 const room = { id: "33333333-3333-4333-8333-333333333333", player_a_user_id: me, status: "waiting", invite_code: "QATEST" };
 let friends = [];
 let incoming = [];
@@ -117,6 +117,7 @@ try {
   await expect(page.getByRole("button",{name:/Купить/})).toHaveCount(0);
   await expect(page.getByRole("button",{name:"Получить Premium"})).toHaveCount(0);
   const legacySerial = await page.locator(".auctionRow [data-card-id]").getAttribute("data-card-id");
+  await expect(page.locator('.auctionRow [data-strip="foil_shimmer.png"]')).toBeVisible();
   await page.getByRole("button",{name:"Вернуть карту"}).click();
   await expect(page.getByText(/возвращена в инвентарь/)).toBeVisible();
   await expect(page.getByRole("button",{name:"Вернуть карту"})).toHaveCount(0);

@@ -277,7 +277,7 @@ button:disabled { filter:saturate(.55); }
 .hpo-backgroundGlowOne {background:#d69e4c !important;}
 .hpo-backgroundGlowTwo {background:#904e20 !important;}
 .hpo-brandBlock,.hpo-progressBlock,.hpo-revealMeta,.hpo-screenContinueHint,
-.hpo-summary,.hpo-summaryHeading,.hpo-summaryCard,.hpo-packPrompt {
+.hpo-summary,.hpo-summaryHeading,.hpo-packPrompt {
   border:2px solid #996d40 !important;border-radius:2px !important;
   background:linear-gradient(140deg,rgba(68,42,23,.93),rgba(25,13,7,.96)) !important;
   box-shadow:inset 0 0 0 2px rgba(255,227,153,.10),3px 4px 0 rgba(10,5,2,.70) !important;
