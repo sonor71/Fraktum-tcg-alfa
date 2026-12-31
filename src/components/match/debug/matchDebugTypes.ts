@@ -66,6 +66,10 @@ export type MatchDebugSideSummary = {
 export type MatchDebugStateSummary = {
   matchId: string;
   turn: number;
+  battleNumber?: number;
+  seriesScore?: MatchState["seriesScore"];
+  battleResult?: MatchState["battleResult"];
+  battleEndReason?: string;
   phase: MatchState["phase"];
   activePlayerId: PlayerId;
   winner?: MatchState["winner"];
@@ -122,6 +126,7 @@ export type MatchDebugSession = {
   endTime?: number;
   events: MatchDebugEvent[];
   finalState?: MatchDebugStateSummary;
+  ignoredOnlineDeliveries?: number;
 };
 
 export type MatchDebugRecordInput = {

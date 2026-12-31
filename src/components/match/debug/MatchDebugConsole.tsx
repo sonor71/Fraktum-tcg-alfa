@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MatchDebugEvent, MatchDebugSession } from "./matchDebugTypes";
-import { buildDebugFilename, buildDebugText, sanitizeDebugValue } from "./matchDebugUtils";
+import { buildDebugFilename, buildDebugText, serializeDebugSession } from "./matchDebugUtils";
 import { MATCH_DEBUG_STORAGE_KEY } from "./matchDebugStorage";
 import { MatchDebugEventRow } from "./MatchDebugEventRow";
 
@@ -61,6 +61,7 @@ export function MatchDebugConsole({
   const [query, setQuery] = useState("");
   const [paused, setPaused] = useState(false);
   const [height, setHeight] = useState(46);
+  const [copyStatus, setCopyStatus] = useState("");
   const listRef = useRef<HTMLUListElement>(null);
 
   const warningCount = events.filter((event) => event.level === "warning").length;
@@ -85,7 +86,15 @@ export function MatchDebugConsole({
   if (!enabled) return null;
 
   const session = exportSession();
-  const json = JSON.stringify(sanitizeDebugValue(session), null, 2);
+
+  async function copyLog() {
+    try {
+      await navigator.clipboard.writeText(textLog);
+      setCopyStatus("Журнал скопирован.");
+    } catch {
+      setCopyStatus("Не удалось скопировать журнал. Используй Download TXT или Download JSON.");
+    }
+  }
 
   return (
     <>
@@ -99,6 +108,8 @@ export function MatchDebugConsole({
             <div>
               <span>Match Debug Console</span>
               <b>{events.length} events · {warningCount} warnings · {errorCount} errors</b>
+              <small>Повторные доставки пропущены: {session.ignoredOnlineDeliveries ?? 0}</small>
+              {(events[0]?.sequence ?? 1) > 1 && <small>Сохранены записи с №{events[0].sequence}. Более ранние записи отсутствуют в этой выгрузке.</small>}
               <small>Stored at localStorage[{MATCH_DEBUG_STORAGE_KEY}]</small>
             </div>
             <button type="button" onClick={onToggle}>Collapse</button>
@@ -111,13 +122,14 @@ export function MatchDebugConsole({
               <input type="range" min="30" max="82" value={height} onChange={(event) => setHeight(Number(event.target.value))} />
             </label>
             <button type="button" onClick={() => setPaused((current) => !current)}>{paused ? "Resume autoscroll" : "Pause autoscroll"}</button>
-            <button type="button" onClick={() => void navigator.clipboard?.writeText(textLog)}>Copy text</button>
+            <button type="button" onClick={() => void copyLog()}>Copy text</button>
             <button type="button" onClick={() => downloadFile(buildDebugFilename(session.mode, session.matchId, "txt"), textLog, "text/plain;charset=utf-8")}>Download TXT</button>
-            <button type="button" onClick={() => downloadFile(buildDebugFilename(session.mode, session.matchId, "json"), json, "application/json;charset=utf-8")}>Download JSON</button>
+            <button type="button" onClick={() => downloadFile(buildDebugFilename(session.mode, session.matchId, "json"), serializeDebugSession(exportSession(), 2), "application/json;charset=utf-8")}>Download JSON</button>
             <button type="button" onClick={onSnapshot}>Snapshot</button>
             <button type="button" onClick={onClearView}>Clear view</button>
           </div>
 
+          {copyStatus && <p role="status">{copyStatus}</p>}
           <div className="matchDebugFilters">
             {FILTERS.map((item) => (
               <button key={item} className={item === filter ? "is-active" : ""} type="button" onClick={() => setFilter(item)}>{item}</button>
@@ -132,11 +144,10 @@ export function MatchDebugConsole({
             <summary>Previous sessions ({previousSessions.length})</summary>
             <div>
               {previousSessions.length === 0 ? <p>No previous sessions saved.</p> : previousSessions.map((item) => {
-                const itemJson = JSON.stringify(sanitizeDebugValue(item), null, 2);
                 return (
                   <article key={`${item.matchId}-${item.startTime}`}>
                     <span>{new Date(item.startTime).toLocaleString()} · {item.mode} · {item.events.length} events</span>
-                    <button type="button" onClick={() => downloadFile(buildDebugFilename(item.mode, item.matchId, "json"), itemJson, "application/json;charset=utf-8")}>Download JSON</button>
+                    <button type="button" onClick={() => downloadFile(buildDebugFilename(item.mode, item.matchId, "json"), serializeDebugSession(item, 2), "application/json;charset=utf-8")}>Download JSON</button>
                     <button type="button" onClick={() => downloadFile(buildDebugFilename(item.mode, item.matchId, "txt"), buildDebugText(item.events), "text/plain;charset=utf-8")}>Download TXT</button>
                   </article>
                 );

@@ -1,5 +1,5 @@
 import type { MatchDebugSession } from "./matchDebugTypes";
-import { sanitizeDebugValue } from "./matchDebugUtils";
+import { serializeDebugSession } from "./matchDebugUtils";
 
 const STORAGE_KEY = "fraktum.matchDebugSessions.v1";
 const MAX_SESSIONS = 10;
@@ -26,11 +26,18 @@ function normalizeSession(session: MatchDebugSession): MatchDebugSession {
 }
 
 function trimToStorageLimit(sessions: MatchDebugSession[]) {
-  let next = sessions.slice(-MAX_SESSIONS).map(normalizeSession);
-  while (next.length > 1 && JSON.stringify(sanitizeDebugValue(next)).length > MAX_STORAGE_CHARS) {
-    next = next.slice(1);
-  }
-  return next;
+  const encoded = sessions.slice(-MAX_SESSIONS).map(session => {
+    let candidate = normalizeSession(session);
+    let json = serializeDebugSession(candidate);
+    while (json.length > MAX_STORAGE_CHARS && candidate.events.length) {
+      candidate = { ...candidate, events: candidate.events.slice(Math.ceil(candidate.events.length / 2)) };
+      json = serializeDebugSession(candidate);
+    }
+    return json;
+  });
+  let length = encoded.reduce((total, item) => total + item.length + 1, 2);
+  while (length > MAX_STORAGE_CHARS && encoded.length) length -= encoded.shift()!.length + 1;
+  return `[${encoded.join(",")}]`;
 }
 
 export function loadMatchDebugSessions() {
@@ -42,7 +49,7 @@ export function saveMatchDebugSession(session: MatchDebugSession) {
   const previous = readStoredSessions().filter((entry) => entry.matchId !== session.matchId || entry.startTime !== session.startTime);
   const next = trimToStorageLimit([...previous, normalizeSession(session)]);
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitizeDebugValue(next)));
+    window.localStorage.setItem(STORAGE_KEY, next);
   } catch {
     // Debug persistence must never break a match.
   }

@@ -572,7 +572,7 @@ export default function MatchPage() {
     seat: onlineSeat,
     playerNames: { player: playerName || "Player", enemy: opponentUi.name ?? "AI" },
   });
-  const recordDebug = debugRecorder.record;
+  const { record: recordDebug, countIgnoredOnlineDelivery } = debugRecorder;
 
   useEffect(() => {
     if (presentationMatchId.current !== state.id) {
@@ -777,15 +777,20 @@ export default function MatchPage() {
     });
 
     for (const event of sorted) {
-      const duplicate = Boolean(event?.id && processedOnlineActionIds.current.has(event.id));
+      if (!event.id) continue;
+      if (processedOnlineActionIds.current.has(event.id)) {
+        countIgnoredOnlineDelivery();
+        continue;
+      }
+      processedOnlineActionIds.current.add(event.id);
       const mappedAction = mapOnlineActionForLocalClient(event, seat);
       const createdAtMs = new Date(event.created_at || 0).getTime();
       recordDebug({
-        source: duplicate ? "warning" : "online_remote",
-        level: duplicate ? "warning" : "info",
+        source: "online_remote",
+        level: mappedAction ? "info" : "warning",
         category: "online",
-        actionType: duplicate ? "ONLINE_DUPLICATE_IGNORED" : "ONLINE_REMOTE_RECEIVE",
-        message: duplicate ? `Duplicate online event ignored: ${event.id}` : `Online event received from seat ${event.actor_seat}.`,
+        actionType: mappedAction ? "ONLINE_REMOTE_RECEIVE" : "ONLINE_REMOTE_UNMAPPED",
+        message: `Online ${event.action.type} ${mappedAction ? "received" : "not mapped"} from seat ${event.actor_seat}.`,
         action: event.action,
         before: createMatchDebugStateSummary(stateRef.current),
         metadata: {
@@ -794,17 +799,14 @@ export default function MatchPage() {
           createdAt: event.created_at,
           latencyMs: Number.isFinite(createdAtMs) ? Date.now() - createdAtMs : undefined,
           mappedAction,
-          duplicate,
+          clientActionId: event.client_action_id,
           rejected: !mappedAction,
         },
       });
-      if (!event?.id || duplicate) continue;
-      processedOnlineActionIds.current.add(event.id);
-
       if (!mappedAction) continue;
       send(mappedAction);
     }
-  }, [recordDebug]);
+  }, [recordDebug, countIgnoredOnlineDelivery]);
 
   const submitGameAction = useCallback(async (action: GameAction) => {
     const before = createMatchDebugStateSummary(stateRef.current);
@@ -834,7 +836,7 @@ export default function MatchPage() {
     });
 
     try {
-      await appendOnlineMatchAction({
+      const savedEvent = await appendOnlineMatchAction({
         roomId: onlineRoom.id,
         seat: onlineSeat,
         action,
@@ -846,7 +848,7 @@ export default function MatchPage() {
         actionType: "ONLINE_LOCAL_CONFIRMED",
         message: `Online action ${action.type} confirmed by backend.`,
         action,
-        metadata: { roomId: onlineRoom.id, seat: onlineSeat, clientActionId },
+        metadata: { roomId: onlineRoom.id, seat: onlineSeat, clientActionId, eventId: savedEvent.id, createdAt: savedEvent.created_at },
       });
     } catch (error) {
       recordDebug({
@@ -1474,43 +1476,56 @@ export default function MatchPage() {
 
     processedOnlineActionIds.current = new Set();
 
-    fetchOnlineMatchActions(onlineRoom.id)
-      .then(processOnlineActionEvents)
-      .catch((error: unknown) => {
-        setUiLog((entries) => pushLimited(entries, `[WARN] Could not fetch online actions: ${error instanceof Error ? error.message : String(error)}`));
+    const roomId = onlineRoom.id;
+    let active = true;
+    let previousReadFailure: string | undefined;
+    function reportSyncFailure(operation: string, error: unknown) {
+      if (!active) return;
+      const message = error instanceof Error ? error.message : String(error);
+      recordDebug({
+        source: "online_remote", level: "warning", category: "online", actionType: "ONLINE_SYNC_ERROR",
+        message: `${operation}: ${message}`,
+        metadata: { roomId, seat: onlineSeat, operation, error: sanitizeDebugValue(error) },
       });
+      setUiLog(entries => pushLimited(entries, `[WARN] ${operation}: ${message}`));
+    }
 
+    function refreshActions(trigger: "initial" | "realtime" | "poll") {
+      void fetchOnlineMatchActions(roomId).then(events => {
+        if (!active) return;
+        if (previousReadFailure !== undefined) {
+          recordDebug({ source: "online_remote", category: "online", actionType: "ONLINE_SYNC_RECOVERED",
+            message: "Действия матча снова доступны.", metadata: { roomId, seat: onlineSeat, trigger } });
+          previousReadFailure = undefined;
+        }
+        processOnlineActionEvents(events);
+      }).catch((error: unknown) => {
+        if (!active) return;
+        const message = error instanceof Error ? error.message : String(error);
+        if (message === previousReadFailure) return;
+        previousReadFailure = message;
+        reportSyncFailure(`Чтение действий (${trigger})`, error);
+      });
+    }
+
+    refreshActions("initial");
     onlineActionUnsubscribe.current = subscribeToOnlineMatchActions(
-      onlineRoom.id,
-      (_event: OnlineMatchActionEvent) => {
-        // Realtime notifications can arrive out of order. Re-read the durable
-        // event log and replay it in sequence, so roulette spin/reveal/confirm
-        // cannot reach the reducer before the preceding event.
-        void fetchOnlineMatchActions(onlineRoom.id)
-          .then(processOnlineActionEvents)
-          .catch((error: unknown) => {
-            setUiLog(entries => pushLimited(entries, `[WARN] Online resync failed: ${error instanceof Error ? error.message : String(error)}`));
-          });
-      },
-      (error: unknown) => {
-        setUiLog((entries) => pushLimited(entries, `[WARN] Online action realtime warning: ${error instanceof Error ? error.message : String(error)}`));
-      },
+      roomId,
+      // Re-read the durable history since Realtime notifications can arrive out of order.
+      () => refreshActions("realtime"),
+      error => reportSyncFailure("Подписка на действия матча", error),
     );
-
-    const pollTimer = window.setInterval(() => {
-      fetchOnlineMatchActions(onlineRoom.id)
-        .then(processOnlineActionEvents)
-        .catch(() => undefined);
-    }, 2000);
+    const pollTimer = window.setInterval(() => refreshActions("poll"), 2000);
 
     onlineActionPollTimer.current = pollTimer as unknown as number;
 
     return () => {
+      active = false;
       onlineActionUnsubscribe.current?.();
       onlineActionUnsubscribe.current = null;
       clearTimer(onlineActionPollTimer);
     };
-  }, [isOnlineMode, onlineQueueState, onlineRoom?.id, onlineSeat, processOnlineActionEvents]);
+  }, [isOnlineMode, onlineQueueState, onlineRoom?.id, onlineSeat, processOnlineActionEvents, recordDebug]);
 
   useEffect(() => {
     if (!selectedCardId) return;
