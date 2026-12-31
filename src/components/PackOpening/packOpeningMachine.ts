@@ -20,31 +20,20 @@ export function packOpeningReducer(
 
     case "OPENING_COMPLETE":
       if (state.phase !== "opening") return state;
-      return {
-        ...state,
-        phase: "reveal",
-        revealedCardIndexes: [0],
-      };
+      return { ...state, phase: "cards" };
+
+    case "SELECT_CARD":
+      if (state.phase !== "cards" || !Number.isInteger(action.index) || action.index < 0 || action.index >= action.totalCards ||
+          state.revealedCardIndexes.includes(action.index)) return state;
+      return { phase: "reveal", currentCardIndex: action.index,
+        revealedCardIndexes: [...state.revealedCardIndexes, action.index] };
 
     case "NEXT_CARD":
       if (state.phase !== "reveal") return state;
-      if (state.currentCardIndex >= action.totalCards - 1) {
-        return { ...state, phase: "summary" };
-      }
-      return { ...state, phase: "transition" };
+      return { ...state, phase: state.revealedCardIndexes.length >= action.totalCards ? "summary" : "transition" };
 
-    case "SHOW_NEXT_CARD": {
-      if (state.phase !== "transition") return state;
-      const nextIndex = state.currentCardIndex + 1;
-      return {
-        ...state,
-        phase: "reveal",
-        currentCardIndex: nextIndex,
-        revealedCardIndexes: state.revealedCardIndexes.includes(nextIndex)
-          ? state.revealedCardIndexes
-          : [...state.revealedCardIndexes, nextIndex],
-      };
-    }
+    case "SHOW_NEXT_CARD":
+      return state.phase === "transition" ? { ...state, phase: "cards" } : state;
 
     default:
       return state;

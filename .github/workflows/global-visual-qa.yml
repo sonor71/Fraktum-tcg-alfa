@@ -6,6 +6,10 @@ on:
       - 'public/ui/fraktum/**'
       - 'public/custom/ranks/**'
       - 'scripts/check-global-visual.mjs'
+      - 'scripts/check-pack-opening.mjs'
+      - 'scripts/check-foil-*.mjs'
+      - 'scripts/foil-visual-fixture.tsx'
+      - 'scripts/check-server-lobby.mjs'
       - 'scripts/check-polish.mjs'
       - 'scripts/scene-qa-fixtures.mjs'
       - '.github/workflows/global-visual-qa.yml'
@@ -45,6 +49,16 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4175/ > /dev/null && break; sleep 1; done
           node scripts/check-global-visual.mjs
           VISUAL_QA_EVIDENCE=ui-scene-evidence/polish/after node scripts/check-polish.mjs
+      - name: Verify pack opening and Foil on the production build
+        run: |
+          node scripts/check-pack-opening.mjs
+          node scripts/check-foil-scenes.mjs
+          VISUAL_QA_EVIDENCE=ui-scene-evidence/pack-opening node scripts/check-server-lobby.mjs
+      - name: Verify sprite playback and pixel masks
+        run: |
+          npm run dev -- --host 127.0.0.1 --port 4177 > "$RUNNER_TEMP/foil-vite.log" 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4177/ > /dev/null && break; sleep 1; done
+          FOIL_DEV_URL=http://127.0.0.1:4177 node scripts/check-foil-effects.mjs
       - name: Checkout the comparison build
         uses: actions/checkout@v4
         with:
@@ -65,5 +79,6 @@ jobs:
           path: |
             ui-scene-evidence/global/
             ui-scene-evidence/polish/
+            ui-scene-evidence/pack-opening/
           if-no-files-found: warn
           retention-days: 14

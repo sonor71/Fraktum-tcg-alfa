@@ -234,7 +234,6 @@
   cursor: pointer;
   filter: drop-shadow(0 26px 28px rgba(0, 0, 0, 0.62));
   transform-origin: 50% 55%;
-  animation: hpoPackIdle 3.4s ease-in-out infinite;
 }
 
 .hpo-packButton:focus-visible {
@@ -609,29 +608,12 @@
   transform: rotateY(180deg);
 }
 
-.hpo-revealCardLight,
-.hpo-revealCardFoil {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
 .hpo-revealCardLight {
   opacity: 0.58;
   mix-blend-mode: screen;
   background: linear-gradient(118deg, transparent 28%, rgba(255, 255, 255, 0.28) 46%, transparent 62%);
   transform: translateX(-120%);
   animation: hpoCardLightSweep 2.7s 1.05s ease-in-out infinite;
-}
-
-.hpo-revealCardFoil {
-  opacity: 0.58;
-  mix-blend-mode: color-dodge;
-  background:
-    linear-gradient(118deg, transparent 10%, rgba(255, 72, 190, 0.35) 30%, rgba(94, 241, 255, 0.42) 48%, rgba(137, 255, 88, 0.34) 65%, transparent 86%),
-    repeating-linear-gradient(15deg, transparent 0 10px, rgba(255, 255, 255, 0.1) 11px 12px);
-  background-size: 180% 180%, auto;
-  animation: hpoFoilFlow 2.3s linear infinite;
 }
 
 .hpo-revealMeta {
@@ -1106,16 +1088,6 @@
   mix-blend-mode: screen;
 }
 
-.hpo-cardRevealScene.is-foil .hpo-rarityFx::after {
-  content: "";
-  position: absolute;
-  inset: -30%;
-  opacity: 0.3;
-  mix-blend-mode: screen;
-  background: conic-gradient(from 0deg, transparent, rgba(255, 73, 194, 0.5), rgba(61, 228, 255, 0.48), rgba(113, 255, 87, 0.4), transparent 55%);
-  animation: hpoFoilWorld 5s linear infinite;
-}
-
 /* Summary */
 .hpo-summary {
   position: absolute;
@@ -1192,27 +1164,12 @@
   object-fit: cover;
 }
 
-.hpo-summaryCardLight,
-.hpo-summaryFoil {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
 .hpo-summaryCardLight {
   opacity: 0.34;
   mix-blend-mode: screen;
   background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.28) 48%, transparent 65%);
   transform: translateX(-120%);
   animation: hpoSummaryLight 3.2s ease-in-out infinite;
-}
-
-.hpo-summaryFoil {
-  opacity: 0.45;
-  mix-blend-mode: color-dodge;
-  background: linear-gradient(120deg, transparent 10%, rgba(255, 53, 190, 0.4), rgba(75, 239, 255, 0.48), rgba(143, 255, 80, 0.36), transparent 86%);
-  background-size: 180% 180%;
-  animation: hpoFoilFlow 2.2s linear infinite;
 }
 
 .hpo-summaryCardMeta {
@@ -1386,10 +1343,6 @@
   65%, 100% { transform: translateX(120%); }
 }
 
-@keyframes hpoFoilFlow {
-  to { background-position: 180% 180%, 0 0; }
-}
-
 @keyframes hpoMetaIn {
   from { opacity: 0; transform: translate(-50%, 18px); }
   to { opacity: 1; transform: translate(-50%, 0); }
@@ -1483,10 +1436,6 @@
 @keyframes hpoGlyphFlicker {
   0%, 100% { opacity: 0.24; }
   50% { opacity: 1; }
-}
-
-@keyframes hpoFoilWorld {
-  to { transform: rotate(360deg); filter: hue-rotate(360deg); }
 }
 
 @keyframes hpoSummaryIn {
@@ -1597,4 +1546,102 @@
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
+}
+
+/* The original texture is split along its seam. Card backs rise between the two pieces. */
+.hpo-packScene.phase-cards { visibility: hidden; opacity: 0; pointer-events: none; }
+.phase-opening .hpo-packButton { animation: hpoTearPress 760ms steps(10, end) both; }
+.phase-opening .hpo-packWhole { animation: hpoTearWhole 760ms steps(1, end) both; }
+.phase-opening .hpo-packSplitTop { z-index: 12; animation: hpoTearCap 560ms 150ms steps(11, end) both; }
+.phase-opening .hpo-packSplitBottom { z-index: 6; animation: hpoTearBase 600ms 150ms steps(12, end) both; }
+.phase-opening .hpo-packCutLine { display: none; }
+.phase-opening .hpo-packFlash { inset: 18% 16% auto; width: auto; height: 23%; opacity: 0; filter: none;
+  background: #ffe2a34d; animation: hpoTearFlash 140ms 185ms steps(3, end) both; }
+.phase-opening .hpo-packFragments span { animation-duration: 430ms; animation-delay: 235ms; }
+.hpo-emergingCards { position: absolute; inset: 0; pointer-events: none; z-index: 9; }
+.hpo-emergingCards img {
+  position: absolute; left: 50%; top: 38%; width: 29%; height: auto; aspect-ratio: 29 / 40;
+  object-fit: contain; image-rendering: pixelated; opacity: 0;
+  animation: hpoRiseFromPack 465ms 235ms steps(16, end) both;
+}
+@keyframes hpoTearPress { 0%, 42%, 100% { transform: none; } 16% { transform: scale(.96) rotate(-2deg); } }
+@keyframes hpoTearWhole { 0% { opacity: 1; } 20%,100% { opacity: 0; } }
+@keyframes hpoTearCap { 0% { opacity: 1; transform: none; } 55% { opacity: 1; } 100% { opacity: 0; transform: translate(-9%, -52%) rotate(-18deg); } }
+@keyframes hpoTearBase { 0% { opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; transform: translateY(28%) rotate(5deg); } }
+@keyframes hpoTearFlash { from { opacity: .8; } to { opacity: 0; } }
+@keyframes hpoRiseFromPack {
+  0% { opacity: 0; transform: translate(-50%, 14%) scale(.6); clip-path: inset(0 0 65%); }
+  25% { opacity: 1; clip-path: inset(0); }
+  85% { opacity: 1; }
+  100% { opacity: .82; transform: translate(calc(-50% + var(--hpo-fan) * 55%), -110%) rotate(calc(var(--hpo-fan) * 11deg)); }
+}
+.hpo-cardTray { width: min(94vw, 1100px); text-align: center; padding: 8px; z-index: 23; }
+.hpo-cardTray h2 { font-size: clamp(14px, 2.2vw, 24px); margin-block: 0 18px; }
+.hpo-cardTrayGrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(6px, 1.4vw, 18px); }
+.hpo-trayCard { position: relative; display: block; padding: 4px; background: transparent; border: 0;
+  width: 100%; aspect-ratio: 29 / 40; cursor: pointer; }
+.hpo-trayCard:focus-visible { outline: 2px solid #ffdc92; }
+.hpo-trayCard:hover:not(:disabled) { transform: translateY(-4px); }
+.hpo-trayCard:disabled { cursor: default; }
+.hpo-trayCard img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+@media (max-width: 600px) { .hpo-cardTrayGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.hpo-cardRevealScene {
+  inset: clamp(72px, 13vh, 118px) 0 0;
+  align-content: center;
+  grid-template-rows: auto auto auto auto;
+  gap: clamp(6px, 1.5vh, 12px);
+  padding: 6px 12px 12px;
+  isolation: isolate;
+}
+.hpo-cardRevealScene.phase-transition { animation-duration: 150ms; }
+.hpo-root .hpo-revealCardFrame {
+  width: min(370px, 64vw, 32dvh);
+  aspect-ratio: 29 / 40;
+  animation: none;
+}
+.hpo-revealCardInner { animation: hpoPixelFlip 420ms ease-in-out both; }
+.hpo-revealCardFace { -webkit-backface-visibility: hidden; }
+@keyframes hpoPixelFlip { from { transform: rotateY(0deg); } to { transform: rotateY(-180deg); } }
+.hpo-root :is(.hpo-rarityTitleBlock, .hpo-revealMeta, .hpo-screenContinueHint) {
+  position: relative; inset: auto; transform: none; min-width: 0;
+  animation: hpoShowFace 1ms 210ms both;
+}
+.hpo-root .hpo-rarityTitleBlock h2 { font-size: clamp(16px, 3.4vw, 40px); }
+.hpo-root .hpo-rarityTitleBlock p { font-size: clamp(8px, 1.2vw, 12px); }
+.hpo-revealMeta { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hpo-revealMeta > div { padding: clamp(5px, 1vw, 12px); min-width: 0; overflow-wrap: anywhere; }
+.hpo-revealMeta strong { font-size: clamp(9px, 1.2vw, 15px); }
+.hpo-screenContinueHint { pointer-events: auto; z-index: 50; cursor: pointer; }
+.hpo-revealStrips {
+  position: absolute; width: min(145%, 94vw); aspect-ratio: 1; left: 50%; top: 50%;
+  transform: translate(-50%, -50%); pointer-events: none;
+  animation: hpoShowFace 1ms 210ms both;
+}
+.hpo-revealStrips > .frPixelStrip { position: absolute; inset: 0; width: 100%; height: 100%; }
+@keyframes hpoShowFace { from { visibility: hidden; } to { visibility: visible; } }
+@media (prefers-reduced-motion: reduce) {
+  .hpo-root :is(.hpo-revealStrips, .hpo-rarityTitleBlock, .hpo-revealMeta, .hpo-screenContinueHint) { animation-delay: 0ms !important; }
+}
+
+.hpo-packScene.phase-sealed .hpo-packWhole { animation: hpoPackIdle 3.4s ease-in-out infinite; }
+.hpo-root :is(.hpo-packWhole, .hpo-packSplit) img { image-rendering: pixelated; }
+
+.hpo-cardFaceArtwork { position: absolute; top: 0; left: 0; }
+.hpo-revealCardInner { z-index: 1; }
+.hpo-cardRevealScene .hpo-rarityTitleBlock { text-shadow: 0 2px #170e0a; }
+@media (max-height: 480px) {
+  .hpo-cardTray { max-width: min(92vw, 440px); }
+  .hpo-cardTrayGrid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .hpo-cardRevealScene { inset: 64px 0 0; }
+  .hpo-root .hpo-revealCardFrame { width: min(28dvh, 30vw); }
+  .hpo-rarityTitleBlock p { display: none; }
+}
+.hpo-root .hpo-revealCardFront .hpo-cardFaceArtwork { max-width: none; max-height: none; }
+.hpo-legacyReveal { position: absolute; inset: 0; pointer-events: none; animation: hpoShowFace 1ms 210ms both; }
+@media (prefers-reduced-motion: reduce) { .hpo-legacyReveal { animation-delay: 0ms !important; } }
+
+@media (max-width: 600px) {
+  .hpo-revealMeta strong { white-space: normal; overflow-wrap: anywhere; line-height: 1.45; }
+  .hpo-cardRevealScene .hpo-rarityTitleBlock p { text-wrap: balance; }
 }

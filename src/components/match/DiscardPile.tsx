@@ -1,3 +1,5 @@
+import FoilCardImage from "../cardEffects/FoilCardImage";
+import { isFoilFace } from "../cardEffects/sprites";
 import type { CardInstance } from "../../game/core/types";
 
 type PileOwner = "player" | "enemy";
@@ -71,7 +73,8 @@ export function DiscardPile({ cards, owner }: DiscardPileProps) {
       <span className="matchPileStack is-discard-stack" aria-hidden="true">
         {preview.length > 0 ? (
           preview.map((card, index) => (
-            <img
+            <FoilCardImage
+              foil={isFoilFace(card) || isFoilFace(card.definition)}
               key={`${card.instanceId ?? card.baseId}-${index}`}
               className={`matchPileDiscardPreview preview-${index}`}
               src={getCardImage(card)}

@@ -27,12 +27,12 @@ export const screenElements: Record<Exclude<Screen, "home">, Record<string, stri
   market: { header: "Заголовок", stats: "Статистика", tabs: "Вкладки", catalog: "Каталог", purchase: "Покупка", inventory: "Карты для продажи", listing: "Создание аукциона", auctions: "Мои аукционы" },
   shop: { header: "Баланс и переходы", packs: "Каталог магазина" },
   settings: { header: "Заголовок", options: "Настройки игры" },
-  pack: { brand: "Название пака", progress: "Счётчик карт", exit: "Кнопка выхода", pack: "Бустер", card: "Показ карты", caption: "Подпись вскрытия", summary: "Итоги", actions: "Кнопки после открытия", notice: "Сообщение о недоступном паке" },
+  pack: { brand: "Название пака", progress: "Счётчик карт", exit: "Кнопка выхода", pack: "Бустер", cards: "Закрытые карты", card: "Показ карты", caption: "Подпись вскрытия", summary: "Итоги", actions: "Кнопки после открытия", notice: "Сообщение о недоступном паке" },
 };
 
 export const packStages = {
   live: "Интерактивная анимация", sealed: "Закрытый пак", opening: "Вскрытие",
-  reveal: "Показ карты", summary: "Итоги", notice: "Пак недоступен",
+  cards: "Выбор карты", reveal: "Показ карты", summary: "Итоги", notice: "Пак недоступен",
 } as const;
 export type PackStage = keyof typeof packStages;
 

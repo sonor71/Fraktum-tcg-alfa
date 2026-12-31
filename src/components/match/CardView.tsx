@@ -1,3 +1,5 @@
+import FoilCardImage from "../cardEffects/FoilCardImage";
+import { isFoilFace } from "../cardEffects/sprites";
 import type { CSSProperties } from "react";
 import type { CardInstance } from "../../game/core/types";
 import { getWillCostByRarity } from "../../game/rarityWillCost";
@@ -134,7 +136,7 @@ export function CardView({
       data-card-hp={faceDown ? undefined : hasHp ? currentHp : undefined}
       aria-label={faceDown ? "Hidden card" : `${title}. ${modifiedCost ? `Цена сейчас ${cost}, обычная цена ${printedCost}` : `Стоимость ${cost}`} Воли${hasHp ? `. HP ${hpLabel}` : ""}${blockedReason ? `. Недоступно: ${blockedReason}` : ""}`}
     >
-      <img className="matchCardImage" src={faceDown ? "/cards/card-back.png" : image} alt={faceDown ? "Hidden card" : title} draggable={false} />
+      <FoilCardImage foil={!faceDown && (isFoilFace(card) || isFoilFace(card.definition))} className="matchCardImage" src={faceDown ? "/cards/card-back.png" : image} alt={faceDown ? "Hidden card" : title} draggable={false} />
 
       {!faceDown ? (
         <span className={`matchCardBadge is-cost${modifiedCost ? " is-modified-cost" : ""}`} aria-hidden="true" title={modifiedCost ? `Цена хода: ${cost}; базовая: ${printedCost}` : `Стоимость: ${cost}`}>

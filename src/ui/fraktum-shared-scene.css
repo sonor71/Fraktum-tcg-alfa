@@ -82,20 +82,6 @@ body .fraktumPassport .fraktumPassport__face img {
   max-width: none !important; max-height: none !important;
 }
 .fraktumPassport__artwork { position: absolute; left: 0; top: 0; }
-.fraktumPassport__foil {
-  position: absolute; inset: 0; pointer-events: none;
-  mask-size: contain; mask-position: center; mask-repeat: no-repeat;
-  -webkit-mask-size: contain; -webkit-mask-position: center; -webkit-mask-repeat: no-repeat;
-  background: linear-gradient(115deg, transparent 32%, rgba(255,221,133,.22) 42%,
-    rgba(133,229,255,.48) 50%, rgba(223,145,255,.24) 57%, transparent 68%);
-  background-size: 260% 100%; background-position: 100% center;
-  mix-blend-mode: screen;
-  animation: frPassportFoilSweep 4.8s ease-in-out infinite;
-}
-@keyframes frPassportFoilSweep {
-  0%, 28% { background-position: 100% center; }
-  65%, 100% { background-position: 0% center; }
-}
 @media (max-width: 700px) {
   body .fraktumPassportOverlay { padding: 8px; }
   body .fraktumPassport {
@@ -154,7 +140,6 @@ body .fraktumPassport .fraktumPassport__face img {
 @media (prefers-reduced-motion: reduce) {
   #root > .fraktumSceneBackground .frSceneImage,
   #root :where(.homeEditorArt) > .fraktumSceneBackground .frSceneImage { transition: none; }
-  .fraktumPassport__foil { animation: none; background-position: 50% center; }
 }
 
 /* Preserve landscape-only matches on phones, but show the shared art behind the notice. */

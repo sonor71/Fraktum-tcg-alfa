@@ -1,14 +1,16 @@
 import { useLayoutRoot } from "../../features/homeLayout/surface";
 import {
+  useCallback,
   useEffect,
   useReducer,
   useState,
   type CSSProperties,
-  type MouseEvent as ReactMouseEvent,
 } from "react";
 import { createPortal } from "react-dom";
 import type { CardRarity, OwnedCard } from "../../game/types";
 import { playPackOpen, playRareDrop } from "../../services/audio";
+import FoilCardImage from "../cardEffects/FoilCardImage";
+import { isFoilFace, rarityStrips, foilReveal, foilShimmer, preloadStrip } from "../cardEffects/sprites";
 import { CardRevealStage } from "./CardRevealStage";
 import { PackShell } from "./PackShell";
 import {
@@ -18,36 +20,16 @@ import {
 import type { PackOpeningOverlayProps } from "./types";
 import "./pack-opening.css";
 
-const HIGH_RARITIES = new Set<CardRarity>([
-  "epic",
-  "mythic",
-  "legendary",
-  "chromatic",
-  "exotic",
-  "divine",
-  "forgotten",
-  "archaic",
-]);
-
-const REVEAL_INPUT_DELAY_MS: Record<CardRarity, number> = {
-  common: 1050,
-  rare: 1150,
-  epic: 1400,
-  mythic: 1650,
-  legendary: 2050,
-  chromatic: 2450,
-  exotic: 2650,
-  divine: 3050,
-  forgotten: 2150,
-  archaic: 2650,
-};
+const HIGH_RARITIES = new Set<CardRarity>(["epic", "mythic", "legendary", "chromatic", "exotic", "divine", "forgotten", "archaic"]);
+const OPENING_MS = 760;
+const FLIP_MS = 420;
 
 type SummaryStyle = CSSProperties & {
   "--hpo-summary-delay": string;
 };
 
 function SummaryCard({ card, index }: { card: OwnedCard; index: number }) {
-  const isFoil = card.edition === "foil_serial" || card.isFoil;
+  const isFoil = isFoilFace(card);
   const src = card.frontSrc || card.image || "/cards/card-back.png";
 
   return (
@@ -58,9 +40,7 @@ function SummaryCard({ card, index }: { card: OwnedCard; index: number }) {
       style={{ "--hpo-summary-delay": `${130 + index * 95}ms` } as SummaryStyle}
     >
       <div className="hpo-summaryCardArt">
-        <img src={src} alt={card.title} />
-        <span className="hpo-summaryCardLight" aria-hidden="true" />
-        {isFoil ? <span className="hpo-summaryFoil" aria-hidden="true" /> : null}
+        <FoilCardImage foil={isFoil} src={src} alt={card.title} />
       </div>
       <div className="hpo-summaryCardMeta">
         <strong>{card.title}</strong>
@@ -97,11 +77,18 @@ export function PackOpeningOverlay({
   }, [cards, packData.packId]);
 
   useEffect(() => {
+    // Load the same atlas set for any pack to avoid a rarity-dependent loading cue.
+    Object.values(rarityStrips).forEach(preloadStrip);
+    preloadStrip(foilReveal);
+    preloadStrip(foilShimmer);
+  }, []);
+
+  useEffect(() => {
     if (samplePhase || state.phase !== "opening") return undefined;
 
     const timer = window.setTimeout(() => {
       dispatch({ type: "OPENING_COMPLETE" });
-    }, 1650);
+    }, OPENING_MS);
 
     return () => window.clearTimeout(timer);
   }, [state.phase, samplePhase]);
@@ -111,27 +98,20 @@ export function PackOpeningOverlay({
 
     const timer = window.setTimeout(() => {
       dispatch({ type: "SHOW_NEXT_CARD" });
-    }, 420);
+    }, 150);
 
     return () => window.clearTimeout(timer);
   }, [state.phase, samplePhase]);
 
   useEffect(() => {
-    setCanAdvance(false);
-
     if (state.phase !== "reveal") return undefined;
 
     const card = cards[state.currentCardIndex];
     if (!card) return undefined;
 
-    const isFoil = card.edition === "foil_serial" || card.isFoil;
-    const delay =
-      REVEAL_INPUT_DELAY_MS[card.rarity] +
-      (isFoil ? 350 : 0);
-
     const timer = window.setTimeout(() => {
       setCanAdvance(true);
-    }, delay);
+    }, FLIP_MS);
 
     return () => window.clearTimeout(timer);
   }, [cards, state.currentCardIndex, state.phase]);
@@ -142,12 +122,12 @@ export function PackOpeningOverlay({
     const card = cards[state.currentCardIndex];
     if (!card) return undefined;
 
-    const shouldPlayRare = HIGH_RARITIES.has(card.rarity) || card.isFoil;
+    const shouldPlayRare = HIGH_RARITIES.has(card.rarity) || isFoilFace(card);
     if (!shouldPlayRare) return undefined;
 
     const timer = window.setTimeout(() => {
       playRareDrop();
-    }, 260);
+    }, FLIP_MS / 2);
 
     return () => window.clearTimeout(timer);
   }, [cards, state.currentCardIndex, state.phase]);
@@ -165,12 +145,12 @@ export function PackOpeningOverlay({
     };
   }, [embedded]);
 
-  function continueReveal() {
+  const continueReveal = useCallback(() => {
     if (samplePhase || state.phase !== "reveal" || !canAdvance) return;
 
     setCanAdvance(false);
     dispatch({ type: "NEXT_CARD", totalCards: cards.length });
-  }
+  }, [samplePhase, state.phase, canAdvance, cards.length]);
 
   useEffect(() => {
     if (embedded) return;
@@ -179,6 +159,8 @@ export function PackOpeningOverlay({
         onClose();
         return;
       }
+
+      if (event.repeat || (event.target instanceof HTMLElement && event.target.closest("button, a, input, select, textarea"))) return;
 
       if (
         (event.key === "Enter" || event.key === " ") &&
@@ -192,7 +174,7 @@ export function PackOpeningOverlay({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [canAdvance, cards.length, embedded, onClose, state.phase]);
+  }, [canAdvance, continueReveal, embedded, onClose, state.phase]);
 
   if (!cards.length || typeof document === "undefined") return null;
 
@@ -204,28 +186,11 @@ export function PackOpeningOverlay({
     dispatch({ type: "START_OPENING" });
   }
 
-  function handleOverlayClick(event: ReactMouseEvent<HTMLDivElement>) {
-    if (samplePhase || state.phase !== "reveal" || !canAdvance) return;
-
-    const target = event.target;
-    if (
-      target instanceof Element &&
-      target.closest(
-        "button, a, input, textarea, select, [role='button'], [data-hpo-no-advance]",
-      )
-    ) {
-      return;
-    }
-
-    continueReveal();
-  }
-
   const content = (
     <div ref={layoutRoot} data-layout-root data-layout-embedded={embedded ? "" : undefined}
       className={`hpo-root phase-${state.phase} ${
         canAdvance ? "is-ready-to-advance" : ""
       }`}
-      onClick={handleOverlayClick}
     >
       <div className="hpo-background" aria-hidden="true">
         <div className="hpo-backgroundGrid" />
@@ -263,15 +228,34 @@ export function PackOpeningOverlay({
           fallbackArtSrc={packData.fallbackArtSrc}
           title={packData.title}
           onOpen={startOpening}
+          cardCount={cards.length}
         />
+
+        {state.phase === "cards" && <section data-layout-id="cards" className="hpo-cardTray" aria-label="Карты из бустера">
+          <h2>ВЫБЕРИ КАРТУ</h2>
+          <div className="hpo-cardTrayGrid">
+            {cards.map((card, index) => {
+              const revealed = state.revealedCardIndexes.includes(index);
+              return <button type="button" key={index} data-layout-safe className="hpo-trayCard" disabled={revealed || Boolean(samplePhase)}
+                aria-label={revealed ? card.title : `Раскрыть карту ${index + 1}`}
+                onClick={() => dispatch({ type: "SELECT_CARD", index, totalCards: cards.length })}>
+                <FoilCardImage foil={revealed && isFoilFace(card)} src={revealed ? card.frontSrc || card.image : "/cards/card-back.png"}
+                  alt="" draggable={false} />
+              </button>;
+            })}
+          </div>
+        </section>}
 
         {activeCard ? (
           <CardRevealStage
+            key={activeCard.instanceId}
             card={activeCard}
             phase={state.phase}
             cardIndex={state.currentCardIndex}
             totalCards={cards.length}
             canAdvance={canAdvance}
+            isLastCard={state.revealedCardIndexes.length >= cards.length}
+            onContinue={continueReveal}
           />
         ) : null}
       </main>

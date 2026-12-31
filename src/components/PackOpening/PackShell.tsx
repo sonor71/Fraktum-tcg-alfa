@@ -15,12 +15,14 @@ export function PackShell({
   fallbackArtSrc,
   title,
   onOpen,
+  cardCount,
 }: {
   phase: PackOpeningPhase;
   artSrc: string;
   fallbackArtSrc: string;
   title: string;
   onOpen: () => void;
+  cardCount: number;
 }) {
   const [resolvedArtSrc, setResolvedArtSrc] = useState(artSrc);
 
@@ -32,13 +34,6 @@ export function PackShell({
 
   return (
     <section data-layout-id="pack" className={`hpo-packScene phase-${phase}`} aria-label={title}>
-      <div className="hpo-packAmbient" aria-hidden="true">
-        <span className="hpo-packAmbientRing hpo-packAmbientRingOne" />
-        <span className="hpo-packAmbientRing hpo-packAmbientRingTwo" />
-        <span className="hpo-packAmbientRay hpo-packAmbientRayOne" />
-        <span className="hpo-packAmbientRay hpo-packAmbientRayTwo" />
-      </div>
-
       <button
         type="button"
         className="hpo-packButton" data-layout-safe
@@ -69,8 +64,10 @@ export function PackShell({
 
         <span className="hpo-packCutLine" aria-hidden="true" />
         <span className="hpo-packFlash" aria-hidden="true" />
-        <span className="hpo-packShockwave hpo-packShockwaveOne" aria-hidden="true" />
-        <span className="hpo-packShockwave hpo-packShockwaveTwo" aria-hidden="true" />
+        {phase === "opening" && <span className="hpo-emergingCards" aria-hidden="true">
+          {Array.from({ length: cardCount }, (_, index) => <img key={index} alt="" src="/cards/card-back.png"
+            style={{ "--hpo-fan": index - (cardCount - 1) / 2 } as CSSProperties} />)}
+        </span>}
         <span className="hpo-packFragments" aria-hidden="true">
           {Array.from({ length: 18 }, (_, index) => (
             <span

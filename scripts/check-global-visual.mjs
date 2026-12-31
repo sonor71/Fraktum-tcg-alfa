@@ -193,6 +193,7 @@ try {
       assert(await themeArt(page.locator(".hpo-brandBlock"), "panel2.png"));
       await screenshot("pack-sealed");
       await page.locator(".hpo-packButton").click();
+      await page.getByRole("button", { name: "Раскрыть карту 1" }).click();
       await page.locator(".hpo-revealMeta").waitFor({timeout: 8000});
     });
     if (width > 700) {

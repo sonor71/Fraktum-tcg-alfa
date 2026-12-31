@@ -1,4 +1,5 @@
-import { useState, type CSSProperties, type SyntheticEvent } from "react";
+import FoilCardImage from "../cardEffects/FoilCardImage";
+import { useState, type CSSProperties, type SyntheticEvent, type ReactEventHandler } from "react";
 
 import { fitVisibleArtwork } from "./passportArtworkFit";
 
@@ -36,7 +37,7 @@ function getFit(image: HTMLImageElement): CSSProperties {
   }
 }
 
-export default function PassportArtwork({ src, alt, foil = false, className = "fraktumPassport__artwork" }: { src: string; alt: string; foil?: boolean; className?: string }) {
+export default function PassportArtwork({ src, alt, foil = false, className = "fraktumPassport__artwork", onError }: { src: string; alt: string; foil?: boolean; className?: string; onError?: ReactEventHandler<HTMLImageElement> }) {
   const [fit, setFit] = useState<{ src: string; style: CSSProperties } | null>(null);
   const style = fit?.src === src ? fit.style : cache.get(src);
   const handleLoad = (event: SyntheticEvent<HTMLImageElement>) => {
@@ -44,9 +45,5 @@ export default function PassportArtwork({ src, alt, foil = false, className = "f
     cache.set(src, style);
     setFit({ src, style });
   };
-  return <>
-    <img className={className} src={src} alt={alt} draggable={false} onLoad={handleLoad} style={style} />
-    {foil && <span className="fraktumPassport__foil" aria-hidden="true"
-      style={{ ...style, maskImage: `url("${src}")`, WebkitMaskImage: `url("${src}")` }} />}
-  </>;
+  return <FoilCardImage foil={foil} className={className} src={src} alt={alt} draggable={false} onLoad={handleLoad} onError={onError} style={style} />;
 }

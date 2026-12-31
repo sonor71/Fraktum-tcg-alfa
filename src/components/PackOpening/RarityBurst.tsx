@@ -1,18 +1,7 @@
+import { PixelStrip } from "../cardEffects/PixelStrip";
+import { foilReveal, rarityStrips } from "../cardEffects/sprites";
 import type { CSSProperties } from "react";
 import type { CardRarity } from "../../game/types";
-
-const PARTICLE_COUNT: Record<CardRarity, number> = {
-  common: 18,
-  rare: 28,
-  epic: 40,
-  mythic: 50,
-  legendary: 68,
-  chromatic: 82,
-  exotic: 90,
-  divine: 108,
-  forgotten: 54,
-  archaic: 76,
-};
 
 type ParticleVars = CSSProperties & {
   "--hpo-particle-angle": string;
@@ -46,18 +35,11 @@ type GlitchVars = CSSProperties & {
   "--hpo-glitch-delay": string;
 };
 
-export function RarityBurst({
-  rarity,
-  isFoil,
-}: {
-  rarity: CardRarity;
-  isFoil: boolean;
-}) {
-  const count = PARTICLE_COUNT[rarity] + (isFoil ? 18 : 0);
-
+export function ArchaicBurst() {
+  const count = 76;
   return (
     <div
-      className={`hpo-rarityFx rarity-${rarity} ${isFoil ? "is-foil" : ""}`}
+      className="hpo-rarityFx rarity-archaic"
       aria-hidden="true"
     >
       <div className="hpo-rarityBackdrop" />
@@ -131,4 +113,11 @@ export function RarityBurst({
       </div>
     </div>
   );
+}
+
+export function RarityBurst({ rarity, isFoil }: { rarity: CardRarity; isFoil: boolean }) {
+  return <div className="hpo-revealStrips" aria-hidden="true">
+    {rarity !== "archaic" && <PixelStrip strip={rarityStrips[rarity]} className="hpo-revealRarityStrip" />}
+    {isFoil && <PixelStrip strip={foilReveal} className="hpo-revealFoilStrip" opacity={0.46} scale={1.04} />}
+  </div>;
 }

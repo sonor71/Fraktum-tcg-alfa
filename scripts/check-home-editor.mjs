@@ -360,6 +360,7 @@ try {
   await button("Предпросмотр").click();
   await page.getByRole("button", { name: /Открыть бустер/ }).press("Enter");
   await expect(page.locator(".phase-opening[data-layout-embedded]")).toBeVisible();
+  await page.getByRole("button", { name: "Раскрыть карту 1" }).click();
   await expect(page.locator(".phase-reveal[data-layout-embedded]")).toBeVisible();
   await button("Продолжить правки").click();
   assert.equal(await page.evaluate(() => localStorage.getItem("fraktum-game-store")), gameBefore);
@@ -369,6 +370,7 @@ try {
   await expect(visitor.locator("body > .hpo-root")).toBeVisible();
   await expect(visitor.locator('[data-layout-id="brand"]')).toHaveCSS("translate", "16px");
   await visitor.getByRole("button", { name: /Открыть бустер/ }).press("Enter");
+  await visitor.getByRole("button", { name: "Раскрыть карту 1" }).click();
   await expect(visitor.locator("body > .hpo-root.phase-reveal")).toBeVisible();
 
   await screenPicker.selectOption("shop");

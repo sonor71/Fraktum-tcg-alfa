@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { qaDeck } from "./scene-qa-fixtures.mjs";
 const require = createRequire(process.env.SCENE_RUNNER_DIR ? process.env.SCENE_RUNNER_DIR + "/package.json" : import.meta.url);
 const { chromium, expect } = require("playwright/test");
-const base = "http://127.0.0.1:4175";
+const base = process.env.VISUAL_QA_URL ?? "http://127.0.0.1:4175";
 const remote = "https://16c0d51e8c6d8e76fa515c676ad928de.supa.tatnet.cloud";
 const me = "11111111-1111-4111-8111-111111111111", other = "22222222-2222-4222-8222-222222222222";
 const sent = [];
@@ -129,7 +129,7 @@ try {
     save.state.showcaseCardIds = [id, save.state.ownedCards.find(card => card.baseId === "energy_sword").instanceId];
     localStorage.setItem("fraktum-game-store", JSON.stringify(save));
   }, legacySerial);
-  const evidence = "ui-scene-evidence/server-lobby";
+  const evidence = process.env.VISUAL_QA_EVIDENCE ?? "ui-scene-evidence/server-lobby";
   await mkdir(evidence, { recursive:true });
   await page.screenshot({path:evidence + "/market.png"});
   await page.goto(base + "/#/profile");
@@ -168,6 +168,10 @@ try {
   await expect(page.getByText("Обмен завершён")).toBeVisible();
   await page.goto(base + "/#/market");
   await page.getByRole("button",{name:/Ray of Creation/}).click();
+  const foilListing = page.locator('.marketInventoryArt [data-strip="foil_shimmer.png"]');
+  await expect(foilListing.first()).toBeVisible();
+  assert.equal(await foilListing.first().evaluate(el => getComputedStyle(el.parentElement).maskImage.includes("Ray%20of%20Creation")), true);
+  await page.screenshot({path:evidence + "/market-foil.png"});
   await page.getByRole("button",{name:"Купить за 100 P"}).click();
   await expect(page.getByText("Серверный Premium: 50 P")).toBeVisible();
   assert(tradingCalls.some(call => call.p_action === "buy" && call.p_id === "listing-1" && call.p_price === 100));

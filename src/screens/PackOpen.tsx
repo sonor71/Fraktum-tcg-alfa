@@ -33,6 +33,7 @@ export default function PackOpen() {
   const [sessionId, setSessionId] = useState(routeState?.openSessionId ?? "");
   const [cards, setCards] = useState<OwnedCard[]>([]);
   const [notice, setNotice] = useState("");
+  const repurchaseInFlight = useRef(false);
   const issuedSessionRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -56,6 +57,7 @@ export default function PackOpen() {
       return;
     }
 
+    repurchaseInFlight.current = false;
     setCards(issued);
     setNotice("");
   }, [openPurchasedPack, pack, sessionId]);
@@ -68,9 +70,12 @@ export default function PackOpen() {
   };
 
   function openAnother() {
+    if (repurchaseInFlight.current) return;
+    repurchaseInFlight.current = true;
     const nextSessionId = purchasePack(pack.id, pack.price);
 
     if (!nextSessionId) {
+      repurchaseInFlight.current = false;
       setNotice(
         `Не хватает монет для "${pack.title}". Нужно ${pack.price}, доступно ${coins}.`,
       );

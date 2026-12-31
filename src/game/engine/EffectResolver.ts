@@ -28,6 +28,7 @@ type TacticalRevealCard = {
   id: string;
   title: string;
   image: string;
+  foil?: boolean;
   baseId: string;
   cost: number;
   rarity: string;
@@ -186,6 +187,7 @@ function makeRevealCard(card: CardInstance): TacticalRevealCard {
     baseId: card.baseId,
     title: getCardTitle(card),
     image: getCardImage(card),
+    foil: card.foil || card.definition.isFoil || card.definition.edition === "foil_serial",
     cost: getCardCost(card),
     rarity: typeof definition.rarity === "string" ? definition.rarity : "common",
   };

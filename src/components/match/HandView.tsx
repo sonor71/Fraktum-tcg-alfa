@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import type { CSSProperties, PointerEvent } from "react";
 import type { CardInstance } from "../../game/core/types";
 import { CardView } from "./CardView";
+import { isFoilFace } from "../cardEffects/sprites";
 import { openCardPassport } from "../CardPassport";
 
 type HandViewProps = {
@@ -217,6 +218,7 @@ export function HandView({
             baseId: releasedCard.baseId,
             instanceId: releasedCard.instanceId,
             frontImage: releasedCard.definition.image,
+            isFoil: isFoilFace(releasedCard) || isFoilFace(releasedCard.definition),
             actionLabel: "СЫГРАТЬ",
             actionDisabledReason: disabled ? "Сейчас эту карту сыграть нельзя." : getBlockedReason?.(releasedCard) || undefined,
             effectiveWillCost: getEffectiveCost?.(releasedCard),

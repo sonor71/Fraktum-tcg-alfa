@@ -1,3 +1,5 @@
+import FoilCardImage from "../cardEffects/FoilCardImage";
+import { isFoilFace } from "../cardEffects/sprites";
 import { PixelIcon } from "../../ui/PixelIcon";
 import { PixelExperienceBar } from "../../ui/PixelExperienceBar";
 import { appendEmote } from "../../features/clubEmoteTokens";
@@ -33,7 +35,7 @@ function toDefinition(owned: OwnedCard) {
   if (!base) throw new Error("В колоде отсутствует определение карты: " + owned.baseId);
   return {
     ...base, title: owned.title || base.title, image: owned.frontSrc || owned.image || base.image,
-    rarity: owned.rarity, cost: getWillCostByRarity(owned.rarity),
+    isFoil: owned.isFoil, edition: owned.edition, rarity: owned.rarity, cost: getWillCostByRarity(owned.rarity),
     willCost: getWillCostByRarity(owned.rarity),
     attack: owned.attack, health: owned.health, effectKey: owned.effectKey || base.effectKey,
     description: owned.description || base.description,
@@ -64,7 +66,7 @@ function Slot({ card, selected, disabled, onClick, label, vfxAnchor }: {
   return (
     <button type="button" className={"triad-slot" + (selected ? " is-ready" : "") + (card ? " is-filled" : "")}
       onClick={onClick} disabled={disabled} data-vfx-anchor={vfxAnchor} title={card ? cardTitle(card) + " · HP " + card.hp : label}>
-      {card ? <><img src={cardImage(card)} alt={cardTitle(card)} draggable={false} />
+      {card ? <><FoilCardImage foil={isFoilFace(card.definition)} src={cardImage(card)} alt={cardTitle(card)} draggable={false} />
         {card.definition.health > 0 ? <span className="triad-slot-hp">{card.hp}/{card.definition.health} HP</span> : null}</> :
         <span className="triad-slot-empty">✧</span>}
     </button>
@@ -79,7 +81,7 @@ function BackHand({ cards, revealed, flipped, onFlip }: {
       return <button key={card.instanceId} className="triad-back" type="button"
         onClick={() => revealed && onFlip(card.instanceId)} disabled={!revealed}
         title={show ? cardTitle(card) : "Рубашка карты"}>
-        <img draggable={false} src={show ? cardImage(card) : cardBack} alt={show ? cardTitle(card) : "Скрытая карта"} />
+        <FoilCardImage foil={show && isFoilFace(card.definition)} draggable={false} src={show ? cardImage(card) : cardBack} alt={show ? cardTitle(card) : "Скрытая карта"} />
       </button>;
     })}
   </div>;
@@ -358,7 +360,7 @@ export default function TriadMatchPage() {
           <button type="button" onClick={() => setSelectedId(hero.deck[0].instanceId)}>ВЕРХНЯЯ КАРТА</button>}
       </div>
       <div className="triad-discard-zone">
-        <img src={hero.discard.length ? cardImage(hero.discard[hero.discard.length - 1]) : cardBack} alt="Сброс" />
+        <FoilCardImage foil={isFoilFace(hero.discard.at(-1)?.definition)} src={hero.discard.length ? cardImage(hero.discard[hero.discard.length - 1]) : cardBack} alt="Сброс" />
         <span>СБРОС {hero.discard.length}</span>
       </div>
       <div className="triad-controls">
@@ -396,7 +398,9 @@ export default function TriadMatchPage() {
           }}
           disabled={!canAct || (match.rouletteEvent === "BLIND_TOP" && hero.hand.some((c) => c.instanceId === card.instanceId))}
           title={match.rouletteEvent === "HIDDEN_HAND" ? "Скрытая карта" : cardTitle(card) + " · " + getWillCostByRarity(card.definition.rarity) + " Воли"}>
-          <img src={match.rouletteEvent === "HIDDEN_HAND" && hero.hand.some((c) => c.instanceId === card.instanceId) ? cardBack : cardImage(card)}
+          <FoilCardImage
+            foil={!(match.rouletteEvent === "HIDDEN_HAND" && hero.hand.some((c) => c.instanceId === card.instanceId)) && isFoilFace(card.definition)}
+            src={match.rouletteEvent === "HIDDEN_HAND" && hero.hand.some((c) => c.instanceId === card.instanceId) ? cardBack : cardImage(card)}
             alt={match.rouletteEvent === "HIDDEN_HAND" ? "Карта скрыта Рулеткой судьбы" : cardTitle(card)} draggable={false} />
           <small>{triadEffectiveCost(match, seat, card)}</small>
         </button>)}

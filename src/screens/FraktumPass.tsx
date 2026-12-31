@@ -1,3 +1,5 @@
+import FoilCardImage from "../components/cardEffects/FoilCardImage";
+import { isFoilFace } from "../components/cardEffects/sprites";
 import { useLayoutRoot, useLayoutSurface } from "../features/homeLayout/surface";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
@@ -122,7 +124,7 @@ function chestDropLabel(drop: BattlePassChestDrop) {
 
 /** Show the *actual* chest drop sprite coming out of the opened chest.
  * This is a separate layer, so the chest lid moves first, then the prize rises out. */
-function ChestLootReveal({ drop }: { drop: BattlePassChestDrop }) {
+function ChestLootReveal({ drop, foil }: { drop: BattlePassChestDrop; foil?: boolean }) {
   const lastFrame = 15;
   const frame = useSpriteCycle(lastFrame + 1, 16);
 
@@ -137,7 +139,7 @@ function ChestLootReveal({ drop }: { drop: BattlePassChestDrop }) {
         ? <Sprite name={drop.amount >= 200 ? "coins" : "coin"} scale={2.2} className="fpChestPrizeSprite" />
         : drop.kind === "disc"
           ? <Sprite name={`disc${drop.discId}`} scale={2.25} className="fpChestPrizeSprite" />
-          : <img className="fpChestPrizeCard" src={cardArt ?? "/cards/card-back.png"}
+          : <FoilCardImage foil={foil} className="fpChestPrizeCard" src={cardArt ?? "/cards/card-back.png"}
               alt={drop.cardTitle} draggable={false} />}
       <span className="fpChestLootAmount">{drop.kind === "coins" ? `+${drop.amount}` : drop.kind === "disc" ? `DISC ${String(drop.discId).padStart(2, "0")}` : "НОВАЯ КАРТА"}</span>
       <span className="fpChestLootTitle">{chestDropLabel(drop)}</span>
@@ -164,7 +166,7 @@ export default function FraktumPass() {
   const xpIntoLevel = currentLevel === PASS_LEVELS ? PASS_XP_STEP : xp % PASS_XP_STEP;
   const [selected, setSelected] = useState(1);
   const [activeDisc, setActiveDisc] = useState(1);
-  const [reveal, setReveal] = useState<{ reward: Reward; level: number; cardName?: string; cardSrc?: string; chestDrop?: BattlePassChestDrop } | null>(null);
+  const [reveal, setReveal] = useState<{ reward: Reward; level: number; cardName?: string; cardSrc?: string; foil?: boolean; chestDrop?: BattlePassChestDrop } | null>(null);
   const [notice, setNotice] = useState("");
   const selectedReward = BATTLE_PASS_REWARDS[selected];
   const isClaimed = claimed.includes(selected);
@@ -192,7 +194,7 @@ export default function FraktumPass() {
       return;
     }
     const newCard = useGameStore.getState().ownedCards.find((card) => !beforeCardIds.has(card.instanceId));
-    setReveal({ reward, level, cardName: newCard?.title, cardSrc: newCard?.frontSrc,
+    setReveal({ reward, level, cardName: newCard?.title, cardSrc: newCard?.frontSrc, foil: isFoilFace(newCard),
       chestDrop: useGameStore.getState().battlePassChestDrops[level] });
   }
 
@@ -285,9 +287,9 @@ export default function FraktumPass() {
         <div className={`fpRevealArt ${reveal.reward.kind === "chest" ? "fpRevealArt--chest" : ""}`}>
           <AnimatedSprite kind="rewardBurst" frames={15} scale={3.3} className="fpRevealBurst" />
           {reveal.reward.kind === "chest" && reveal.chestDrop
-            ? <ChestLootReveal drop={reveal.chestDrop} />
+            ? <ChestLootReveal drop={reveal.chestDrop} foil={reveal.foil} />
             : reveal.reward.kind === "pack" ? <PackSprite packId={reveal.reward.packId} scale={3} />
-            : reveal.reward.kind === "card" ? <img className="fpRevealCardArt"
+            : reveal.reward.kind === "card" ? <FoilCardImage foil={reveal.foil} className="fpRevealCardArt"
                 src={reveal.cardSrc ?? "/cards/card-back.png"} alt={reveal.cardName ?? "Карта"} draggable={false} />
             : reveal.reward.kind === "coins" ? <AnimatedSprite kind="coinSpin" frames={16} scale={3} className="fpRevealCoin" />
             : <AnimatedSprite kind="coinSpin" frames={16} scale={3} className="fpPremiumCoin fpRevealCoin" />}
