@@ -7,6 +7,7 @@ type PileOwner = "player" | "enemy";
 type DiscardPileProps = {
   cards: CardInstance[];
   owner: PileOwner;
+  backId?: string;
 };
 
 type CardDefinitionImageMeta = CardInstance["definition"] & {
@@ -41,7 +42,7 @@ function getDiscardPreview(cards: CardInstance[]) {
   return cards.slice(Math.max(0, cards.length - 3)).reverse();
 }
 
-export function DiscardPile({ cards, owner }: DiscardPileProps) {
+export function DiscardPile({ cards, owner, backId }: DiscardPileProps) {
   const safeCards = Array.isArray(cards) ? cards : [];
   const top = getTopDiscard(safeCards);
   const preview = getDiscardPreview(safeCards);
@@ -67,6 +68,7 @@ export function DiscardPile({ cards, owner }: DiscardPileProps) {
       data-pile-kind="discard"
       data-count={count}
       data-top-card={top?.baseId ?? ""}
+      data-card-back-id={backId}
     >
       <span className="matchPileAura" aria-hidden="true" />
 
@@ -76,6 +78,9 @@ export function DiscardPile({ cards, owner }: DiscardPileProps) {
             <FoilCardImage
               foil={isFoilFace(card) || isFoilFace(card.definition)}
               key={`${card.instanceId ?? card.baseId}-${index}`}
+              data-card-base-id={card.baseId}
+              data-card-foil={isFoilFace(card) || isFoilFace(card.definition)}
+              data-card-back-id={backId}
               className={`matchPileDiscardPreview preview-${index}`}
               src={getCardImage(card)}
               alt=""

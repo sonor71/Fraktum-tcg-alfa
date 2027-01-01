@@ -334,3 +334,14 @@
     width: 100px !important;
   }
 }
+
+/* All eleven original 256px backs have the same visible bounds: (56,16)–(204,232).
+   Crop the transparent padding inside the image, keeping the card box and flip intact. */
+body img[data-card-back-art] {
+  object-fit: contain !important;
+  image-rendering: pixelated !important;
+  object-view-box: inset(16px 52px 24px 56px);
+}
+@supports not (object-view-box: inset(1px)) {
+  body img[data-card-back-art] { object-fit: cover !important; scale: 1.185; }
+}

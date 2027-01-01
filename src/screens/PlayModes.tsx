@@ -1,16 +1,15 @@
+import { useActiveDeck } from "../features/activeDeck";
 import { useLayoutRoot } from "../features/homeLayout/surface";
 import { isSupabaseConfigured } from "../services/supabaseClient";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FRAKTUM_MAIN_DECK_SIZE, splitDeckSelection } from "../game/deckRules";
-import { useGameStore } from "../useGameStore";
 import { shouldDefaultTutorial } from "../components/match/tutorialState";
 
 export default function PlayModes() {
   const layoutRoot = useLayoutRoot();
   const nav = useNavigate();
-  const ownedCards = useGameStore((state) => state.ownedCards);
-  const deckIds = useGameStore((state) => state.deckIds);
+  const { ownedCards, deckIds } = useActiveDeck();
   const mainDeckCount = splitDeckSelection(ownedCards, deckIds).mainDeck.length;
   const deckReady = mainDeckCount === FRAKTUM_MAIN_DECK_SIZE;
   const [tutorialEnabled, setTutorialEnabled] = useState(() => shouldDefaultTutorial("ai"));

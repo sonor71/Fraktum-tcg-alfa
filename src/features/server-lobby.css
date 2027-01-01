@@ -1,13 +1,14 @@
 #root .coreMenuRoot--homeV2 .coreMenuLobbyRow {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 4fr);
-  align-items: start;
-  gap: 12px;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  align-items: stretch;
+  gap: var(--menu-gap);
 }
 #root .coreMenuRoot--homeV2 .coreMenuRightColumn .coreMenuLobbyRow .coreMenuPassPreview {
   width: 100% !important;
-  align-self: start;
-  justify-self: end;
+  max-width: none !important;
+  align-self: stretch;
+  justify-self: stretch;
   container-type: inline-size;
 }
 #root .coreMenuRoot--homeV2 .coreMenuLobbyRow .coreMenuPassCopy {
@@ -21,13 +22,14 @@
 #root .coreMenuRoot--homeV2 .coreMenuLobbyRow :is(.coreMenuPassCopy p, .coreMenuPassRewards, .coreMenuPassEyebrow) {
   font-size: clamp(8px, 2.2cqw, 12px);
 }
-.serverLobby { min-width: 0; padding: 8px; font-size: 9px; line-height: 1.65; overflow-wrap: anywhere; }
+.serverLobby { display: flex; flex-direction: column; min-height: 0; min-width: 0; padding: 8px; font-size: 9px; line-height: 1.65; overflow-wrap: anywhere; }
 .serverLobby h2 { margin: 0 0 6px; font-size: 11px; }
 .serverLobby p { margin: 4px 0; }
 .serverLobby a { color: var(--pixel-focus); text-decoration: underline; }
-.serverLobbyLog { height: clamp(100px, 16vh, 220px); overflow-y: auto; overscroll-behavior: contain; }
+.serverLobbyLog { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .serverLobbyLog article { padding: 4px 0; }
 .serverLobbyIdentity, .serverLobbyActions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.serverLobbyActions { max-height: 40%; overflow-y: auto; }
 .serverLobbyIdentity button { padding: 0; border: 0; background: none; text-align: left; color: var(--pixel-focus); cursor: pointer; }
 .serverLobbyIdentity button:disabled { color: inherit; cursor: default; }
 .serverLobbyAvatar { width: 24px; height: 24px; object-fit: cover; }
@@ -36,5 +38,6 @@
 .serverLobby .frEmotePicker { z-index: 20; }
 @media (max-width: 1050px) {
   #root .coreMenuRoot--homeV2 .coreMenuLobbyRow { grid-template-columns: minmax(0, 1fr); }
+  .serverLobby { height: 245px; }
   #root .coreMenuRoot--homeV2 .coreMenuRightColumn .coreMenuLobbyRow .coreMenuPassPreview { justify-self: center; }
 }

@@ -1,5 +1,6 @@
-import { IdentityPortrait, PublicPortrait } from "./PlayerIdentity";
-import { socialRequest, type PublicFace } from "./socialApi";
+import { activeDeckSnapshot } from "./activeDeck";
+import { IdentityPortrait, PlayerPortrait, PublicPortrait } from "./PlayerIdentity";
+import { socialRequest, type FriendRow, type PublicFace } from "./socialApi";
 import { profilePath, usePlayerContextMenu } from "./playerProfileNavigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -54,10 +55,9 @@ export default function ServerLobby() {
       if (refreshing) return;
       refreshing = true;
       try {
-        const [history, relations, pending] = await Promise.all([
+        const [history, relations] = await Promise.all([
           client.rpc("fraktum_lobby_history"),
-          client.from("friends").select("friend_id").eq("user_id", user),
-          client.from("friend_requests").select("id,from_id,to_id").eq("status", "pending"),
+          socialRequest<FriendRow[]>(user!, "friends").catch(() => null),
         ]);
         if (!active) return;
         if (history.error) throw history.error;
@@ -67,8 +67,13 @@ export default function ServerLobby() {
           .then(players => { if (active && Array.isArray(players)) setFaces(Object.fromEntries(players.map(player => [player.id, player]))); })
           .catch(() => undefined);
 
-        setFriends((relations.data ?? []).map(row => row.friend_id));
-        setRequests(pending.data ?? []);
+        if (Array.isArray(relations)) {
+          setFriends(relations.filter(row => row.relation === "friend").map(row => row.id));
+          setRequests(relations.flatMap(row => row.request_id ? [{
+            id: row.request_id, from_id: row.relation === "incoming" ? row.id : user!,
+            to_id: row.relation === "incoming" ? user! : row.id,
+          }] : []));
+        }
         setServiceError("");
       } catch {
         if (active) setServiceError("Серверный чат недоступен. Повторяем подключение.");
@@ -105,7 +110,8 @@ export default function ServerLobby() {
     try {
       let invitation = pendingRoom;
       if (!invitation || invitation.recipient !== selected.sender) {
-        const { playerName, ownedCards, deckIds, willUpgrades, level, avatar } = useGameStore.getState();
+        const { playerName, willUpgrades, level, avatar } = useGameStore.getState();
+        const {ownedCards, deckIds} = activeDeckSnapshot();
         const snapshot = buildOnlinePlayerSnapshot(playerName, ownedCards, deckIds, getWillStatsFromUpgrades(willUpgrades), level, avatar);
         if (snapshot.deckSize !== FRAKTUM_MAIN_DECK_SIZE) throw new Error("Сначала собери полную боевую колоду.");
         const { room } = await createFriendOnlineRoom(snapshot);
@@ -130,12 +136,9 @@ export default function ServerLobby() {
     if (isFriend && !confirmRemoval) { setConfirmRemoval(true); return; }
     setBusy(true);
     try {
-      const client = requireSupabase();
-      const result = isFriend ? await client.from("friends").delete()
-        .or(`and(user_id.eq.${user},friend_id.eq.${other}),and(user_id.eq.${other},friend_id.eq.${user})`)
-        : pendingRequest ? await client.rpc("accept_friend_request", { request_id: pendingRequest.id })
-        : await client.from("friend_requests").insert({ from_id: user, to_id: other, status: "pending" });
-      if (result.error) throw result.error;
+      const updated = await socialRequest<boolean>(user, isFriend ? "remove" : pendingRequest ? "accept" : "request",
+        { p_target: pendingRequest?.id ?? other });
+      if (!updated) { setNotice("Заявка или дружба уже существует."); return; }
       if (isFriend) { setFriends(list => list.filter(id => id !== other)); setConfirmRemoval(false); }
       else if (pendingRequest) {
         setFriends(list => [...list, other]);
@@ -154,7 +157,7 @@ export default function ServerLobby() {
         {!messages.length && !serviceError && <p>Сообщений пока нет.</p>}
         {messages.map(message => <article key={message.id}>
           <div className="serverLobbyIdentity" data-player-profile-link onContextMenu={event => contextMenu(event,message.sender)}>
-            {faces[message.sender] ? <PublicPortrait player={faces[message.sender]} /> : <IdentityPortrait size="tiny" avatarUrl={chatAvatar(message.avatar_url)} />}
+            {message.sender === user ? <PlayerPortrait size="tiny" /> : faces[message.sender] ? <PublicPortrait player={faces[message.sender]} /> : <IdentityPortrait size="tiny" avatarUrl={chatAvatar(message.avatar_url)} />}
             <button type="button" disabled={message.sender === user} onClick={() => {
               setSelected(message); setNotice(""); setConfirmRemoval(false);
             }}>{faces[message.sender]?.nickname ?? message.nickname}</button>

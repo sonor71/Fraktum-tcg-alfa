@@ -1,3 +1,5 @@
+import { refreshServerDeck } from "./activeDeck";
+import { socialRequest, type PublicFace } from "./socialApi";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import PassportArtwork from "../components/CardPassport/PassportArtwork";
@@ -34,10 +36,10 @@ const tradingError = (error: unknown) => {
   return "Операция недоступна. Обнови данные и попробуй снова.";
 };
 
-function PlayerCard({ card }: { card: Card }) {
+function PlayerCard({ card, backId }: { card: Card; backId?: string }) {
   const info = CARDS_BY_ID[card.base_id];
   if (!info) return null;
-  return <span className="cardArtViewport">
+  return <span className="cardArtViewport" data-card-id={card.serial} data-card-base-id={card.base_id} data-card-foil={card.foil} data-card-back-id={backId}>
     <PassportArtwork foil={card.foil} src={info.frontSrc || info.image} alt={card.title} className="cardArtImage" />
   </span>;
 }
@@ -53,6 +55,17 @@ export function PlayerMarket({ user }: { user: string }) {
   const [selectedId, setSelectedId] = useState("");
   const selected = state?.listings.find(entry => entry.id === selectedId);
 
+  const [backs, setBacks] = useState<Record<string, string | null>>({});
+  useEffect(() => {
+    let current = true;
+    const sellers = [...new Set(state?.listings.map(item => item.seller) ?? [])];
+    for (let i=0; i<sellers.length; i+=120) {
+      void socialRequest<PublicFace[]>(user,"faces",{p_ids:sellers.slice(i,i+120)})
+        .then(rows => { if (current) setBacks(old => ({...old, ...Object.fromEntries(rows.map(row => [row.id, row.back_id]))})); })
+        .catch(() => undefined);
+    }
+    return () => { current = false; };
+  },[user,state]);
   const refresh = useCallback(async () => {
     const next = await trading<MarketState>(user, "market");
     setState(next);
@@ -68,6 +81,7 @@ export function PlayerMarket({ user }: { user: string }) {
     setNotice("");
     try {
       await trading(user, action, args);
+      if (action === "buy") void refreshServerDeck(user);
       setNotice(action === "buy" ? "Карта получена в серверную коллекцию." : action === "list" ? "Лот выставлен." : "Лот снят.");
       setSelectedId("");
       if (action === "list") setCard("");
@@ -88,7 +102,7 @@ export function PlayerMarket({ user }: { user: string }) {
         </div>
         {offers.length ? <div className="marketCardGrid">{offers.map(offer => <button type="button" key={offer.id}
           className={`marketInventoryCard${selectedId === offer.id ? " is-selected" : ""}`} onClick={() => setSelectedId(offer.id)}>
-          <div className="marketInventoryArt"><PlayerCard card={offer} /></div>
+          <div className="marketInventoryArt"><PlayerCard card={offer} backId={offer.seller === user ? undefined : backs[offer.seller] ?? "default-back"} /></div>
           <strong>{offer.title}</strong><span>{offer.serial}{offer.foil ? " · Foil" : ""}</span><small>{offer.nickname} · {amount(offer.price)}</small>
         </button>)}</div> : <p className="marketEmpty">Нет подходящих лотов.</p>}
       </section>
@@ -136,6 +150,7 @@ export function TradeMail({ user }: { user: string }) {
     setNotice("");
     try {
       const result = await trading<{ok: boolean}>(user, action, id ? { p_id: id } : {});
+      if (result.ok && action === "accept") void refreshServerDeck(user);
       if (!result.ok) setNotice("Обмен недоступен. Один из экземпляров уже выставлен или сменил владельца.");
       await refresh();
     } catch (error) { setNotice(tradingError(error)); }

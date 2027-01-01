@@ -7,12 +7,12 @@ import { useLayoutRoot } from "../features/homeLayout/surface";
 import "./core-menu.css";
 
 const MAIN_ACTIONS = [
-  { title: "АРЕНА", subtitle: "Матчи и рейтинговая игра", path: "/play", icon: "play", primary: true },
-  { title: "ИНВЕНТАРЬ", subtitle: "Карты, коллекция и колоды", path: "/inventory", icon: "inventory" },
-  { title: "МАРКЕТ", subtitle: "Торговля между игроками", path: "/market", icon: "market" },
-  { title: "МАГАЗИН", subtitle: "Наборы и игровые товары", path: "/shop", icon: "shop" },
-  { title: "КЛУБЫ", subtitle: "Чат, войны и клубные карты", path: "/clubs", icon: "clubs" },
-  { title: "ПРОФИЛЬ", subtitle: "Статистика и прогресс", path: "/profile", icon: "profile" },
+  { title: "АРЕНА", subtitle: "Матчи", path: "/play", icon: "play", primary: true },
+  { title: "ИНВЕНТАРЬ", subtitle: "Карты", path: "/inventory", icon: "inventory" },
+  { title: "МАРКЕТ", subtitle: "Торговля", path: "/market", icon: "market" },
+  { title: "МАГАЗИН", subtitle: "Паки", path: "/shop", icon: "shop" },
+  { title: "КЛУБЫ", subtitle: "Войны", path: "/clubs", icon: "clubs" },
+  { title: "ПРОФИЛЬ", subtitle: "Прогресс", path: "/profile", icon: "profile" },
 ];
 
 const NEWS = [
@@ -70,7 +70,6 @@ export default function Menu() {
             <div className="frMenuIdentity"><PlayerIdentityChip /></div>
             <p>FRAKTUM TCG</p>
             <h1>Собери колоду. Выйди на арену.</h1>
-            <span>Основная версия сфокусирована на карточных матчах и соревновательной игре.</span>
           </div>
 
           <div className="coreMenuGrid">

@@ -1,14 +1,15 @@
 import { PixelIcon } from "../ui/PixelIcon";
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { InventoryCosmetics } from "./CosmeticsShop";
+import { useLocation, useNavigate } from "react-router-dom";
 import { getPackById } from "../data/packs";
 import { useGameStore } from "../useGameStore";
 
 
-type ItemTab = "all" | "packs" | "chests" | "books" | "relics" | "music";
+type ItemTab = "all" | "packs" | "chests" | "books" | "relics" | "music" | "cosmetics";
 const CATEGORY=[
   ["all","ВСЁ","bag"],["packs","ПАКИ","scroll"],["chests","СУНДУКИ","chest"],
-  ["books","КНИГИ","book"],["relics","АРТЕФАКТЫ","gem"],["music","МУЗЫКА","star"]
+  ["books","КНИГИ","book"],["relics","АРТЕФАКТЫ","gem"],["music","МУЗЫКА","star"],["cosmetics","КОСМЕТИКА","star"]
 ] as const;
 function Art({ index }: { index:number }){
   return <span className="frItemArt" style={{
@@ -25,7 +26,8 @@ export default function InventoryItems(){
   const pending=useGameStore(s=>s.pendingPackPurchases);
   const ownedDiscs=useGameStore(s=>s.ownedMusicDiscs);
   const openedChests=useGameStore(s=>s.battlePassChestDrops);
-  const [tab,setTab]=useState<ItemTab>("all"),[openBook,setOpenBook]=useState(false);
+  const location=useLocation();
+  const [tab,setTab]=useState<ItemTab>(location.state?.tab === "cosmetics" ? "cosmetics" : "all"),[openBook,setOpenBook]=useState(false);
   const packs=useMemo(()=>Object.entries(pending).sort((a,b)=>b[1].createdAt-a[1].createdAt),[pending]);
   const show=(id:ItemTab)=>tab==="all"||tab===id;
   return <section data-layout-id="items" className="frItemsPage">
@@ -37,6 +39,7 @@ export default function InventoryItems(){
       {CATEGORY.map(([id,label,icon])=><button type="button" role="tab" aria-selected={tab===id}
         data-layout-safe className={id===tab?"is-active":""} key={id} onClick={()=>setTab(id)}><PixelIcon icon={icon} />{label}</button>)}
     </nav>
+    {show("cosmetics") && <InventoryCosmetics />}
     {show("packs")&&<section className="frItemsSection"><h3>НЕОТКРЫТЫЕ ПАКИ</h3>
       {packs.length?<div className="frItemGrid">{packs.map(([session,purchase])=>{
         const meta=getPackById(purchase.packId);

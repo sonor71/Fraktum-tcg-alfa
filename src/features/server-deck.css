@@ -1,0 +1,14 @@
+.serverDeckEditor {
+  width: min(94vw, 680px);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 18px;
+  overflow-wrap: anywhere;
+}
+.serverDeckEditor::backdrop { background: #070413bd; }
+.serverDeckEditor .pixel-control { margin: 4px; max-width: 100%; }
+.serverDeckEditor input.pixel-control { width: 100%; margin-inline: 0; }
+.serverDeckList { max-height: 40dvh; overflow-y: auto; margin-block: 10px; }
+.serverDeckList label { display: flex; padding: 10px; gap: 10px; align-items: center; cursor: pointer; }
+.serverDeckList label:has(:checked) { background: #664325; }
+.serverDeckList label:has(:disabled) { opacity: .6; }

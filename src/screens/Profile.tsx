@@ -1,3 +1,4 @@
+import { useActiveDeck } from "../features/activeDeck";
 import { isFoilFace } from "../components/cardEffects/sprites";
 import PassportArtwork from "../components/CardPassport/PassportArtwork";
 import { useLayoutRoot } from "../features/homeLayout/surface";
@@ -25,7 +26,7 @@ export default function Profile(){
   const level=useGameStore(s=>s.level),xp=useGameStore(s=>s.xp),wins=useGameStore(s=>s.wins);
   const history=useGameStore(s=>s.matchHistory),coins=useGameStore(s=>s.coins);
   const premium=useGameStore(s=>s.premium),packs=useGameStore(s=>s.openedPacksCount);
-  const cards=useGameStore(s=>s.ownedCards),deck=useGameStore(s=>s.deckIds);
+  const cards=useGameStore(s=>s.ownedCards),{deckIds:deck}=useActiveDeck();
   const showcaseIds=useGameStore(s=>s.showcaseCardIds),setShowcaseCard=useGameStore(s=>s.setShowcaseCard);
   const upgrades=useGameStore(s=>s.willUpgrades);
   const userId=useProfileCosmetics(s=>s.userId);

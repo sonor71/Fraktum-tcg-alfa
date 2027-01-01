@@ -14,6 +14,7 @@ export function remainingShopTime(clock: Clock, monotonicNow: number) {
 }
 
 export function useDailyShop() {
+  const [retry, setRetry] = useState(0);
   const [stamp, setStamp] = useState<Clock>();
   const [remaining, setRemaining] = useState(0);
   const [error, setError] = useState("");
@@ -37,7 +38,12 @@ export function useDailyShop() {
         setRemaining(remainingShopTime(clock, now));
         setError("");
       } catch (failure) {
-        if (active) setError(failure instanceof Error ? failure.message : "Ежедневная витрина недоступна.");
+        if (active) {
+          clock = undefined;
+          setStamp(undefined);
+          setRemaining(0);
+          setError(failure instanceof Error ? failure.message : "Ежедневная витрина недоступна.");
+        }
       } finally { running = false; }
     }
     const tick = () => {
@@ -59,6 +65,6 @@ export function useDailyShop() {
       window.removeEventListener("online", refresh);
       window.removeEventListener("focus", refresh);
     };
-  }, []);
-  return { shop: stamp?.shop, remaining, error };
+  }, [retry]);
+  return { shop: stamp?.shop, remaining, error, refresh: () => setRetry(n => n + 1) };
 }

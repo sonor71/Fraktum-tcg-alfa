@@ -1,3 +1,4 @@
+import { useActiveDeck } from "../features/activeDeck";
 import { isFoilFace } from "../components/cardEffects/sprites";
 import FoilCardImage from "../components/cardEffects/FoilCardImage";
 import { useLayoutRoot, useLayoutSurface } from "../features/homeLayout/surface";
@@ -66,7 +67,7 @@ export default function Inventory() {
   const nav = useNavigate();
   const location = useLocation();
   const owned = useGameStore((s) => s.ownedCards);
-  const deckIds = useGameStore((s) => s.deckIds);
+  const { deckIds } = useActiveDeck();
   const addToDeck = useGameStore((s) => s.addToDeck);
   const craftCardsByRarity = useGameStore((s) => s.craftCardsByRarity);
   const markAllCardsAsSeen = useGameStore((s) => s.markAllCardsAsSeen);

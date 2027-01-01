@@ -165,7 +165,7 @@ export function CardView({
       ) : null}
 
       {disabled ? <span className="matchCardDisabledVeil" aria-hidden="true" /> : null}
-      <span className="matchCardShine" aria-hidden="true" />
+      {!faceDown && <span className="matchCardShine" aria-hidden="true" />}
     </button>
   );
 }

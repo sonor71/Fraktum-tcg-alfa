@@ -118,6 +118,7 @@ export function BoardSlot({ card, side, index, valid = false, onActivate, target
       data-slot-index={index}
       data-slot-state={getSlotState(card, canDrop)}
       data-card-kind={cardKind}
+      data-card-back-id={backId}
       data-card-id={card?.instanceId ?? ""}
       role={(canDrop || targetable) && onActivate ? "button" : undefined}
       tabIndex={(canDrop || targetable) && onActivate ? 0 : undefined}

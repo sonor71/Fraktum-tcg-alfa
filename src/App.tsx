@@ -1,3 +1,4 @@
+import { clearServerDeck, refreshServerDeck } from "./features/activeDeck";
 import { PublicPlayerPage, RankingPanel } from "./features/SocialPanels";
 import { socialRequest } from "./features/socialApi";
 import { lazy, Suspense, useEffect, useState } from "react";
@@ -34,7 +35,10 @@ function boot() {
   bootPromise ??= (async () => {
     if (await initializeLauncherConnection()) {
       const identity = await syncUnifiedFraktumIdentityToGame();
-      if (identity) void loadProfileCosmetics(identity.userId);
+      if (identity) {
+        void loadProfileCosmetics(identity.userId);
+        await refreshServerDeck(identity.userId);
+      }
     }
   })().catch(error => { bootPromise = null; throw error; });
   return bootPromise;
@@ -58,10 +62,10 @@ function LauncherStartup() {
     if (status !== "ready" || !isSupabaseConfigured()) return;
     const refresh = () => {
       void syncUnifiedFraktumIdentityToGame().then(identity => {
-        if (identity) return loadProfileCosmetics(identity.userId);
+        if (identity) return Promise.all([loadProfileCosmetics(identity.userId),refreshServerDeck(identity.userId)]);
       }).catch(() => undefined);
     };
-    const unsubscribe = subscribeLauncherAuth(user => { if (!user) clearProfileCosmetics(); });
+    const unsubscribe = subscribeLauncherAuth(user => { if (!user) { clearProfileCosmetics(); clearServerDeck(); } });
     window.addEventListener("focus", refresh);
     return () => { unsubscribe(); window.removeEventListener("focus", refresh); };
   }, [status]);

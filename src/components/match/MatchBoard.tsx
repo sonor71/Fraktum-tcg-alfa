@@ -447,7 +447,7 @@ export function MatchBoard({
 
       <section className="matchEnemyPiles" aria-label="Enemy piles">
         <DeckPile count={state.enemy.deck.length} owner="enemy" backId={opponentCosmetics?.backId} />
-        <DiscardPile cards={state.enemy.discard} owner="enemy" />
+        <DiscardPile backId={opponentCosmetics?.backId ?? "default-back"} cards={state.enemy.discard} owner="enemy" />
       </section>
 
       <section className="matchPlayerPiles" aria-label="Player piles">

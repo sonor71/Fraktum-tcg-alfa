@@ -12,7 +12,7 @@ const evidence = process.env.VISUAL_QA_EVIDENCE ?? "ui-scene-evidence/pack-openi
 const foil = '[data-strip="foil_shimmer.png"]';
 await mkdir(evidence, { recursive: true });
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
   await page.route(/^https?:/, route => new URL(route.request().url()).origin === base

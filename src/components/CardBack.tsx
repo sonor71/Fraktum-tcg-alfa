@@ -6,5 +6,5 @@ type Props = Omit<ComponentPropsWithoutRef<"img">, "src" | "onError"> & { backId
 export function CardBack({ backId, alt = "", ...props }: Props) {
   const equipped = useProfileCosmetics(s => s.back);
   const source = cardBackSource(backId === undefined ? equipped : backId ?? DEFAULT_BACK);
-  return <img {...props} key={source} src={source} alt={alt} draggable={false} onError={fallbackCardBack} />;
+  return <img {...props} data-card-back-art="" key={source} src={source} alt={alt} draggable={false} onError={fallbackCardBack} />;
 }

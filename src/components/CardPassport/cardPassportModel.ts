@@ -297,7 +297,8 @@ export function resolvePassportFromElement(
   const imageSrc = resolved.image?.currentSrc || resolved.image?.src;
   const foil = root?.dataset.cardFoil ?? resolved.image?.dataset.cardFoil;
 
-  return buildPassportData(resolved.definition, ownedCards, {
+  // A public card must not inherit the viewer’s copy, price or Foil state.
+  return buildPassportData(resolved.definition, root?.dataset.cardBackId ? [] : ownedCards, {
     instanceId,
     isFoil: foil === undefined ? undefined : foil === "true",
     backId: root?.dataset.cardBackId,
@@ -314,7 +315,7 @@ export function resolvePassportFromDetail(
   const definition = CARDS.find((card) => card.id === detail.baseId);
   if (!definition) return null;
 
-  return buildPassportData(definition, ownedCards, {
+  return buildPassportData(definition, detail.backId ? [] : ownedCards, {
     instanceId: detail.instanceId,
     isFoil: detail.isFoil,
     frontImage: detail.frontImage,

@@ -9,7 +9,7 @@ const tatnet = "https://16c0d51e8c6d8e76fa515c676ad928de.supa.tatnet.cloud";
 const a = "11111111-1111-4111-8111-111111111111";
 const b = "22222222-2222-4222-8222-222222222222";
 const storage = "fraktum-game-store";
-const browser = await chromium.launch();
+const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 const avatar = tatnet + "/storage/v1/object/public/avatars/qa-account-a.svg";
 const makeCredential = userId => ({
   userId, accessToken: "qa.account.signature", expiresAt: Math.floor(Date.now() / 1000) + 3600,
@@ -116,6 +116,7 @@ try {
     (row.path === "/rest/v1/profiles" && row.method === "GET" && row.userId === "eq." + a) ||
     ((layoutReads.has(row.path) || ["/rest/v1/rpc/fraktum_daily_shop","/rest/v1/rpc/fraktum_social"].includes(row.path)) && row.method === "POST") ||
     (["/rest/v1/fraktum_profile_frames", "/rest/v1/fraktum_profile_cosmetics"].includes(row.path) && row.method === "GET" && row.userId === "eq." + a) ||
+    (row.path === "/rest/v1/rpc/fraktum_social" && row.method === "POST") ||
     (row.path === "/rest/v1/rpc/fraktum_equip_profile_frame" && row.method === "POST")
   )));
   assert.deepEqual(errors, []);
