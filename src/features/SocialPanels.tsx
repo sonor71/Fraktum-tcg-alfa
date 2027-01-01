@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import PassportArtwork from "../components/CardPassport/PassportArtwork";
 import { CardBack } from "../components/CardBack";
@@ -200,10 +201,10 @@ export function MatchPlayerProfile({ id, children }: {id: string; children: Reac
   return <>
     <button className="dailyFace dailyMatchProfileLink" type="button" onClick={show} data-player-profile-link
       onContextMenu={event => { if (user) { event.preventDefault(); event.stopPropagation(); show(); } }}>{children}</button>
-    {open && user && <dialog ref={panel} className="dailyMatchProfileDialog pixel-panel" aria-label="Профиль соперника"
+    {open && user && createPortal(<dialog ref={panel} className="dailyMatchProfileDialog pixel-panel" aria-label="Профиль соперника"
       onClose={() => setOpen(false)}>
       <section className="frProfilePage dailyPublicProfile"><PublicPlayerBody user={user} id={id} close={() => panel.current?.close()} /></section>
-    </dialog>}
+    </dialog>, document.getElementById("root") ?? document.body)}
   </>;
 }
 

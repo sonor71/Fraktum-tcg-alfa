@@ -373,4 +373,5 @@ grant execute on function public.fraktum_social(text,uuid,text,integer,uuid[],uu
   fraktum_social_private.act(text,uuid,text,integer,uuid[],uuid) to authenticated;
 grant execute on function public.fraktum_record_verified_duel(uuid,text,text),
   fraktum_social_private.record_verified_duel(uuid,text,text) to service_role;
+notify pgrst, 'reload schema';
 commit;

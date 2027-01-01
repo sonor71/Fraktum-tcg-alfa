@@ -1,6 +1,3 @@
-import { RankBadge } from "../../features/PlayerRanks";
-import { IdentityPortrait, PlayerPortrait } from "../../features/PlayerIdentity";
-import { MatchPlayerProfile } from "../../features/SocialPanels";
 import FoilCardImage from "../cardEffects/FoilCardImage";
 import { isFoilFace } from "../cardEffects/sprites";
 import { PixelExperienceBar } from "../../ui/PixelExperienceBar";
@@ -14,7 +11,7 @@ import { DeckPile } from "./DeckPile";
 import { DiscardPile } from "./DiscardPile";
 import { EnemyHandView } from "./EnemyHandView";
 import { HandView } from "./HandView";
-import { HeroPanel } from "./HeroPanel";
+import { HeroPanel, type HeroIdentity } from "./HeroPanel";
 import { MatchFxLayer, type MatchFxEvent } from "./MatchFxLayer";
 import { CardTravelLayer, type CardTravelEvent } from "./CardTravelLayer";
 import type { MatchRewardResult } from "../../useGameStore";
@@ -56,7 +53,7 @@ type MatchBoardProps = {
   matchMode?: "ai" | "online" | string;
   opponentName?: string | null;
   opponentRankLabel?: string | null;
-  opponentCosmetics?: { id: string; avatar?: string; avatarId?: string | null; frameId?: string | null; backId?: string; rank?: string } | null;
+  opponentCosmetics?: (HeroIdentity & { backId?: string }) | null;
   turnAnnouncement?: MatchTurnAnnouncement | null;
   roulettePresentation?: MatchRoulettePresentation | null;
   interactionLocked?: boolean;
@@ -376,11 +373,7 @@ export function MatchBoard({
       <section className="matchOpponentProfile" aria-label="Opponent profile">
         <div>
           <span>Opponent</span>
-          {opponentCosmetics ? <MatchPlayerProfile id={opponentCosmetics.id}>
-            <IdentityPortrait size="tiny" avatarUrl={opponentCosmetics.avatar} avatarId={opponentCosmetics.avatarId} frame={opponentCosmetics.frameId} />
-            <b>{enemyName}</b>
-            {opponentCosmetics.rank && <RankBadge rank={opponentCosmetics.rank} />}
-          </MatchPlayerProfile> : <b>{enemyName}</b>}
+          <b>{enemyName}</b>
           <small>{enemyRankLabel}</small>
         </div>
         <FoilCardImage foil={isFoilFace(state.enemy.hero) || isFoilFace(state.enemy.hero?.definition)} src={getHeroImage(state.enemy)} alt={enemyName} draggable={false} />
@@ -392,12 +385,11 @@ export function MatchBoard({
       </section>
 
       <aside className="matchSideColumn matchPlayerZone" aria-label="Player character zone" data-tutorial-id="player-hero">
-        <PlayerPortrait size="tiny" className="dailyMatchPortrait" />
         <HeroPanel player={state.player} label={playerName} alignment="left" />
       </aside>
 
       <aside className="matchSideColumn matchEnemyZone" aria-label="Enemy character zone" data-tutorial-id="enemy-hero">
-        <HeroPanel player={state.enemy} label={enemyName} alignment="right" />
+        <HeroPanel player={state.enemy} label={enemyName} alignment="right" identity={opponentCosmetics} />
       </aside>
 
       <main className="matchFieldZone" aria-label="Central battlefield">

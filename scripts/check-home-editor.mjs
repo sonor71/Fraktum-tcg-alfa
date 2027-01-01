@@ -31,7 +31,7 @@ const player = await signup("player");
 for (const { session } of [admin, player]) assert.match(session.user.id, /^[0-9a-f-]{36}$/);
 sql(`
   create table if not exists public.profiles(id uuid primary key, display_name text, username text, avatar_url text);
-  grant select on public.profiles to authenticated;
+  grant select(id,display_name,username,avatar_url) on public.profiles to authenticated;
   insert into public.profiles (id, display_name, username) values
     ('${admin.session.user.id}', 'Layout admin', 'qa_admin'), ('${player.session.user.id}', 'Layout player', 'qa_player');
   insert into fraktum_home_private.admins values ('${admin.session.user.id}');

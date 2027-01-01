@@ -51,7 +51,7 @@
 @media(max-width:1100px) { .dailyCategories { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media(max-width:570px) { .dailyCategories { grid-template-columns:minmax(0,1fr); } .dailyPublicProfile .frProfileColumns { grid-template-columns:minmax(0,1fr); } }
 @media(prefers-reduced-motion:reduce) { .dailyCosmetics,.dailyTabs + .shopGrid,.dailyShopItem,.dailyPreviewBody,.dailyPublicProfile .frProfileHero { animation:none; } }
-.dailyMatchPortrait { position: absolute !important; z-index: 4; left: 8px; top: 8px; }
-.dailyMatchProfileLink { border: 0; padding: 2px; color: inherit; background: transparent; cursor: pointer; }
+.dailyMatchProfileLink { max-width: 100%; gap: 4px; border: 0; padding: 2px; color: inherit; background: transparent; cursor: pointer; }
+.dailyMatchProfileLink strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .dailyMatchProfileDialog { width: min(94vw, 880px); max-height: 88dvh; overflow-y: auto; color: var(--pixel-text); }
 .dailyMatchProfileDialog::backdrop { background: #080504d9; }

@@ -10,7 +10,7 @@ on:
       - 'scripts/check-foil-*.mjs'
       - 'scripts/foil-visual-fixture.tsx'
       - 'scripts/check-server-lobby.mjs'
-      - 'scripts/check-daily-social.mjs'
+      - 'scripts/check-daily-social*.mjs'
       - 'scripts/test-daily-social-sql.sh'
       - 'supabase/**'
       - 'public/cards/backs/**'
@@ -56,7 +56,9 @@ jobs:
           node scripts/check-global-visual.mjs
           VISUAL_QA_EVIDENCE=ui-scene-evidence/polish/after node scripts/check-polish.mjs
       - name: Verify daily shop, friends and the public profile
-        run: node scripts/check-daily-social.mjs
+        run: |
+          node scripts/check-daily-social.mjs
+          node scripts/check-daily-social-duel.mjs
       - name: Verify pack opening and Foil on the production build
         run: |
           node scripts/check-pack-opening.mjs
