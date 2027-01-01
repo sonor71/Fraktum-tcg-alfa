@@ -142,7 +142,15 @@ try {
     if (!before) {
       assert.equal(await page.getByRole("combobox",{name:"ЗВАНИЕ ИГРОКА"}).count(),0);
       assert.equal(await page.getByRole("region",{name:"Фон профиля"}).count(),0);
-      await expect(page.getByRole("button",{name:"Аватар 03",exact:true})).toBeDisabled();
+      const lockedAvatar = page.getByRole("button",{name:"Аватар 03",exact:true});
+      await expect(lockedAvatar).toHaveAttribute("aria-pressed","false");
+      await expect(lockedAvatar.locator("..")).toHaveAttribute("data-locked","true");
+      await expect(lockedAvatar.locator("..").getByRole("button",{name:"ЭКИПИРОВАТЬ"})).toHaveCount(0);
+      await lockedAvatar.click();
+      const cosmeticPreview = page.getByRole("dialog",{name:"Аватар 03"});
+      await expect(cosmeticPreview).toBeVisible();
+      await cosmeticPreview.getByRole("button",{name:"ЗАКРЫТЬ"}).click();
+      await expect(page.locator(".frProfileHero .frPlayerPortrait")).toHaveAttribute("data-avatar","launcher-avatar");
       await ready(page,"",".frMenuIdentity");
       await expect(page.getByRole("region",{name:"Общий чат"})).toContainText("Fraktum Launcher");
     }
