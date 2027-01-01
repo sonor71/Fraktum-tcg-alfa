@@ -1,3 +1,6 @@
+import { IdentityPortrait, PublicPortrait } from "./PlayerIdentity";
+import { socialRequest, type PublicFace } from "./socialApi";
+import { profilePath, usePlayerContextMenu } from "./playerProfileNavigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { buildOnlinePlayerSnapshot } from "../components/match/matchDeck";
@@ -26,6 +29,9 @@ const chatAvatar = (value: string | null) => {
 
 export default function ServerLobby() {
   const navigate = useNavigate();
+  const contextMenu = usePlayerContextMenu();
+  const [faces, setFaces] = useState<Record<string, PublicFace>>({});
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
   const user = useProfileCosmetics(state => state.userId);
   const [messages, setMessages] = useState<Message[]>([]);
   const [friends, setFriends] = useState<string[]>([]);
@@ -56,6 +62,11 @@ export default function ServerLobby() {
         if (!active) return;
         if (history.error) throw history.error;
         setMessages(history.data ?? []);
+        const ids = [...new Set<string>((history.data ?? []).map((message: Message) => message.sender))];
+        if (ids.length && user) void socialRequest<PublicFace[]>(user, "faces", { p_ids: ids })
+          .then(players => { if (active && Array.isArray(players)) setFaces(Object.fromEntries(players.map(player => [player.id, player]))); })
+          .catch(() => undefined);
+
         setFriends((relations.data ?? []).map(row => row.friend_id));
         setRequests(pending.data ?? []);
         setServiceError("");
@@ -116,6 +127,7 @@ export default function ServerLobby() {
   const pendingRequest = requests.find(request => request.from_id === other || request.to_id === other);
   async function friendship() {
     if (!user || !other || busy || (pendingRequest && pendingRequest.from_id === user)) return;
+    if (isFriend && !confirmRemoval) { setConfirmRemoval(true); return; }
     setBusy(true);
     try {
       const client = requireSupabase();
@@ -124,7 +136,7 @@ export default function ServerLobby() {
         : pendingRequest ? await client.rpc("accept_friend_request", { request_id: pendingRequest.id })
         : await client.from("friend_requests").insert({ from_id: user, to_id: other, status: "pending" });
       if (result.error) throw result.error;
-      if (isFriend) setFriends(list => list.filter(id => id !== other));
+      if (isFriend) { setFriends(list => list.filter(id => id !== other)); setConfirmRemoval(false); }
       else if (pendingRequest) {
         setFriends(list => [...list, other]);
         setRequests(list => list.filter(request => request.id !== pendingRequest.id));
@@ -141,12 +153,12 @@ export default function ServerLobby() {
       <div className="serverLobbyLog" role="log" ref={log}>
         {!messages.length && !serviceError && <p>Сообщений пока нет.</p>}
         {messages.map(message => <article key={message.id}>
-          <div className="serverLobbyIdentity">
-            {chatAvatar(message.avatar_url) && <img className="serverLobbyAvatar" src={chatAvatar(message.avatar_url)} alt="" referrerPolicy="no-referrer" />}
+          <div className="serverLobbyIdentity" data-player-profile-link onContextMenu={event => contextMenu(event,message.sender)}>
+            {faces[message.sender] ? <PublicPortrait player={faces[message.sender]} /> : <IdentityPortrait size="tiny" avatarUrl={chatAvatar(message.avatar_url)} />}
             <button type="button" disabled={message.sender === user} onClick={() => {
-              setSelected(message); setNotice("");
-            }}>{message.nickname}</button>
-            <RankBadge rank={message.rank_id} />
+              setSelected(message); setNotice(""); setConfirmRemoval(false);
+            }}>{faces[message.sender]?.nickname ?? message.nickname}</button>
+            <RankBadge rank={faces[message.sender]?.rank_id ?? message.rank_id} />
           </div>
           {message.kind === "duel" ? <p>Личное приглашение 1 на 1. {message.recipient === user &&
             <Link to={"/match/online?room=" + encodeURIComponent(message.body)}>Присоединиться к дуэли</Link>}</p>
@@ -155,12 +167,13 @@ export default function ServerLobby() {
       </div>
       {selected && <div className="serverLobbyActions" aria-label={`Действия: ${selected.nickname}`}>
         <strong>{selected.nickname}</strong>
+        <Link className="pixel-control" to={profilePath(selected.sender)}>Открыть профиль</Link>
         <button type="button" className="pixel-control" disabled={busy} onClick={() => void invite()}>
           {pendingRoom?.recipient === other ? "Повторить отправку" : "Пригласить 1 на 1"}
         </button>
         <Link className="pixel-control" to={`/mail?trade=${encodeURIComponent(selected.sender)}`}>Предложить обмен</Link>
         <button type="button" className="pixel-control" disabled={busy || (!isFriend && pendingRequest?.from_id === user)}
-          onClick={() => void friendship()}>{isFriend ? "Удалить из друзей" : pendingRequest?.from_id === user ? "Заявка отправлена"
+          onClick={() => void friendship()}>{isFriend ? (confirmRemoval ? "Подтвердить удаление" : "Удалить из друзей") : pendingRequest?.from_id === user ? "Заявка отправлена"
             : pendingRequest ? "Принять заявку" : "Добавить в друзья"}</button>
         <button type="button" className="pixel-control" onClick={() => { setSelected(null); }}>Закрыть</button>
       </div>}

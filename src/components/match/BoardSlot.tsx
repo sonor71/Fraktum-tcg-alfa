@@ -5,6 +5,7 @@ type BoardSlotProps = {
   card: CardInstance | null;
   side: "enemy" | "player";
   index: number;
+  backId?: string;
   valid?: boolean;
   onActivate?: (index: number) => void;
   targetable?: boolean;
@@ -77,7 +78,7 @@ function getSlotState(card: CardInstance | null, canDrop: boolean) {
   return "locked";
 }
 
-export function BoardSlot({ card, side, index, valid = false, onActivate, targetable = false }: BoardSlotProps) {
+export function BoardSlot({ card, side, index, valid = false, onActivate, targetable = false, backId }: BoardSlotProps) {
   const isPlayerSlot = side === "player";
   const occupied = Boolean(card);
   const canDrop = isPlayerSlot && !occupied && valid;
@@ -136,7 +137,7 @@ export function BoardSlot({ card, side, index, valid = false, onActivate, target
 
       {card ? (
         <div className="matchSlotCardShell">
-          <CardView card={card} size="board" disabled />
+          <CardView card={card} size="board" backId={backId} disabled />
           {frozen ? <span className="matchFreezeCrystal" aria-hidden="true">❄</span> : null}
           {statuses.length > 0 ? (
             <span className="matchSlotStatusStack" aria-label={`Статусы карты: ${statuses.map(status => labels[status] || status).join(", ")}`}>

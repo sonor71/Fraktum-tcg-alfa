@@ -1,3 +1,4 @@
+import { CardBack } from "../CardBack";
 import FoilCardImage from "../cardEffects/FoilCardImage";
 import { useEffect, useState } from "react";
 import { openCardPassport } from "../CardPassport";
@@ -36,7 +37,7 @@ function getKindLabel(kind: TacticalRevealEvent["kind"]) {
 
 // Mounted with an event key: a new play always starts with every enemy card concealed.
 // Dragon Eye: select and reveal exactly one card. Oracle: manually turn any/all cards.
-function ManualHandReveal({ event, onDismiss }: { event: TacticalRevealEvent; onDismiss: (id: string) => void }) {
+function ManualHandReveal({ event, onDismiss, opponentBack }: { event: TacticalRevealEvent; onDismiss: (id: string) => void; opponentBack?: string | null }) {
   const revealAll = event.kind === "oracle-hand";
   const [revealedIndices, setRevealedIndices] = useState<Set<number>>(() => new Set());
   const [passportRequest, setPassportRequest] = useState<{ index: number; delayMs: number } | null>(null);
@@ -51,9 +52,10 @@ function ManualHandReveal({ event, onDismiss }: { event: TacticalRevealEvent; on
       instanceId: chosen.id,
       frontImage: chosen.image,
       isFoil: chosen.foil === true,
+      backId: event.owner === "enemy" ? opponentBack ?? "default-back" : undefined,
     }), passportRequest.delayMs);
     return () => window.clearTimeout(timer);
-  }, [event, passportRequest]);
+  }, [event, opponentBack, passportRequest]);
 
   const reveal = (index: number) => {
     const alreadyOpen = revealedIndices.has(index);
@@ -92,7 +94,7 @@ function ManualHandReveal({ event, onDismiss }: { event: TacticalRevealEvent; on
               >
                 <div className="matchTacticalRevealCardInner">
                   <div className="matchTacticalRevealCardBack" aria-hidden="true">
-                    <img src="/cards/card-back.png" alt="" draggable={false} />
+                    <CardBack backId={event.owner === "enemy" ? opponentBack ?? null : undefined} />
                   </div>
                   <div className="matchTacticalRevealCardFront">
                     {opened ? <FoilCardImage foil={card.foil} src={card.image} alt={card.title} draggable={false} /> : null}
@@ -121,11 +123,11 @@ function ManualHandReveal({ event, onDismiss }: { event: TacticalRevealEvent; on
   );
 }
 
-export function TacticalRevealLayer({ events, onDismiss = () => undefined }: { events: TacticalRevealEvent[]; onDismiss?: (id: string) => void }) {
+export function TacticalRevealLayer({ opponentBack, events, onDismiss = () => undefined }: { opponentBack?: string | null; events: TacticalRevealEvent[]; onDismiss?: (id: string) => void }) {
   if (events.length === 0) return null;
 
   const latest = events[events.length - 1];
-  if (latest.kind === "oracle-pick" || latest.kind === "oracle-hand") return latest.viewer === "player" ? <ManualHandReveal key={latest.id} event={latest} onDismiss={onDismiss} /> : null;
+  if (latest.kind === "oracle-pick" || latest.kind === "oracle-hand") return latest.viewer === "player" ? <ManualHandReveal opponentBack={opponentBack} key={latest.id} event={latest} onDismiss={onDismiss} /> : null;
 
   const shownCards = latest.cards.slice(0, latest.kind === "peek-hand" ? 8 : 1);
 
@@ -141,7 +143,9 @@ export function TacticalRevealLayer({ events, onDismiss = () => undefined }: { e
           {shownCards.map((card, index) => (
             <article className="matchTacticalRevealCard" style={{ animationDelay: `${index * 90}ms` }} key={`${latest.id}-${card.id}-${index}`}>
               <div className="matchTacticalRevealCardInner">
-                <div className="matchTacticalRevealCardBack" aria-hidden="true">F</div>
+                <div className="matchTacticalRevealCardBack" aria-hidden="true">
+                  <CardBack backId={latest.owner === "enemy" ? opponentBack ?? null : undefined} />
+                </div>
                 <div className="matchTacticalRevealCardFront">
                   <FoilCardImage foil={card.foil} src={card.image} alt={card.title} draggable={false} />
                   {typeof card.cost === "number" ? <i>{card.cost}</i> : null}

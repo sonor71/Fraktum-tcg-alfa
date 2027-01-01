@@ -4527,11 +4527,11 @@ button { -webkit-tap-highlight-color: transparent; }
 .matchTacticalRevealCard.oracleOption:not(.is-picked) .matchTacticalRevealCardFront {
   display: none;
 }
-.matchTacticalRevealCard.oracleOption .matchTacticalRevealCardBack img {
+.matchTacticalRevealCardBack img {
   width: 100%;
   height: 100%;
   display: block;
-  object-fit: cover;
+  object-fit: contain;
   image-rendering: pixelated;
 }
 .oracleRevealClose {

@@ -1526,7 +1526,7 @@ export default function MatchPage() {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (isTypingTarget(event.target)) return;
+      if (isTypingTarget(event.target) || (event.target instanceof Element && event.target.closest("dialog[open]"))) return;
 
       if (event.key === "Escape") {
         clearPendingPlay();
@@ -1745,6 +1745,11 @@ export default function MatchPage() {
         onTacticalRevealDismiss={handleTacticalRevealDismiss}
         matchMode={matchMode}
         opponentName={opponentUi.name}
+        opponentCosmetics={onlineRoom && onlineSeat ? (() => {
+          const peer = getOpponentSnapshot(onlineRoom, onlineSeat);
+          const id = onlineSeat === "a" ? onlineRoom.player_b_user_id : onlineRoom.player_a_user_id;
+          return id ? { id, avatar: peer?.avatar, avatarId: peer?.cosmeticAvatarId, frameId: peer?.cosmeticFrameId, backId: peer?.cardBackId, rank: peer?.cosmeticRankId } : null;
+        })() : null}
         opponentRankLabel={opponentUi.rankLabel}
         turnAnnouncement={turnAnnouncement}
         roulettePresentation={roulettePresentation}

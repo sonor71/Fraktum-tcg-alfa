@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 import { RankBadge } from "./PlayerRanks";
 import { STARTER_FRAME, useProfileCosmetics } from "./profileCosmetics";
 import { launcherAvatar } from "../services/fraktumCloudSync";
+import { safePortraitUrl, type PublicFace } from "./socialApi";
 import { useGameStore } from "../useGameStore";
 
 /** 64px tiles from the 512x256 atlas created from the user's profile ZIP. */
@@ -67,22 +68,33 @@ export const useIdentity = create<IdentityState>()(
 type PortraitProps = {
   size?: "tiny" | "small" | "large";
   className?: string;
-  previewFrame?: FrameId;
+  previewFrame?: string;
+  previewAvatar?: string;
 };
-export function PlayerPortrait({ size = "small", className = "", previewFrame }: PortraitProps) {
-  const avatar = useGameStore((state) => state.avatar);
-  const account = useProfileCosmetics(state => state.userId);
-  const playerName = useGameStore((state) => state.playerName);
-  const selectedFrame = useProfileCosmetics((state) => state.frame);
-  const frame = previewFrame ?? selectedFrame ?? STARTER_FRAME;
+export function IdentityPortrait({ avatarId, avatarUrl, frame = STARTER_FRAME, size = "small", className = "" }: {
+  avatarId?: string | null; avatarUrl?: string | null; frame?: string | null; size?: PortraitProps["size"]; className?: string;
+}) {
+  const avatar = AVATARS.find(item => item.id === avatarId);
+  const frameArt = FRAMES.find(item => item.id === (frame ?? STARTER_FRAME));
+  const url = safePortraitUrl(avatarUrl);
+  return <span className={`frPlayerPortrait is-${size} ${className}`} data-frame={frame ?? STARTER_FRAME} data-avatar={avatarId ?? undefined}>
+    {avatar ? <PixelAtlasTile index={avatar.index} className="frPortraitAvatarArt" />
+      : url && <img src={url} alt="" draggable={false} referrerPolicy="no-referrer" />}
+    {frameArt && <PixelAtlasTile index={frameArt.index} className="frPortraitFrameArt" />}
+  </span>;
+}
 
-  return (
-    <span className={"frPlayerPortrait is-" + size + " " + className} data-frame={frame} title={playerName}>
-      {account && launcherAvatar(avatar) && <img src={launcherAvatar(avatar)} alt="" draggable={false} />}
-      {(previewFrame || frame !== STARTER_FRAME) && <PixelAtlasTile index={FRAMES.find(item => item.id === frame)?.index ?? FRAMES[0].index}
-        className="frPortraitFrameArt" />}
-    </span>
-  );
+export function PublicPortrait({ player, size = "tiny" }: {player: PublicFace; size?: PortraitProps["size"]}) {
+  return <IdentityPortrait avatarId={player.avatar_id} avatarUrl={player.avatar_url} frame={player.frame_id} size={size} />;
+}
+
+export function PlayerPortrait({ size, className, previewFrame, previewAvatar }: PortraitProps) {
+  const avatar = useGameStore(state => state.avatar);
+  const account = useProfileCosmetics(state => state.userId);
+  const selectedFrame = useProfileCosmetics(state => state.frame);
+  const selectedAvatar = useProfileCosmetics(state => state.avatar);
+  return <IdentityPortrait size={size} className={className} avatarId={previewAvatar ?? selectedAvatar}
+    frame={previewFrame ?? selectedFrame} avatarUrl={account ? launcherAvatar(avatar) : null} />;
 }
 
 export function PlayerIdentityChip({ compact = false }: { compact?: boolean }) {

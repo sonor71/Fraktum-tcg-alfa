@@ -5,12 +5,16 @@ import type { CSSProperties } from "react";
 import type { CardInstance, PlayerState } from "../../game/core/types";
 import { BonusSlots } from "./BonusSlots";
 import { StatusBar } from "./StatusBar";
-import { PlayerPortrait } from "../../features/PlayerIdentity";
+import { MatchPlayerProfile } from "../../features/SocialPanels";
+import { IdentityPortrait, PlayerPortrait } from "../../features/PlayerIdentity";
+
+export type HeroIdentity = { id: string; avatar?: string; avatarId?: string | null; frameId?: string | null; rank?: string };
 
 type HeroPanelProps = {
   player: PlayerState;
   label: string;
   alignment?: "left" | "right";
+  identity?: HeroIdentity | null;
 };
 
 type HeroDefinitionMeta = CardInstance["definition"] & {
@@ -99,7 +103,7 @@ function getActiveHeroEffectLabel(id: string): string {
   return labels[id] || id.replaceAll("_", " ").toUpperCase();
 }
 
-export function HeroPanel({ player, label, alignment = "left" }: HeroPanelProps) {
+export function HeroPanel({ player, label, alignment = "left", identity }: HeroPanelProps) {
   const hpMax = Math.max(1, player.maxHp);
   const hp = clamp(player.hp, 0, hpMax);
   const hpPct = percent(hp, hpMax);
@@ -149,8 +153,11 @@ export function HeroPanel({ player, label, alignment = "left" }: HeroPanelProps)
       <header className="matchHeroIdentity">
         {player.id === "player" ? <PlayerPortrait size="tiny" className="frMatchPlayerAvatar" /> : null}
         <div className="matchHeroIdentityText">
-          <span className="matchHeroRank">{player.id === "player" ? <RankBadge /> : getHeroSubtitle(player)}</span>
-          <h2>{label}</h2>
+          <span className="matchHeroRank">{player.id === "player" ? <RankBadge /> : identity?.rank ? <RankBadge rank={identity.rank} /> : getHeroSubtitle(player)}</span>
+          {identity ? <MatchPlayerProfile id={identity.id}>
+            <IdentityPortrait size="tiny" avatarUrl={identity.avatar} avatarId={identity.avatarId} frame={identity.frameId} />
+            <strong>{label}</strong>
+          </MatchPlayerProfile> : <h2>{label}</h2>}
           <small>{heroTitle}</small>
         </div>
 

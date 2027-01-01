@@ -1,3 +1,5 @@
+import { cardBackSource, fallbackCardBack } from "../../features/cosmeticAssets";
+import { useProfileCosmetics } from "../../features/profileCosmetics";
 import {
   useCallback,
   useEffect,
@@ -46,6 +48,7 @@ function priceLabel(card: CardPassportData) {
 export function CardPassportHost() {
   const ownedCards = useGameStore((state) => state.ownedCards);
   const [card, setCard] = useState<CardPassportData | null>(null);
+  const equippedBack = useProfileCosmetics(state => state.back);
   const [action, setAction] = useState<Pick<OpenPassportDetail, "actionLabel" | "actionDisabledReason" | "onAction"> | null>(null);
   const [rotationY, setRotationY] = useState(0);
   const [rotationX, setRotationX] = useState(0);
@@ -86,7 +89,7 @@ export function CardPassportHost() {
         event.stopPropagation();
         return;
       }
-      if (event.target.closest(".fraktumPassportOverlay")) return;
+      if (event.target.closest(".fraktumPassportOverlay, [data-player-profile-link]")) return;
 
       const resolved = resolvePassportFromElement(event.target, ownedCards);
       if (!resolved) return;
@@ -285,7 +288,7 @@ export function CardPassportHost() {
                 </div>
 
                 <div className="fraktumPassport__face fraktumPassport__face--back">
-                  <PassportArtwork src={card.backImage} alt="Рубашка карты" />
+                  <PassportArtwork src={cardBackSource(card.backId ?? equippedBack)} alt="Рубашка карты" onError={fallbackCardBack} />
                 </div>
               </div>
             </div>

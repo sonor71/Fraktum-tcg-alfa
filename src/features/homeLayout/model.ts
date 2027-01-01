@@ -3,7 +3,8 @@ import { screenElements, type Screen } from "./screens";
 export const homeElements = {
   heading: "Заголовок и профиль", play: "Арена", inventory: "Инвентарь",
   market: "Маркет", shop: "Магазин", clubs: "Клубы", profile: "Профиль",
-  settings: "Настройки", pass: "FRAKTUM PASS", news: "Новости",
+  settings: "Настройки", pass: "FRAKTUM PASS", news: "Новости (старый макет)",
+  "ui-news-v2": "Новости", "ui-social-ranking": "Рейтинг", "ui-social-friends": "Друзья",
 } as const;
 
 export type HomeElementId = keyof typeof homeElements;

@@ -1,11 +1,10 @@
+import { CardBack } from "../CardBack";
 import { useLayoutEffect, useRef } from "react";
 import type { CardRarity, OwnedCard } from "../../game/types";
 import { PackCardArt } from "./PackCardArt";
 import { isFoilFace } from "../cardEffects/sprites";
 import { ArchaicBurst, RarityBurst } from "./RarityBurst";
 import { PACK_RETURN_MS, type PackOpeningPhase } from "./types";
-
-const CARD_BACK_SRC = "/cards/card-back.png";
 
 const RARITY_TITLE: Record<CardRarity, string> = {
   common: "ОБЫЧНАЯ",
@@ -79,7 +78,7 @@ export function CardRevealStage({
         <div ref={frame} className="hpo-revealCardFrame" data-hpo-no-advance>
           <div className="hpo-revealCardInner">
             <div className="hpo-revealCardFace hpo-revealCardBack">
-              <img src={CARD_BACK_SRC} alt="Рубашка карты" draggable={false} />
+              <CardBack alt="Рубашка карты" />
             </div>
             <div className="hpo-revealCardFace hpo-revealCardFront">
               <PackCardArt card={card} />

@@ -11,7 +11,7 @@ import { DeckPile } from "./DeckPile";
 import { DiscardPile } from "./DiscardPile";
 import { EnemyHandView } from "./EnemyHandView";
 import { HandView } from "./HandView";
-import { HeroPanel } from "./HeroPanel";
+import { HeroPanel, type HeroIdentity } from "./HeroPanel";
 import { MatchFxLayer, type MatchFxEvent } from "./MatchFxLayer";
 import { CardTravelLayer, type CardTravelEvent } from "./CardTravelLayer";
 import type { MatchRewardResult } from "../../useGameStore";
@@ -53,6 +53,7 @@ type MatchBoardProps = {
   matchMode?: "ai" | "online" | string;
   opponentName?: string | null;
   opponentRankLabel?: string | null;
+  opponentCosmetics?: (HeroIdentity & { backId?: string }) | null;
   turnAnnouncement?: MatchTurnAnnouncement | null;
   roulettePresentation?: MatchRoulettePresentation | null;
   interactionLocked?: boolean;
@@ -189,6 +190,7 @@ export function MatchBoard({
   matchMode = "ai",
   opponentName = null,
   opponentRankLabel = null,
+  opponentCosmetics,
   turnAnnouncement = null,
   roulettePresentation = null,
   interactionLocked = false,
@@ -379,7 +381,7 @@ export function MatchBoard({
 
       <section className="matchEnemyArc" aria-label="Enemy hand area">
         <div className="matchEnemyArcLine" aria-hidden="true" />
-        <EnemyHandView count={state.enemy.hand.length} />
+        <EnemyHandView count={state.enemy.hand.length} backId={opponentCosmetics?.backId} />
       </section>
 
       <aside className="matchSideColumn matchPlayerZone" aria-label="Player character zone" data-tutorial-id="player-hero">
@@ -387,7 +389,7 @@ export function MatchBoard({
       </aside>
 
       <aside className="matchSideColumn matchEnemyZone" aria-label="Enemy character zone" data-tutorial-id="enemy-hero">
-        <HeroPanel player={state.enemy} label={enemyName} alignment="right" />
+        <HeroPanel player={state.enemy} label={enemyName} alignment="right" identity={opponentCosmetics} />
       </aside>
 
       <main className="matchFieldZone" aria-label="Central battlefield">
@@ -399,6 +401,7 @@ export function MatchBoard({
               <BoardSlot
                 card={card}
                 side="enemy"
+                backId={opponentCosmetics?.backId ?? "default-back"}
                 index={index}
                 key={`enemy-${index}`}
                 valid={false}
@@ -443,7 +446,7 @@ export function MatchBoard({
       </section>
 
       <section className="matchEnemyPiles" aria-label="Enemy piles">
-        <DeckPile count={state.enemy.deck.length} owner="enemy" />
+        <DeckPile count={state.enemy.deck.length} owner="enemy" backId={opponentCosmetics?.backId} />
         <DiscardPile cards={state.enemy.discard} owner="enemy" />
       </section>
 
@@ -482,7 +485,7 @@ export function MatchBoard({
 
       <MatchFxLayer events={fxEvents} />
       <CardTravelLayer events={cardTravelEvents} />
-      <TacticalRevealLayer events={tacticalRevealEvents} onDismiss={onTacticalRevealDismiss} />
+      <TacticalRevealLayer opponentBack={opponentCosmetics?.backId} events={tacticalRevealEvents} onDismiss={onTacticalRevealDismiss} />
 
       {aiThinking ? (
         <div className="matchAiThinkingVeil" aria-hidden="true">

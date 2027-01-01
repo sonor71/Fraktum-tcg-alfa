@@ -5,8 +5,8 @@ import { createRequire } from "node:module";
 const require = createRequire(process.env.SCENE_RUNNER_DIR ? process.env.SCENE_RUNNER_DIR + "/package.json" : import.meta.url);
 const { chromium } = require("playwright");
 
-const base = "http://127.0.0.1:4175";
-const evidence = "ui-scene-evidence";
+const base = process.env.VISUAL_QA_URL ?? "http://127.0.0.1:4175";
+const evidence = process.env.VISUAL_QA_EVIDENCE ?? "ui-scene-evidence";
 await mkdir(evidence, { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const failures = [];
@@ -85,14 +85,15 @@ async function testViewport(width,height) {
         assert.equal(await face.locator("img").evaluate(el=>getComputedStyle(el).objectFit),"contain");
         assert.equal(await face.locator("img").evaluate(el=>getComputedStyle(el).imageRendering),"pixelated");
       }
-      assert.equal(await front.locator(".fraktumPassport__foil").count(),foil?1:0);
-      if(foil) assert.notEqual(await front.locator(".fraktumPassport__foil").evaluate(el=>getComputedStyle(el).maskImage),"none");
+      const shimmer = front.locator('[data-strip="foil_shimmer.png"]');
+      assert.equal(await shimmer.count(),foil?1:0);
+      if (foil) assert.notEqual(await shimmer.evaluate(el=>getComputedStyle(el.parentElement).maskImage),"none");
       const box=await stage.boundingBox(), zone=await dialog.locator(".fraktumPassport__cardZone").boundingBox();
       assert(box && zone && box.height > zone.height*.70, "card does not fill the card zone");
       assert(Math.abs(box.width/box.height-29/40)<.03, "card stage aspect ratio changed");
       await page.waitForTimeout(700);
       if (foil) {
-        await front.locator(".fraktumPassport__foil").evaluate(el=>{
+        await shimmer.evaluate(el=>{
           for(const animation of el.getAnimations()){animation.pause();animation.currentTime=2250;}
         });
         await ready(page);
@@ -116,7 +117,7 @@ async function testViewport(width,height) {
     await go(page,"/profile",".frAppearancePanel");
     const panel=page.locator(".frAppearancePanel");
     const avatar=panel.getByRole("button",{name:"Аватар 03",exact:true});
-    assert.equal(await avatar.isDisabled(),true);
+    assert.equal(await avatar.locator("..").getAttribute("data-locked"),"true");
     assert.equal(await panel.locator(".frPlayerPortrait > img").count(),0);
     assert.equal(await panel.locator(".frAppearanceGrid").count(),1);
     await panel.getByRole("tab",{name:"РАМКИ"}).click();
@@ -124,12 +125,15 @@ async function testViewport(width,height) {
     const frame=panel.getByRole("button",{name:"Рамка 05",exact:true});
     await frame.click();
     assert.equal(await frame.getAttribute("aria-pressed"),"false");
-    assert.equal(await panel.locator(".frPlayerPortrait").getAttribute("data-frame"),"pixel-frame-05");
+    const preview=page.getByRole("dialog",{name:"Рамка 05"});
+    assert.equal(await preview.locator(".frPlayerPortrait").getAttribute("data-frame"),"pixel-frame-05");
+    assert.equal(await panel.locator(".frAppearancePreview .frPlayerPortrait").getAttribute("data-frame"),"pixel-frame-01");
     await shot(page,tag+"-profile-frames",width===390);
+    await preview.getByRole("button",{name:"ЗАКРЫТЬ"}).click();
     await page.reload();
     await panel.waitFor();
-    assert.equal(await avatar.isDisabled(),true);
-    assert.equal(await panel.locator(".frPlayerPortrait").getAttribute("data-frame"),"pixel-frame-01");
+    assert.equal(await avatar.locator("..").getAttribute("data-locked"),"true");
+    assert.equal(await panel.locator(".frAppearancePreview .frPlayerPortrait").getAttribute("data-frame"),"pixel-frame-01");
     assert.equal(await page.locator(".frProfileBannerSettings").count(),0);
     assert.equal(await panel.locator("input[type=file]").count(),0);
     await shot(page,tag+"-profile-avatars",width===390);

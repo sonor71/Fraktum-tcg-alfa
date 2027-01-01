@@ -1,3 +1,4 @@
+import { CardBack } from "../components/CardBack";
 import FoilCardImage from "../components/cardEffects/FoilCardImage";
 import { isFoilFace } from "../components/cardEffects/sprites";
 import { useLayoutRoot, useLayoutSurface } from "../features/homeLayout/surface";
@@ -109,7 +110,7 @@ function PackSprite({ packId, scale = 2 }: { packId: string; scale?: number }) {
 
 function rewardIcon(reward: Reward, scale = 2) {
   if (reward.kind === "pack") return <PackSprite packId={reward.packId} scale={scale} />;
-  if (reward.kind === "card") return <img className="fpRewardCardBack" src="/cards/card-back.png" alt="" draggable={false}
+  if (reward.kind === "card") return <CardBack className="fpRewardCardBack"
     style={{ width: 58 * scale, height: 80 * scale }} />;
   if (reward.kind === "chest") return <Sprite name="chest" scale={scale} />;
   if (reward.kind === "premium") return <Sprite name="coin" scale={scale + .15} className="fpPremiumCoin" />;

@@ -1,3 +1,4 @@
+import { CardBack } from "../CardBack";
 import { useEffect, useState, type CSSProperties } from "react";
 import type { PackOpeningPhase } from "./types";
 
@@ -65,7 +66,7 @@ export function PackShell({
         <span className="hpo-packCutLine" aria-hidden="true" />
         <span className="hpo-packFlash" aria-hidden="true" />
         {phase === "opening" && <span className="hpo-emergingCards" aria-hidden="true">
-          {Array.from({ length: cardCount }, (_, index) => <img key={index} alt="" src="/cards/card-back.png"
+          {Array.from({ length: cardCount }, (_, index) => <CardBack key={index} alt=""
             style={{ "--hpo-fan": index - (cardCount - 1) / 2 } as CSSProperties} />)}
         </span>}
         <span className="hpo-packFragments" aria-hidden="true">

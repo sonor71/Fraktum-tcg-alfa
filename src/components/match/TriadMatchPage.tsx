@@ -1,3 +1,4 @@
+import { CardBack } from "../CardBack";
 import FoilCardImage from "../cardEffects/FoilCardImage";
 import { isFoilFace } from "../cardEffects/sprites";
 import { PixelIcon } from "../../ui/PixelIcon";
@@ -23,7 +24,9 @@ import {
   subscribeTriadRoom, type TriadEvent, type TriadRoom,
 } from "../../services/triadRooms";
 import { TriadPixelFxLayer, buildTriadVisualEvents, type TriadVisualEvent } from "./TriadPixelFxLayer";
-import { PlayerPortrait } from "../../features/PlayerIdentity";
+import { IdentityPortrait, PlayerPortrait } from "../../features/PlayerIdentity";
+import { MatchPlayerProfile } from "../../features/SocialPanels";
+import { socialRequest, type PublicFace } from "../../features/socialApi";
 import "./triad-arena.css";
 
 const cardBack = "/cards/card-back.png";
@@ -72,8 +75,8 @@ function Slot({ card, selected, disabled, onClick, label, vfxAnchor }: {
     </button>
   );
 }
-function BackHand({ cards, revealed, flipped, onFlip }: {
-  cards: TriadCard[]; revealed: boolean; flipped: string[]; onFlip: (id: string) => void;
+function BackHand({ cards, revealed, flipped, onFlip, backId }: {
+  backId?: string | null; cards: TriadCard[]; revealed: boolean; flipped: string[]; onFlip: (id: string) => void;
 }) {
   return <div className="triad-rival-hand">
     {cards.map((card) => {
@@ -81,7 +84,7 @@ function BackHand({ cards, revealed, flipped, onFlip }: {
       return <button key={card.instanceId} className="triad-back" type="button"
         onClick={() => revealed && onFlip(card.instanceId)} disabled={!revealed}
         title={show ? cardTitle(card) : "Рубашка карты"}>
-        <FoilCardImage foil={show && isFoilFace(card.definition)} draggable={false} src={show ? cardImage(card) : cardBack} alt={show ? cardTitle(card) : "Скрытая карта"} />
+        {show ? <FoilCardImage foil={isFoilFace(card.definition)} draggable={false} src={cardImage(card)} alt={cardTitle(card)} /> : <CardBack backId={backId ?? null} alt="Скрытая карта" />}
       </button>;
     })}
   </div>;
@@ -103,6 +106,16 @@ export default function TriadMatchPage() {
   }), [ownLoadout]);
   const [room, setRoom] = useState<TriadRoom | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
+  const [faces, setFaces] = useState<PublicFace[]>([]);
+  const playerA = room?.player_a, playerB = room?.player_b, playerC = room?.player_c;
+  useEffect(() => {
+    if (!userId || !playerA) return;
+    let active = true;
+    const ids = [playerA, playerB, playerC].filter((id): id is string => Boolean(id));
+    void socialRequest<PublicFace[]>(userId, "faces", { p_ids: ids })
+      .then(result => { if (active) setFaces(result); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [userId, playerA, playerB, playerC]);
   const [roomCode, setRoomCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -311,9 +324,16 @@ export default function TriadMatchPage() {
       </div>
     </div>;
   };
-  const section = (owner: TriadSeat, side: "left" | "right" | "bottom") => (
+  const section = (owner: TriadSeat, side: "left" | "right" | "bottom") => {
+    const id = { a: playerA, b: playerB, c: playerC }[owner];
+    const face = faces.find(player => player.id === id);
+    return (
     <div className={"triad-player-block is-" + side + (match.active === owner ? " is-active" : "")}>
-      <div className="triad-player-title" data-vfx-anchor={"triad-hero-" + owner}>{owner === seat ? <><PlayerPortrait size="tiny" className="frTriadPlayerAvatar" /><RankBadge /></> : null}{match.players[owner].name} <b>HP {match.players[owner].hp}</b>
+      <div className="triad-player-title" data-vfx-anchor={"triad-hero-" + owner}>{owner === seat ? <><PlayerPortrait size="tiny" className="frTriadPlayerAvatar" /><RankBadge />{match.players[owner].name}</> :
+        id ? <MatchPlayerProfile id={id}>
+          <IdentityPortrait size="tiny" avatarUrl={face?.avatar_url} avatarId={face?.avatar_id} frame={face?.frame_id} />
+          {match.players[owner].name}{face && <RankBadge rank={face.rank_id} />}
+        </MatchPlayerProfile> : match.players[owner].name} <b>HP {match.players[owner].hp}</b>
         <b className="triadShieldStat"><PixelIcon icon="shield" />{match.players[owner].shield}</b>
         <b>ПОБЕДЫ {match.players[owner].victories}/{TRIAD_VICTORIES_TO_WIN}</b></div>
       <div className="triadWillStatus">
@@ -321,7 +341,7 @@ export default function TriadMatchPage() {
         <PixelExperienceBar value={owner === seat ? match.players[owner].will : undefined}
           max={match.players[owner].maxWill} label={match.players[owner].name + " · Воля"} concealed={owner !== seat} />
       </div>
-      {owner !== seat ? <BackHand cards={match.players[owner].hand}
+      {owner !== seat ? <BackHand cards={match.players[owner].hand} backId={face?.back_id}
         revealed={oracleSeat === owner} flipped={flipped}
         onFlip={(id) => setFlipped((current) => current.includes(id) || current.length >= revealLimit ? current : [...current, id])} /> : null}
       <div className="triad-player-fields">
@@ -332,7 +352,8 @@ export default function TriadMatchPage() {
       </div>
       {match.players[owner].eliminated && <span className="triad-out">ВЫБЫЛ</span>}
     </div>
-  );
+    );
+  };
 
   return <main className="triad-page">
     <header className="triad-topbar">
@@ -354,7 +375,7 @@ export default function TriadMatchPage() {
       </div>
       <div className="triad-bottom-field">{section(seat, "bottom")}</div>
       <div className="triad-deck-zone">
-        <img src={cardBack} alt="Ваша колода" />
+        <CardBack alt="Ваша колода" />
         <span>КОЛОДА {hero.deck.length}</span>
         {match.rouletteEvent === "BLIND_TOP" && activeTurn && hero.deck.length > 0 &&
           <button type="button" onClick={() => setSelectedId(hero.deck[0].instanceId)}>ВЕРХНЯЯ КАРТА</button>}
@@ -398,10 +419,10 @@ export default function TriadMatchPage() {
           }}
           disabled={!canAct || (match.rouletteEvent === "BLIND_TOP" && hero.hand.some((c) => c.instanceId === card.instanceId))}
           title={match.rouletteEvent === "HIDDEN_HAND" ? "Скрытая карта" : cardTitle(card) + " · " + getWillCostByRarity(card.definition.rarity) + " Воли"}>
-          <FoilCardImage
-            foil={!(match.rouletteEvent === "HIDDEN_HAND" && hero.hand.some((c) => c.instanceId === card.instanceId)) && isFoilFace(card.definition)}
-            src={match.rouletteEvent === "HIDDEN_HAND" && hero.hand.some((c) => c.instanceId === card.instanceId) ? cardBack : cardImage(card)}
-            alt={match.rouletteEvent === "HIDDEN_HAND" ? "Карта скрыта Рулеткой судьбы" : cardTitle(card)} draggable={false} />
+          {match.rouletteEvent === "HIDDEN_HAND" && hero.hand.some(c => c.instanceId === card.instanceId)
+            ? <CardBack alt="Карта скрыта Рулеткой судьбы" />
+            : <FoilCardImage foil={isFoilFace(card.definition)} src={cardImage(card)} alt={cardTitle(card)} draggable={false} />}
+
           <small>{triadEffectiveCost(match, seat, card)}</small>
         </button>)}
       </div>

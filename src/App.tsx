@@ -1,3 +1,5 @@
+import { PublicPlayerPage, RankingPanel } from "./features/SocialPanels";
+import { socialRequest } from "./features/socialApi";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import BackgroundMusic from "./components/BackgroundMusic";
@@ -20,10 +22,10 @@ import Profile from "./screens/Profile";
 import Settings from "./screens/Settings";
 import Shop from "./screens/Shop";
 import SeasonCardsPreview from "./screens/SeasonCardsPreview";
-import { initializeLauncherConnection, isSupabaseConfigured } from "./services/supabaseClient";
+import { initializeLauncherConnection, isSupabaseConfigured, subscribeLauncherAuth } from "./services/supabaseClient";
 import { syncUnifiedFraktumIdentityToGame } from "./services/fraktumCloudSync";
 import Shell from "./ui/shell";
-import { loadProfileCosmetics } from "./features/profileCosmetics";
+import { clearProfileCosmetics, loadProfileCosmetics, useProfileCosmetics } from "./features/profileCosmetics";
 
 const HomeLayoutEditor = lazy(() => import("./features/homeLayout/Editor"));
 
@@ -59,9 +61,22 @@ function LauncherStartup() {
         if (identity) return loadProfileCosmetics(identity.userId);
       }).catch(() => undefined);
     };
+    const unsubscribe = subscribeLauncherAuth(user => { if (!user) clearProfileCosmetics(); });
     window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
+    return () => { unsubscribe(); window.removeEventListener("focus", refresh); };
   }, [status]);
+
+  const socialUser = useProfileCosmetics(state => state.userId);
+  useEffect(() => {
+    if (status !== "ready" || !socialUser) return;
+    const heartbeat = () => {
+      if (!document.hidden) void socialRequest(socialUser, "presence").catch(() => undefined);
+    };
+    heartbeat();
+    const timer = window.setInterval(heartbeat, 45_000);
+    document.addEventListener("visibilitychange", heartbeat);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", heartbeat); };
+  }, [status, socialUser]);
 
   if (status !== "ready") return (
     <main className="matchPage onlineMatchmakingPage">
@@ -100,6 +115,8 @@ function LauncherStartup() {
           <Route path="/shop" element={<PublishedScreen screen="shop"><Shop /></PublishedScreen>} />
           <Route path="/clubs" element={<Clubs />} />
           <Route path="/pack" element={<PublishedScreen screen="pack"><PackOpen /></PublishedScreen>} />
+          <Route path="/ranking" element={<RankingPanel full />} />
+          <Route path="/player/:playerId" element={<PublicPlayerPage />} />
           <Route path="/profile" element={<PublishedScreen screen="profile"><Profile /></PublishedScreen>} />
           <Route path="/settings" element={<PublishedScreen screen="settings"><Settings /></PublishedScreen>} />
           <Route path="/match/triad/:mode" element={<TriadMatchPage />} />

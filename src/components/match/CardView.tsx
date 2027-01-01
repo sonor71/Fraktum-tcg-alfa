@@ -1,3 +1,4 @@
+import { CardBack } from "../CardBack";
 import FoilCardImage from "../cardEffects/FoilCardImage";
 import { isFoilFace } from "../cardEffects/sprites";
 import type { CSSProperties } from "react";
@@ -13,6 +14,7 @@ type CardViewProps = {
   size?: "hand" | "board" | "pile";
   dragging?: boolean;
   faceDown?: boolean;
+  backId?: string;
   effectiveCost?: number;
   blockedReason?: string | null;
 };
@@ -79,6 +81,7 @@ export function CardView({
   size = "hand",
   dragging = false,
   faceDown = false,
+  backId,
   effectiveCost,
   blockedReason,
 }: CardViewProps) {
@@ -128,6 +131,7 @@ export function CardView({
       disabled={disabled}
       title={faceDown ? "Hidden card" : `${title}${readableDescription}. Стоимость сейчас: ${cost} Воли${modifiedCost ? ` (обычная ${printedCost})` : ""}.${blockedReason ? ` Нельзя сыграть: ${blockedReason}.` : ""}`}
       data-card-id={card.instanceId}
+      data-card-back-id={backId}
       data-card-base-id={faceDown ? undefined : card.baseId}
       data-card-title={faceDown ? "Hidden card" : title}
       data-card-cost={faceDown ? undefined : cost}
@@ -136,7 +140,8 @@ export function CardView({
       data-card-hp={faceDown ? undefined : hasHp ? currentHp : undefined}
       aria-label={faceDown ? "Hidden card" : `${title}. ${modifiedCost ? `Цена сейчас ${cost}, обычная цена ${printedCost}` : `Стоимость ${cost}`} Воли${hasHp ? `. HP ${hpLabel}` : ""}${blockedReason ? `. Недоступно: ${blockedReason}` : ""}`}
     >
-      <FoilCardImage foil={!faceDown && (isFoilFace(card) || isFoilFace(card.definition))} className="matchCardImage" src={faceDown ? "/cards/card-back.png" : image} alt={faceDown ? "Hidden card" : title} draggable={false} />
+      {faceDown ? <CardBack backId={backId} className="matchCardImage" alt="Скрытая карта" /> :
+        <FoilCardImage foil={isFoilFace(card) || isFoilFace(card.definition)} className="matchCardImage" src={image} alt={title} draggable={false} />}
 
       {!faceDown ? (
         <span className={`matchCardBadge is-cost${modifiedCost ? " is-modified-cost" : ""}`} aria-hidden="true" title={modifiedCost ? `Цена хода: ${cost}; базовая: ${printedCost}` : `Стоимость: ${cost}`}>

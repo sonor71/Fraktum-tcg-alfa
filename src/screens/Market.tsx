@@ -97,7 +97,7 @@ export default function Market() {
   }
 
   return <section ref={layoutRoot} data-layout-root className="marketRoot">
-    <header data-layout-id="hero" className="marketHero">
+    <header data-layout-id="header" className="marketHero">
       <div>
         <h1>Маркет игроков</h1>
         <p>Покупка и продажа карт за Premium между игроками.</p>

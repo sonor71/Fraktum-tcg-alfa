@@ -31,7 +31,7 @@ const player = await signup("player");
 for (const { session } of [admin, player]) assert.match(session.user.id, /^[0-9a-f-]{36}$/);
 sql(`
   create table if not exists public.profiles(id uuid primary key, display_name text, username text, avatar_url text);
-  grant select on public.profiles to authenticated;
+  grant select(id,display_name,username,avatar_url) on public.profiles to authenticated;
   insert into public.profiles (id, display_name, username) values
     ('${admin.session.user.id}', 'Layout admin', 'qa_admin'), ('${player.session.user.id}', 'Layout player', 'qa_player');
   insert into fraktum_home_private.admins values ('${admin.session.user.id}');
@@ -290,6 +290,14 @@ try {
       await expect(status).toHaveText("Изображение загружено");
     }
     if (screen === "shop") {
+      const tabs = page.getByRole("navigation", { name: "Раздел магазина" });
+      await button("Предпросмотр").click();
+      await tabs.getByRole("button", { name: "КОСМЕТИКА" }).click();
+      await expect(page).toHaveURL(/[?&]screen=shop(?:&|$)/);
+      await expect(page.locator('[data-layout-id="ui-cosmetics-shop"]')).toBeVisible();
+      await tabs.getByRole("button", { name: "ПАКИ", exact: true }).click();
+      await expect(page.locator('[data-layout-id="packs"]')).toBeVisible();
+      await button("Продолжить правки").click();
       const shopIds = [
         "ui-div-shopgrid.shop-pack-egypt", "tx-border-ui-div-shopgrid.shop-pack-egypt",
         "ui-key.shop-pack-egypt.div-packleft.div-packart.img-packartimg",

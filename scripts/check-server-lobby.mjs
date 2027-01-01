@@ -108,6 +108,7 @@ try {
   await page.goto(base);
   await chat.getByRole("button",{name:"Соперник",exact:true}).first().click();
   await chat.getByRole("button",{name:"Удалить из друзей"}).click();
+  await chat.getByRole("button",{name:"Подтвердить удаление"}).click();
   await expect(chat.getByText("Удалено из друзей",{exact:true})).toBeVisible();
   await chat.getByRole("button",{name:"Пригласить 1 на 1"}).click();
   await expect(page).toHaveURL(new RegExp("hostRoom=" + room.id));

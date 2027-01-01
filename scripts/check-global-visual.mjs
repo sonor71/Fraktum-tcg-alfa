@@ -127,11 +127,12 @@ try {
         assert.equal(await page.locator(".pixelExperienceBar").getAttribute("aria-valuenow"), "40");
         await page.getByRole("tab", { name: "РАМКИ" }).click();
         await page.getByRole("button", { name: "Рамка 05", exact: true }).click();
-        assert.equal(await page.locator(".frAppearancePreview .frPlayerPortrait").getAttribute("data-frame"), "pixel-frame-05");
+        const preview = page.getByRole("dialog", { name: "Рамка 05" });
+        assert.equal(await preview.locator(".frPlayerPortrait").getAttribute("data-frame"), "pixel-frame-05");
         assert.equal(await hero.locator(".frPlayerPortrait").getAttribute("data-frame"), "pixel-frame-01");
-        assert(await page.getByRole("status").getByText(/Рамка ещё не получена/).isVisible());
-        await page.locator(".frAppearancePanel").scrollIntoViewIfNeeded();
+        assert(await preview.getByText(/Цена и наличие уточняются/).isVisible());
         await screenshot("profile-locked");
+        await preview.getByRole("button", { name: "ЗАКРЫТЬ" }).click();
         await page.locator(".frProfileHero").scrollIntoViewIfNeeded();
       }
       if (path === "pass") {

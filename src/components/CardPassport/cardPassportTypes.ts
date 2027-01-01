@@ -22,6 +22,7 @@ export interface CardPassportData {
   name: string;
   frontImage: string;
   backImage: string;
+  backId?: string;
   element: PassportElement;
   elementLabel: string;
   kind: PassportKind;
@@ -42,6 +43,7 @@ export interface OpenPassportDetail {
   instanceId?: string;
   isFoil?: boolean;
   frontImage?: string;
+  backId?: string;
   code?: string;
   onlinePrice?: number | null;
   effectiveWillCost?: number;

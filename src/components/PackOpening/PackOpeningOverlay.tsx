@@ -1,3 +1,4 @@
+import { CardBack } from "../CardBack";
 import { useLayoutRoot } from "../../features/homeLayout/surface";
 import {
   useCallback,
@@ -260,7 +261,7 @@ export function PackOpeningOverlay({
                 aria-label={revealed ? card.title : `Раскрыть карту ${index + 1}`}
                 onClick={() => dispatch({ type: "SELECT_CARD", index, totalCards: cards.length })}>
                 <span data-pack-slot={index} className={`hpo-trayArtwork${returning ? " is-arriving" : ""}`}>
-                  {revealed ? <PackCardArt card={card} /> : <img src="/cards/card-back.png" alt="" draggable={false} />}
+                  {revealed ? <PackCardArt card={card} /> : <CardBack />}
                 </span>
               </button>;
             })}
