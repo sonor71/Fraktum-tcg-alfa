@@ -1,3 +1,4 @@
+import { useActiveDeck } from "../../features/activeDeck";
 import { isFoilFace } from "../cardEffects/sprites";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -433,8 +434,7 @@ export default function MatchPage() {
   const isOnlineMode = matchMode === "online";
   const tutorialRequested = !isOnlineMode && new URLSearchParams(location.search).get("tutorial") === "1";
   const applyMatchResultToProgress = useGameStore((store) => store.applyMatchResultToProgress);
-  const ownedCards = useGameStore((store) => store.ownedCards);
-  const deckIds = useGameStore((store) => store.deckIds);
+  const { ownedCards, deckIds } = useActiveDeck();
   const willUpgrades = useGameStore((store) => store.willUpgrades);
   const playerName = useGameStore((store) => store.playerName);
   const avatar = useGameStore((store) => store.avatar);
@@ -1482,7 +1482,7 @@ export default function MatchPage() {
 
     onlineActionUnsubscribe.current = subscribeToOnlineMatchActions(
       onlineRoom.id,
-      (_event: OnlineMatchActionEvent) => {
+      () => {
         // Realtime notifications can arrive out of order. Re-read the durable
         // event log and replay it in sequence, so roulette spin/reveal/confirm
         // cannot reach the reducer before the preceding event.

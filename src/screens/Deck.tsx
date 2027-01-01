@@ -1,3 +1,4 @@
+import { ServerDeckEditor } from "../features/ServerDeckEditor";
 import FoilCardImage from "../components/cardEffects/FoilCardImage";
 import { useLayoutRoot } from "../features/homeLayout/surface";
 import { DeckWillUpgradePanel } from "../components/match/DeckWillUpgradePanel";
@@ -470,8 +471,9 @@ export default function Deck() {
         </div>
 
         <div data-layout-id="actions" className="deckLeftButtons">
+          <ServerDeckEditor />
           <button className="deckBtn" onClick={save}>
-            СОХРАНИТЬ
+            СОХРАНИТЬ ЛОКАЛЬНО
           </button>
           <button className="deckBtn" onClick={autoBuild}>
             СОБРАТЬ ИЗ<br />ЛУЧШИХ КАРТ

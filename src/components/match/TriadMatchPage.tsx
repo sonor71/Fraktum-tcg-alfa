@@ -1,3 +1,4 @@
+import { useActiveDeck } from "../../features/activeDeck";
 import { CardBack } from "../CardBack";
 import FoilCardImage from "../cardEffects/FoilCardImage";
 import { isFoilFace } from "../cardEffects/sprites";
@@ -63,12 +64,14 @@ function namesForSeats(state: TriadState) {
 const cardTitle = (card: TriadCard) => card.definition.ruTitle || card.definition.title;
 const cardImage = (card: TriadCard) => card.definition.image || cardBack;
 
-function Slot({ card, selected, disabled, onClick, label, vfxAnchor }: {
+function Slot({ card, selected, disabled, onClick, label, vfxAnchor, backId }: {
+  backId?: string;
   card: TriadCard | null; selected?: boolean; disabled?: boolean; onClick?: () => void; label: string; vfxAnchor?: string;
 }) {
   return (
     <button type="button" className={"triad-slot" + (selected ? " is-ready" : "") + (card ? " is-filled" : "")}
-      onClick={onClick} disabled={disabled} data-vfx-anchor={vfxAnchor} title={card ? cardTitle(card) + " · HP " + card.hp : label}>
+      onClick={onClick} disabled={disabled} data-vfx-anchor={vfxAnchor} data-card-base-id={card?.definition.id} data-card-back-id={backId}
+      data-card-foil={card && isFoilFace(card.definition)} title={card ? cardTitle(card) + " · HP " + card.hp : label}>
       {card ? <><FoilCardImage foil={isFoilFace(card.definition)} src={cardImage(card)} alt={cardTitle(card)} draggable={false} />
         {card.definition.health > 0 ? <span className="triad-slot-hp">{card.hp}/{card.definition.health} HP</span> : null}</> :
         <span className="triad-slot-empty">✧</span>}
@@ -83,6 +86,8 @@ function BackHand({ cards, revealed, flipped, onFlip, backId }: {
       const show = revealed && flipped.includes(card.instanceId);
       return <button key={card.instanceId} className="triad-back" type="button"
         onClick={() => revealed && onFlip(card.instanceId)} disabled={!revealed}
+        data-card-base-id={show ? card.definition.id : undefined} data-card-back-id={backId ?? "default-back"}
+        data-card-foil={show ? isFoilFace(card.definition) : undefined}
         title={show ? cardTitle(card) : "Рубашка карты"}>
         {show ? <FoilCardImage foil={isFoilFace(card.definition)} draggable={false} src={cardImage(card)} alt={cardTitle(card)} /> : <CardBack backId={backId ?? null} alt="Скрытая карта" />}
       </button>;
@@ -94,8 +99,7 @@ export default function TriadMatchPage() {
   const { mode } = useParams<{ mode?: string }>();
   const privateMode = mode === "private";
   const navigate = useNavigate();
-  const ownedCards = useGameStore((s) => s.ownedCards);
-  const deckIds = useGameStore((s) => s.deckIds);
+  const { ownedCards, deckIds } = useActiveDeck();
   const playerName = useGameStore((s) => s.playerName);
   const willUpgrades = useGameStore((s) => s.willUpgrades);
   const willStats = useMemo(() => getWillStatsFromUpgrades(willUpgrades), [willUpgrades]);
@@ -293,6 +297,8 @@ export default function TriadMatchPage() {
   const canAct = !busy && activeTurn && match.phase === "main";
   const displayField = (owner: TriadSeat, lane: TriadLane, label: string, allowPlay: boolean) => {
     const p = match.players[owner];
+    const ownerId = { a: playerA, b: playerB, c: playerC }[owner];
+    const backId = owner === seat ? undefined : faces.find(player => player.id === ownerId)?.back_id ?? "default-back";
     const slots = lane === "support" ? p.support : p.lanes[lane];
     return <div className={"triad-field-line" + (allowPlay ? " is-mine" : "")} key={owner + "-" + lane}>
       <span className="triad-field-label">{label}</span>
@@ -304,7 +310,7 @@ export default function TriadMatchPage() {
         const regularTarget = Boolean(allowPlay && selected && !["healing", "clean_sheet"].includes(selected.definition.id) &&
           triadCanPlay(match, seat, selected, lane, slot));
         const permitted = healingTarget || regularTarget;
-        return <Slot key={slot} card={card} label={label + " " + (slot + 1)}
+        return <Slot key={slot} card={card} backId={backId} label={label + " " + (slot + 1)}
           vfxAnchor={"triad-slot-" + owner + "-" + lane + "-" + slot}
           selected={permitted} disabled={!permitted}
           onClick={() => {
@@ -381,7 +387,7 @@ export default function TriadMatchPage() {
           <button type="button" onClick={() => setSelectedId(hero.deck[0].instanceId)}>ВЕРХНЯЯ КАРТА</button>}
       </div>
       <div className="triad-discard-zone">
-        <FoilCardImage foil={isFoilFace(hero.discard.at(-1)?.definition)} src={hero.discard.length ? cardImage(hero.discard[hero.discard.length - 1]) : cardBack} alt="Сброс" />
+        {hero.discard.length ? <FoilCardImage foil={isFoilFace(hero.discard.at(-1)?.definition)} src={cardImage(hero.discard[hero.discard.length - 1])} alt="Сброс" /> : <CardBack alt="Сброс" />}
         <span>СБРОС {hero.discard.length}</span>
       </div>
       <div className="triad-controls">

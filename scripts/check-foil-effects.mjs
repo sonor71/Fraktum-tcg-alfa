@@ -60,7 +60,7 @@ async function checkSummaryContour(showcase) {
   }
 }
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
   const errors = [];

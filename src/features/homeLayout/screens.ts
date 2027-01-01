@@ -20,7 +20,7 @@ export function isScreen(key: string): key is Screen {
 export const screenElements: Record<Exclude<Screen, "home">, Record<string, string>> = {
   arena: { header: "Заголовок арены", practice: "Тренировка", online: "Онлайн-дуэль", triad: "Триада против ИИ", friends: "Приватная Триада" },
   profile: { hero: "Паспорт игрока", tabs: "Вкладки профиля", identity: "Настройки игрока", appearance: "Оформление", showcase: "Витрина", achievements: "Достижения", public: "Карточка игрока" },
-  inventory: { header: "Заголовок и переходы", tabs: "Вкладки", filters: "Поиск и фильтры", cards: "Карты", craft: "Крафт", items: "Паки и предметы" },
+  inventory: { header: "Заголовок и переходы", tabs: "Вкладки", filters: "Поиск и фильтры", cards: "Карты", craft: "Крафт", items: "Паки и предметы", "inventory-cosmetics": "Косметика" },
   collection: { header: "Заголовок", filters: "Фильтры", cards: "Каталог карт", details: "Сведения о карте" },
   deck: { loadout: "Персонаж", boosts: "Усиления", actions: "Управление колодой", pool: "Доступные карты", slots: "Слоты колоды", will: "Очки Воли" },
   pass: { header: "Заголовок и баланс", progress: "Прогресс", rail: "Линия наград", reward: "Описание награды", discs: "Пластинки" },

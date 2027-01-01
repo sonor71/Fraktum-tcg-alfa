@@ -42,6 +42,10 @@ export function useLayoutRoot() {
         if (owner) textureOwners.add(owner);
       }
       const nodes = new Map(scanTree(host, textureOwners).map(node => [node.id, node]));
+      // Published coordinates from earlier menu layouts must not move or scale grid cells.
+      // Keep other screens and decorations editable and retain the original layout document.
+      const fixed = host.querySelector(".coreMenuRightColumn");
+      const inMenuGrid = (node: TreeNode) => fixed && (fixed.contains(node.element) || node.element.contains(fixed));
       const origin = host.getBoundingClientRect();
       const zoom = origin.width / (host.offsetWidth || 1) || 1;
       const overlays = new Map<string, HTMLElement>();
@@ -104,7 +108,7 @@ export function useLayoutRoot() {
       const anchored = new Map<string, { el: EditableElement; item: LayoutItem }>();
       for (const [id, item] of Object.entries(scene)) {
         const node = nodes.get(id);
-        if (!node || isPaint(node.kind) || (node.kind === "image" && ("parent" in item || item.fit === "repeat"))) continue;
+        if (!node || inMenuGrid(node) || isPaint(node.kind) || (node.kind === "image" && ("parent" in item || item.fit === "repeat"))) continue;
         const el = node.element;
         const values: Record<string, string> = {
           translate: "parent" in item ? "none" : `${item.x}px ${item.y}px`, rotate: item.rotation + "deg", "transform-origin": "top left",
@@ -147,6 +151,7 @@ export function useLayoutRoot() {
         const item = scene[id];
         const node = nodes.get(id);
         const source = item.source ? nodes.get(item.source) : node;
+        if (node && inMenuGrid(node)) return undefined;
         if (!item.group && !item.asset && !source) return undefined;
         if (item.asset && !images[item.asset] && !selecting) return undefined;
         const el = document.createElement("span");

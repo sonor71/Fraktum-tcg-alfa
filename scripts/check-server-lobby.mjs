@@ -20,7 +20,7 @@ const wantedCard = {id:"peer-card",base_id:"ray_of_creation",title:"Ray of Creat
 let listings = [{...wantedCard,id:"listing-1",seller:other,nickname:"Соперник",price:100}];
 let offers = [];
 let messages = [{id:"1",sender:other,nickname:"Соперник",rank_id:"pro",avatar_url:null,recipient:null,kind:"message",body:"Привет [emote:0]"}];
-const browser = await chromium.launch();
+const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try {
   const page = await browser.newPage({viewport:{width:1440,height:1000}});
   await page.addInitScript(({ me, remote, deck }) => {
@@ -45,10 +45,15 @@ try {
     const method = route.request().method();
     if (name === "profiles") return route.fulfill({ json:[{ id:me, display_name:"QA" }] });
     if (name === "create_friend_match" || name === "online_match_rooms") return route.fulfill({ json:room });
-    if (name === "friends" && method === "GET") return route.fulfill({ json:friends });
-    if (name === "friends" && method === "DELETE") {
-      friends = [];
-      return route.fulfill({ status:204 });
+    if (name === "fraktum_social") {
+      const arg = route.request().postDataJSON();
+      assert.equal(arg.p_expected_user,me);
+      if (arg.p_action === "friends") return route.fulfill({json:friends.map(row=>({id:row.friend_id,relation:"friend",nickname:"Соперник",presence:"online"}))});
+      if (arg.p_action === "remove") friends = [];
+      if (arg.p_action === "request") sent.push({from_id:me,to_id:arg.p_target,status:"pending"});
+      if (arg.p_action === "cosmetics") return route.fulfill({json:{owned:[]}});
+      if (arg.p_action === "leaderboard") return route.fulfill({json:{status:"ready",rows:[]}});
+      return route.fulfill({json:arg.p_action === "faces" ? [] : true});
     }
     if (name === "fraktum_lobby_history") return route.fulfill({json:messages});
     if (name === "fraktum_player_trading") {

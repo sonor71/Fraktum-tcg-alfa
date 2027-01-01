@@ -25,14 +25,22 @@ const catalog = [
   ["launcher-avatar","avatar",0,"Аватар лаунчера"],["default-back","back",0,"Стандартная рубашка"],
   ["pixel-frame-01","frame",0,"Рамка 01"],["energy-core","back",10000,"Энергетическое ядро"],
 ].map(([id,kind,price_kop,label]) => ({id,kind,price_kop,label}));
-const stats = [{player:partner,wins:4,losses:1,games:5,place:1},{player:me,wins:2,losses:1,games:3,place:2}];
+const stats = [{player:partner,wins:4,losses:1,games:5,place:1},{player:me,wins:2,losses:1,games:3,place:2},{player:third,wins:0,losses:0,games:0,place:3}];
 const actions = [];
 let relation = "friend";
 let changedDay = false;
 let testBoundary = false;
 let shopReads = 0;
+let published = false;
+let offline = false;
+let tester = false;
+let blocked = true;
+let purchases = 0;
+let selected = [];
+const owned = ["crimson-dragon","pixel-avatar-01","pixel-frame-02"];
+const serverCards = qaDeck.map((card,n)=>({id:"00000000-0000-4000-8000-"+String(n).padStart(12,"0"),base_id:card.baseId,foil:n===0,serial:"QA-"+n}));
 const errors = [];
-const browser = await chromium.launch();
+const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 const viewport = {width:1920,height:1080};
 await mkdir(evidence,{recursive:true});
 try {
@@ -60,13 +68,30 @@ try {
     if (name === "example.png") return route.fulfill({path:"public/ui/fraktum/menu/news/info2.png",contentType:"image/png"});
     if (name === "profiles") return json([{id:me,display_name:ownFace.nickname,avatar_url:avatarUrl}]);
     if (name === "fraktum_home_current") {
-      const legacy = {x:-3000,y:-3000,width:400,height:250,layer:0,opacity:100,rotation:0};
-      return json({version:1,layout:{schema:1,desktop:{news:legacy},compact:{news:legacy}}});
+      const legacy = {x:-3000,y:-3000,width:400,height:250,layer:0,opacity:100,rotation:45};
+      return json({version:1,layout:{schema:1,desktop:{news:legacy,pass:legacy,"ui-news-v2":legacy,"ui-social-ranking":legacy},compact:{news:legacy,pass:legacy,"ui-social-friends":legacy}}});
     }
     if (name === "fraktum_profile_cosmetics") return json([{user_id:me,frame_id:ownFace.frame_id,rank_id:ownFace.rank_id}]);
-    if (name === "fraktum_profile_frames") return json([{frame_id:"pixel-frame-02"}]);
+    if (name === "fraktum_profile_frames") return json(owned.filter(id=>id.startsWith("pixel-frame")).map(frame_id=>({frame_id})));
+    if (name === "fraktum_equip_profile_frame") {
+      const {requested_frame} = route.request().postDataJSON();
+      assert(owned.includes(requested_frame) || requested_frame==="pixel-frame-01");
+      ownFace.frame_id = requested_frame;
+      return json(requested_frame);
+    }
+    if (name === "fraktum_test_buy_cosmetic") {
+      const arg = route.request().postDataJSON();
+      assert.deepEqual(Object.keys(arg),["p_item_id"]);
+      purchases++;
+      if (blocked) return route.fulfill({status:403,json:{code:"42501",message:"TEST_PURCHASE_DISABLED"}});
+      const item = catalog.find(row=>row.id === arg.p_item_id);
+      assert(!owned.includes(item.id));
+      owned.push(item.id);
+      return json({...item,user_id:me,granted:true});
+    }
     if (name === "fraktum_daily_shop") {
       shopReads++;
+      if (offline) return route.fulfill({status:503,json:{code:"PGRST002",message:"QA outage"}});
       const end = Date.parse(changedDay ? "2027-01-04T21:00:00Z" : "2027-01-03T21:00:00Z");
       const timeLeft = testBoundary && !changedDay ? 1000 : 3_620_000;
       const offers = changedDay ? [catalog[1],catalog[9],...catalog.slice(2,6)] : catalog.slice(0,6);
@@ -81,10 +106,19 @@ try {
       assert.equal(arg.p_expected_user,me);
       const action = arg.p_action;
       actions.push(action);
-      if (action === "cosmetics") return json({owned:["crimson-dragon","pixel-avatar-01"],avatar_id:ownFace.avatar_id,back_id:ownFace.back_id,bio:""});
+      if (action === "cosmetics") return json({owned,test_buy:tester,frame_id:ownFace.frame_id,avatar_id:ownFace.avatar_id,back_id:ownFace.back_id,bio:""});
+      if (action === "deck_choices") return json({available:true,cards:serverCards,selected,valid:selected.length===20});
+      if (action === "save_deck") {
+        assert.deepEqual(arg.p_ids, arg.p_ids.length ? serverCards.map(card=>card.id) : []);
+        selected = arg.p_ids;
+        return json({valid:selected.length>0,score:null});
+      }
       if (action === "faces") return json(faces.filter(face=>arg.p_ids.includes(face.id)));
+      if (action === "friends" && offline) return route.fulfill({status:401,json:{code:"PGRST301"}});
       if (action === "friends") return json(relation ? [{...faces[1],relation,presence:"online",request_id:requestId}] : []);
-      if (action === "leaderboard") return json(arg.p_text === "power" ? {status:"awaiting_formula",rows:[]} : {
+      if (action === "leaderboard") return json(arg.p_text === "power" ? {status:published ? "ready" : "awaiting_formula",
+        total:stats.length,me:{...stats[1],score:0,valid_deck:false},rows:stats.map((item,index)=>({...faces[index],...item,
+          valid_deck:index===0,score:index===0 ? (published ? 5.6789 : null) : 0}))} : {
         status:"ready",total:stats.length,me:stats[1],rows:stats.map(item=>({...faces.find(face=>face.id===item.player),...item})),
       });
       if (action === "player") return json({...faces.find(face=>face.id===arg.p_target),bio:"Коллекционер и участник дуэлей.",
@@ -94,8 +128,8 @@ try {
       if (action === "request") relation = "outgoing";
       if (action === "accept") relation = "friend";
       if (action === "equip") {
-        assert(["default-back","crimson-dragon","pixel-avatar-01"].includes(arg.p_text));
-        if (arg.p_text==="pixel-avatar-01") ownFace.avatar_id=arg.p_text;
+        assert(["default-back","crimson-dragon","pixel-avatar-01","pixel-avatar-02","black-sun","launcher-avatar"].includes(arg.p_text));
+        if (arg.p_text.startsWith("pixel-avatar") || arg.p_text==="launcher-avatar") ownFace.avatar_id=arg.p_text==="launcher-avatar" ? null : arg.p_text;
         else ownFace.back_id=arg.p_text === "default-back" ? null : arg.p_text;
         return json(arg.p_text);
       }
@@ -128,6 +162,19 @@ try {
       const box = document.querySelector(".coreMenuNewsSlide img").getBoundingClientRect();
       return Math.abs(box.width / box.height - 16/9);
     })).toBeLessThan(0.01);
+    const geometry = await page.evaluate(() => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect();
+      const [chat,pass,news,rank,friends] = [".serverLobby",".coreMenuPassPreview",".coreMenuNews",
+        "[data-home-id=ui-social-ranking]","[data-home-id=ui-social-friends]"].map(box);
+      const gap = pass.left - chat.right;
+      return [chat.top-pass.top, chat.bottom-pass.bottom, news.top-rank.top,news.top-friends.top,
+        news.bottom-rank.bottom,news.bottom-friends.bottom,chat.left-news.left,pass.right-friends.right,
+        rank.left-news.right-gap,friends.left-rank.right-gap,news.top-chat.bottom-gap];
+    });
+    if (width>=1280) assert(geometry.every(n=>Math.abs(n)<1), "Panel alignment at "+width+": "+geometry);
+    const overflow = await page.evaluate(()=>[...document.querySelectorAll(".coreMenuAction")].filter(el=>el.scrollHeight>el.clientHeight+1 || el.scrollWidth>el.clientWidth+1).map(el=>[el.innerText,el.clientWidth,el.clientHeight,el.scrollWidth,el.scrollHeight]));
+    if (width>=1280) assert.deepEqual(overflow,[], "navigation overflow at "+width);
+    await page.screenshot({path:evidence+"/menu-"+width+".png",fullPage:true});
     const panels = [".coreMenuPanel",".coreMenuLobbyRow",".coreMenuNews",".dailySocialPanel"];
     const bounds = await page.locator(panels.join(",")).evaluateAll(nodes=>nodes.map(node=>{
       const {x,y,width,height}=node.getBoundingClientRect();return {x,y,width,height};
@@ -155,9 +202,17 @@ try {
   await page.getByRole("button",{name:/НАЗАД/}).click();
   await expect(title.getByText("Северный Лис")).toBeVisible();
 
-  await ranking.getByRole("button",{name:"МОЩНОСТЬ КОЛОДЫ"}).click();
-  await expect(ranking.getByText("Формула мощности колоды ещё не утверждена.")).toBeVisible();
+  await ranking.getByRole("button",{name:"РЕДКОСТЬ КОЛОДЫ"}).click();
+  await expect(ranking.getByText("Коэффициенты редкости ожидают утверждения.")).toBeVisible();
+  await expect(ranking.getByRole("link",{name:/Искра/})).toBeVisible();
   await ranking.getByRole("link",{name:"ВЕСЬ РЕЙТИНГ"}).click();
+  published = true;
+  await page.getByRole("button",{name:"РЕДКОСТЬ КОЛОДЫ"}).click();
+  await expect(page.getByText("5,68",{exact:true})).toBeVisible();
+  await page.getByRole("link",{name:/Искра/}).click({button:"right"});
+  await expect(page.getByText("0%",{exact:true})).toBeVisible();
+  await expect(page.getByText(/Редкость колоды: 0/)).toBeVisible();
+  await page.getByRole("button",{name:/НАЗАД/}).click();
   await expect(page.getByText("Ваше место: 2 · победы: 2")).toBeVisible();
   await expect(page.getByRole("button",{name:"ДАЛЬШЕ"})).toBeDisabled();
   await page.getByRole("link",{name:/Маяк/}).click({button:"right"});
@@ -206,6 +261,12 @@ try {
   for (const [width,height] of viewports) {
     await page.setViewportSize({width,height});
     assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),`Shop overflow at ${width}`);
+    const tiles = await display.locator(".frPixelAtlasTile").evaluateAll(nodes=>nodes.map(el=>{
+      const style = getComputedStyle(el);
+      return el.clientWidth>0 && el.clientHeight>0 && style.backgroundImage.includes("portrait-atlas.png");
+    }));
+    assert.deepEqual(tiles,[true,true,true,true], "visible atlas tiles at "+width);
+    await display.screenshot({path:evidence+"/shop-"+width+".png"});
   }
   await page.setViewportSize(viewport);
   await page.screenshot({path:evidence+"/shop.png",fullPage:true});
@@ -217,10 +278,9 @@ try {
   await page.screenshot({path:evidence+"/preview.png",fullPage:true});
   await page.keyboard.press("Escape");
   await expect(preview).toHaveCount(0);
-  const buy = blackSun.getByRole("button",{name:/КУПИТЬ/});
+  const buy = blackSun.getByRole("button",{name:"ПОКУПКА НЕДОСТУПНА"});
   await expect(buy).toBeDisabled();
-  await buy.evaluate(element=>element.click());
-  await expect(display.getByText("Покупка пока недоступна")).toBeVisible();
+  await expect(page.locator(".shopGrid")).toBeVisible();
   assert(!actions.includes("equip"));
   testBoundary = true;
   await page.evaluate(()=>window.dispatchEvent(new Event("focus")));
@@ -246,6 +306,72 @@ try {
   await page.getByRole("tab",{name:"РУБАШКИ КАРТ"}).click();
   await expect(wardrobe.getByRole("button",{name:"Стандартная рубашка"})).toHaveAttribute("aria-pressed","true");
   assert(actions.includes("equip"));
+  tester = true;
+  changedDay = false;
+  testBoundary = false;
+  await page.goto(base+"/#/shop?section=cosmetics");
+  await page.reload();
+  await expect(items).toHaveCount(6);
+  await expect(display.getByRole("button",{name:"КУПИТЬ",exact:true})).toHaveCount(3);
+  const openBuy = async name => {
+    await items.filter({hasText:name}).getByRole("button",{name:"КУПИТЬ",exact:true}).click();
+    const modal = page.getByRole("dialog",{name});
+    await expect(modal.getByText(/Реальные деньги не списываются/)).toBeVisible();
+    return modal;
+  };
+  await (await openBuy("Чёрное солнце")).getByRole("button",{name:"ОТМЕНА"}).click();
+  assert.equal(purchases,0);
+  await (await openBuy("Чёрное солнце")).getByRole("button",{name:"ПОДТВЕРДИТЬ ПОКУПКУ"}).click();
+  await expect(display.getByText(/для этого аккаунта отключены/)).toBeVisible();
+  assert(!owned.includes("black-sun"));
+  blocked = false;
+  for (const name of ["Чёрное солнце","Аватар 02","Рамка 03"]) {
+    await (await openBuy(name)).getByRole("button",{name:"ПОДТВЕРДИТЬ ПОКУПКУ"}).click();
+    await expect(items.filter({hasText:name}).getByRole("link",{name:/ПОЛУЧЕНО/})).toBeVisible();
+  }
+  assert.equal(purchases,4);
+  await display.getByRole("link",{name:"В ИНВЕНТАРЬ"}).click();
+  const inventory = page.locator(".dailyInventory");
+  const equip = async (category,name) => {
+    await inventory.getByRole("tab",{name:category}).click();
+    const tile = inventory.locator(".dailyWardrobe > div").filter({has:page.getByRole("button",{name,exact:true})});
+    await tile.getByRole("button",{name:"ЭКИПИРОВАТЬ"}).click();
+    await expect(tile.getByRole("button",{name,exact:true})).toHaveAttribute("aria-pressed","true");
+  };
+  await equip("АВАТАРКИ","Аватар 02");
+  await equip("РАМКИ","Рамка 03");
+  await equip("РУБАШКИ КАРТ","Чёрное солнце");
+  await page.screenshot({path:evidence+"/inventory.png",fullPage:true});
+  await page.reload();
+  await page.goto(base);
+  await expect(title.locator("[data-avatar=pixel-avatar-02][data-frame=pixel-frame-03]")).toBeVisible();
+  await page.goto(base+"/#/deck");
+  await page.getByRole("button",{name:"КОЛОДА ДЛЯ РЕЙТИНГА"}).click();
+  const editor = page.getByRole("dialog",{name:"Серверная колода"});
+  await expect(editor.getByRole("button",{name:"СОХРАНИТЬ И ВЫБРАТЬ"})).toBeDisabled();
+  for (const checkbox of await editor.getByRole("checkbox").all()) await checkbox.check();
+  await editor.getByRole("button",{name:"СОХРАНИТЬ И ВЫБРАТЬ"}).click();
+  await page.reload();
+  await page.getByRole("button",{name:"ИГРАЕТ СЕРВЕРНАЯ КОЛОДА"}).click();
+  await expect(editor.locator("input:checked")).toHaveCount(20);
+  await editor.getByRole("button",{name:"ВЕРНУТЬ ЛОКАЛЬНУЮ КОЛОДУ"}).click();
+  await expect(page.getByRole("button",{name:"КОЛОДА ДЛЯ РЕЙТИНГА"})).toBeVisible();
+  console.log("PASS denied, cancelled and confirmed checkout, inventory, equip, reload and server deck selection");
+  offline = true;
+  await page.goto(base+"/#/shop");
+  await expect(display.getByText(/Ошибка сервера TatNet/)).toBeVisible();
+  await expect(items).toHaveCount(0);
+  offline = false;
+  await display.getByRole("button",{name:"ПОВТОРИТЬ"}).click();
+  await expect(items).toHaveCount(6);
+  offline = true;
+  await page.goto(base);
+  await expect(friends.getByText(/Проверьте вход/)).toBeVisible();
+  offline = false;
+  relation = null;
+  await friends.getByRole("button",{name:"ПОВТОРИТЬ"}).click();
+  await expect(friends.getByText("У вас пока нет друзей.")).toBeVisible();
+  console.log("PASS outages, retry and empty friends");
   assert.deepEqual(errors,[]);
   console.log("PASS six menu and shop viewports, original news proportions, profile links, ranking, search and friendship lifecycle");
   console.log("PASS daily prices, in-app preview, disabled checkout, server clock after local clock change, wardrobe and reload");

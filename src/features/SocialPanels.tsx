@@ -33,7 +33,7 @@ function FriendActions({ user, row, peer, refresh }: {user: string; row?: Friend
       await socialRequest<boolean>(user, action, { p_target: ["request","remove"].includes(action) ? peer : row?.request_id ?? undefined });
       setConfirm(false);
       refresh();
-    } catch { setNotice("Не удалось обновить заявку."); }
+    } catch (failure) { setNotice(failure instanceof Error ? failure.message : "Не удалось обновить заявку."); }
     finally { setBusy(false); }
   }
   return <div className="dailyFriendActions">
@@ -54,7 +54,7 @@ function FriendActions({ user, row, peer, refresh }: {user: string; row?: Friend
 function useFriends(user: string) {
   const [rows, setRows] = useState<FriendRow[]>();
   const [refresh, setRefresh] = useState(0);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
     let pending = false;
@@ -64,11 +64,12 @@ function useFriends(user: string) {
       try {
         const response = await socialRequest<FriendRow[]>(user, "friends");
         if (active) {
+          if (!Array.isArray(response)) throw new Error("Сервер не вернул список друзей.");
           setRows(response);
-          setError(false);
+          setError("");
         }
-      } catch {
-        if (active) setError(true);
+      } catch (failure) {
+        if (active) setError(failure instanceof Error ? failure.message : "Ошибка загрузки друзей.");
       } finally { pending = false; }
     }
     void read();
@@ -92,42 +93,53 @@ function FriendList({ user }: {user: string}) {
   const [text, setText] = useState("");
   const [matches, setMatches] = useState<PublicFace[]>([]);
   const [message, setMessage] = useState("");
+  const [searching, setSearching] = useState(false);
+  const lastSearch = useRef(-Infinity);
   const friends = rows?.filter(row => row.relation === "friend") ?? [];
   const requests = rows?.filter(row => row.relation !== "friend") ?? [];
 
   async function find(event: FormEvent) {
     event.preventDefault();
     const nickname = text.trim();
-    if (nickname.length < 2) return;
+    if (!nickname || searching) return;
+    if (performance.now() - lastSearch.current < 550) {
+      setMessage("Подождите секунду и повторите поиск.");
+      return;
+    }
+    lastSearch.current = performance.now();
+    setSearching(true);
+    setMatches([]);
     setMessage("Ищем игроков…");
     try {
       const result = await socialRequest<PublicFace[]>(user, "search", { p_text: nickname });
+      if (!Array.isArray(result)) throw new Error("Сервер не вернул результаты поиска.");
       setMatches(result);
       setMessage(result.length ? "" : "Игроки не найдены.");
-    } catch { setMessage("Поиск сейчас недоступен."); }
+    } catch (failure) { setMessage(failure instanceof Error ? failure.message : "Поиск сейчас недоступен."); }
+    finally { setSearching(false); }
   }
 
   return <>
     <div className="dailyScrollable">
-      {error && <p role="status">Список друзей недоступен.</p>}
+      {error && <><p role="status">{error}</p><button className="pixel-control" onClick={refresh}>ПОВТОРИТЬ</button></>}
       {!rows && !error && <p>Загружаем друзей…</p>}
-      {rows && friends.length === 0 && <p>У вас пока нет друзей.</p>}
+      {!error && rows && friends.length === 0 && <p>У вас пока нет друзей.</p>}
       {friends.map(friend => <FaceLink key={friend.id} player={friend}>
         <i className={`dailyPresence is-${friend.presence}`} title={{ online: "В сети", offline: "Не в сети", unknown: "Статус неизвестен" }[friend.presence]} />
       </FaceLink>)}
-    </div>
     {requests.length > 0 && <details className="dailyRequests"><summary>Заявки ({requests.length})</summary>
       {requests.map(row => <div key={row.request_id}><FaceLink player={row} />
         <FriendActions user={user} peer={row.id} row={row} refresh={refresh} /></div>)}
     </details>}
-    <button className="pixel-control" type="button" aria-expanded={search} onClick={() => setSearch(!search)}>ДОБАВИТЬ ДРУГА</button>
     {search && <form className="dailySearch" onSubmit={find}>
-      <input className="pixel-control" value={text} onChange={event => setText(event.target.value)} aria-label="Ник игрока" minLength={2} maxLength={28} required />
-      <button className="pixel-control" type="submit">НАЙТИ</button>
+      <input className="pixel-control" value={text} onChange={event => setText(event.target.value)} aria-label="Ник игрока" placeholder="Ник или имя" autoFocus minLength={1} maxLength={64} disabled={searching} required />
+      <button className="pixel-control" type="submit" disabled={searching}>НАЙТИ</button>
       {message && <small role="status">{message}</small>}
       {matches.map(player => <div key={player.id}><FaceLink player={player} />
         <FriendActions user={user} peer={player.id} row={rows?.find(row => row.id === player.id)} refresh={refresh} /></div>)}
     </form>}
+    </div>
+    <button className="pixel-control" type="button" aria-expanded={search} onClick={() => setSearch(!search)}>ДОБАВИТЬ ДРУГА</button>
   </>;
 }
 
@@ -144,14 +156,15 @@ export function RankingPanel({ full = false }: {full?: boolean}) {
 function Ranking({ user, full }: {user: string; full: boolean}) {
   const [metric, setMetric] = useState<"wins"|"power">("wins");
   const [page, setPage] = useState(0);
-  const [response, setResponse] = useState<{ key: string; result: Leaderboard | null }>();
-  const key = metric + page;
+  const [response, setResponse] = useState<{ key: string; result: Leaderboard | string }>();
+  const [retry, setRetry] = useState(0);
+  const key = metric + page + ":" + retry;
   useEffect(() => {
     let active = true;
     const read = () => {
       void socialRequest<Leaderboard>(user, "leaderboard", { p_text: metric, p_offset: page * 25 })
-        .then(result => { if (active) setResponse({ key, result: Array.isArray(result?.rows) ? result : null }); })
-        .catch(() => { if (active) setResponse({ key, result: null }); });
+        .then(result => { if (active) setResponse({ key, result: Array.isArray(result?.rows) ? result : "Некорректный ответ сервера." }); })
+        .catch(error => { if (active) setResponse({ key, result: error instanceof Error ? error.message : "Ошибка сервера." }); });
     };
     read();
     const timer = window.setInterval(read, 45_000);
@@ -160,27 +173,35 @@ function Ranking({ user, full }: {user: string; full: boolean}) {
   const result = response?.key === key ? response.result : undefined;
   return <>
     <div className="dailyTabs" aria-label="Категории рейтинга">
-      {([["wins","ПОБЕДЫ"],["power","МОЩНОСТЬ КОЛОДЫ"]] as const).map(([id,label]) =>
+      {([["wins","ПОБЕДЫ"],["power","РЕДКОСТЬ КОЛОДЫ"]] as const).map(([id,label]) =>
         <button type="button" key={id} className="pixel-control" aria-pressed={metric===id}
           onClick={() => { setMetric(id); setPage(0); }}>{label}</button>)}
     </div>
-    {metric === "power" ? <p>Формула мощности колоды ещё не утверждена.</p> :
-      result === undefined ? <p>Загрузка рейтинга…</p> : result === null ? <p>Рейтинг недоступен.</p> :
+    <div className="dailyScrollable">
+    {result === undefined ? <p>Загрузка рейтинга…</p> :
+      typeof result === "string" ? <><p role="status">{result}</p><button className="pixel-control"
+        onClick={() => setRetry(n => n+1)}>ПОВТОРИТЬ</button></> :
       result.status === "awaiting_results" ? <p>Пока нет подтверждённых онлайн-дуэлей.</p> :
       <>
+        {result.status === "awaiting_formula" && <p>Коэффициенты редкости ожидают утверждения.</p>}
         <ol className="dailyRankingRows">
           {result.rows.slice(0, full ? 25 : 5).map(player => <li key={player.id} data-place={player.place}>
-            <b>{player.place}</b><FaceLink player={player} /><strong>{player.wins}</strong>
+            <b>{result.status === "awaiting_formula" ? "—" : player.place}</b><FaceLink player={player} /><strong>{metric === "wins" ? player.wins : formatScore(result.status === "awaiting_formula" && player.valid_deck ? null : player.score)}</strong>
           </li>)}
         </ol>
-        <p>{result.me ? `Ваше место: ${result.me.place} · победы: ${result.me.wins}` : "У вас пока нет подтверждённых матчей."}</p>
+        <p>{result.status === "awaiting_formula" ? null : result.me ? `Ваше место: ${result.me.place} · ${metric === "wins" ? "победы: " + result.me.wins : "редкость: " + formatScore(result.me.score)}` : "У вас пока нет подтверждённых матчей."}</p>
         {full && <div className="dailyTabs dailyPaging">
           <button type="button" className="pixel-control" disabled={!page} onClick={() => setPage(page-1)}>НАЗАД</button>
           <span>{page + 1}</span>
           <button type="button" className="pixel-control" disabled={(page+1)*25 >= (result.total ?? 0)} onClick={() => setPage(page+1)}>ДАЛЬШЕ</button>
         </div>}
       </>}
+    </div>
   </>;
+}
+
+function formatScore(value?: number | null) {
+  return value == null ? "—" : value.toLocaleString("ru-RU", {maximumFractionDigits:2});
 }
 
 export function PublicPlayerPage() {
@@ -211,13 +232,16 @@ export function MatchPlayerProfile({ id, children }: {id: string; children: Reac
 function PublicPlayerBody({ user, id, close }: {user: string; id: string; close?: () => void}) {
   const navigate = useNavigate();
   const [player, setPlayer] = useState<PublicPlayer | null>();
-  const { rows, refresh } = useFriends(user);
+  const { rows, refresh, error: friendError } = useFriends(user);
+  const [retry, setRetry] = useState(0);
+  const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
     void socialRequest<PublicPlayer | null>(user, "player", { p_target: id })
-      .then(data => { if (active) setPlayer(data); }).catch(() => { if (active) setPlayer(null); });
+      .then(data => { if (active) { setError(""); setPlayer(data); } })
+      .catch(failure => { if (active) { setError(failure.message); setPlayer(null); } });
     return () => { active = false; };
-  }, [user,id]);
+  }, [user,id,retry]);
   return <>
     <header className="frProfileHero">
       <div className="frProfileHeroTop"><span>FRAKTUM / ПАСПОРТ ИГРОКА</span>
@@ -226,9 +250,11 @@ function PublicPlayerBody({ user, id, close }: {user: string; id: string; close?
       {player ? <div className="frProfileHeroMain">
         <PublicPortrait player={player} size="large" /><div className="frProfileHeading">
           <RankBadge rank={player.rank_id} /><h1>{player.nickname}</h1>{player.bio && <p>{player.bio}</p>}
-          {rows && <FriendActions user={user} peer={id} row={rows.find(row => row.id === id)} refresh={refresh} />}
+          {friendError && <><p role="status">{friendError}</p><button className="pixel-control" onClick={refresh}>ПОВТОРИТЬ</button></>}
+          {rows && !friendError && <FriendActions user={user} peer={id} row={rows.find(row => row.id === id)} refresh={refresh} />}
         </div>
       </div> : <p role="status">{player === undefined ? "Загрузка профиля…" : "Профиль недоступен."}</p>}
+      {error && <><p role="status">{error}</p><button className="pixel-control" onClick={() => setRetry(n=>n+1)}>ПОВТОРИТЬ</button></>}
     </header>
     {player && <div className="frProfileColumns">
       <section className="frFantasyPanel pixel-panel">
@@ -236,9 +262,11 @@ function PublicPlayerBody({ user, id, close }: {user: string; id: string; close?
         {player.stats ? <div className="frStatGrid">
           {[
             ["ПОБЕДЫ",player.stats.wins],["ПОРАЖЕНИЯ",player.stats.losses],["МАТЧИ",player.stats.games],
-            ["ПРОЦЕНТ ПОБЕД",`${Math.round(player.stats.wins / player.stats.games * 100)}%`],["МЕСТО",player.stats.place],
+            ["ПРОЦЕНТ ПОБЕД",`${player.stats.games ? Math.round(player.stats.wins / player.stats.games * 100) : 0}%`],["МЕСТО",player.stats.place],
           ].map(([label,value]) => <div key={label}><span>{label}</span><b>{value}</b></div>)}
         </div> : <p>Пока нет подтверждённых результатов.</p>}
+        <p>Редкость колоды: {!player.valid_deck ? "0 · Нет подтверждённой активной колоды" :
+          player.formula_published ? formatScore(player.score) : "Ожидает утверждения коэффициентов"}</p>
       </section>
       <section className="frFantasyPanel pixel-panel"><h2>АКТИВНАЯ РУБАШКА</h2>
         <CardBack backId={player.back_id} className="dailyBack" alt="Активная рубашка игрока" />

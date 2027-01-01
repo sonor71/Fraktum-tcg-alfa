@@ -13,7 +13,7 @@ const viewports = [[1920, 1080], [2560, 1440], [1366, 768], [1280, 720], [390, 8
 const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem("fraktum-game-store")).state);
 await mkdir(evidence, { recursive: true });
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try {
   for (const [index, [id, price]] of packs.entries()) {
     const [width, height] = viewports[index];

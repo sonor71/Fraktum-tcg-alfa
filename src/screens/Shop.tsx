@@ -1,5 +1,5 @@
 import { useLayoutRoot } from "../features/homeLayout/surface";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { PACKS, type PackMeta } from "../data/packs";
 import { useGameStore } from "../useGameStore";
@@ -66,21 +66,17 @@ function CurrencyCard() {
 export default function Shop() {
   const layoutRoot = useLayoutRoot();
   const nav = useNavigate();
-  const [params, setParams] = useSearchParams();
-  const section = params.get("tab") === "cosmetics" ? "cosmetics" : "packs";
+  const [params] = useSearchParams();
+  const deepLink = params.get("tab") === "cosmetics" || params.get("section") === "cosmetics";
+  useEffect(() => {
+    if (!deepLink) return;
+    const frame = requestAnimationFrame(() => document.getElementById("daily-cosmetics")?.scrollIntoView());
+    return () => cancelAnimationFrame(frame);
+  }, [deepLink]);
   const coins = useGameStore((state) => state.coins);
   const purchasePack = useGameStore((state) => state.purchasePack);
   const openingPurchase = useRef(false);
   const [warning, setWarning] = useState("");
-
-  function selectSection(next: "packs" | "cosmetics") {
-    setParams(previous => {
-      const updated = new URLSearchParams(previous);
-      if (next === "cosmetics") updated.set("tab", next);
-      else updated.delete("tab");
-      return updated;
-    }, { replace: true });
-  }
 
   function handleBuy(pack: PackMeta, save = false) {
     if (openingPurchase.current) return;
@@ -108,13 +104,6 @@ export default function Shop() {
         <button className="shopBack" type="button" onClick={()=>nav("/inventory")}>МОИ ПАКИ</button>
       </div>
 
-      <nav className="dailyTabs" aria-label="Раздел магазина">
-        <button type="button" className="pixel-control" data-layout-safe aria-pressed={section === "packs"}
-          onClick={() => selectSection("packs")}>ПАКИ</button>
-        <button type="button" className="pixel-control" data-layout-safe aria-pressed={section === "cosmetics"}
-          onClick={() => selectSection("cosmetics")}>КОСМЕТИКА</button>
-      </nav>
-      {section === "cosmetics" ? <CosmeticsShop /> : <>
       {warning ? <div className="shopNotice">{warning}</div> : null}
 
       <div data-layout-id="packs" className="shopGrid">
@@ -122,7 +111,8 @@ export default function Shop() {
         {secondPack ? <PackCard pack={secondPack} onBuy={handleBuy} /> : null}
         <CurrencyCard />
         {remainingPacks.map((pack) => <PackCard key={pack.id} pack={pack} onBuy={handleBuy} />)}
-      </div></>}
+      </div>
+      <CosmeticsShop />
     </div>
   );
 }

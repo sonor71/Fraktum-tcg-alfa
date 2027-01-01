@@ -4,7 +4,7 @@
 .dailyHeader, .dailySocialPanel { padding: clamp(9px,1vw,17px); }
 .dailyHeader h2, .dailySocialPanel h2, .dailyPreview h2 { font-size: clamp(11px,1.05vw,16px); line-height: 1.55; margin: 0 0 8px; }
 .dailyCosmetics p, .dailySocialPanel p { font-size: 9px; line-height: 1.65; }
-.dailyCosmetics, .dailyTabs + .shopGrid { animation: dailyArrive .22s ease-out; }
+.dailyCosmetics { animation: dailyArrive .22s ease-out; }
 .dailyCategories { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
 .dailyCategories h3 { font-size: 11px; margin-block: 12px 9px; }
 .dailyShopGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
@@ -13,9 +13,28 @@
 .dailyShopItem h4 { margin: 0; font-size: 9px; line-height: 1.45; }
 .dailyShopItem p { margin: 0; color: var(--pixel-focus); }
 .dailyShopItem .pixel-control, .dailySocialPanel .pixel-control, .dailyPublicSettings .pixel-control { max-width: 100%; min-width: 0; font-size: 8px; white-space: normal; }
-.dailyUnavailable { opacity: .7; cursor: help; }
-.dailyBack { display: block; width: min(144px,100%); height: 132px; object-fit: contain; image-rendering: pixelated; }
-.dailyCosmeticTile.frPixelAtlasTile, .dailyShopItem .frPlayerPortrait { width: min(108px,100%); aspect-ratio: 1; align-self: center; }
+
+.dailyBack { display: block; width: min(144px,100%); height: 132px; object-fit: contain; image-rendering: pixelated; overflow: hidden; }
+.dailyBack img { display: block; width: 100%; height: 100%; }
+.dailyCosmeticTile.frPixelAtlasTile, .dailyShopItem .frPlayerPortrait { width: min(108px,100%); height: auto; aspect-ratio: 1; align-self: center; }
+.dailyCosmetics { margin-block: 18px 24px; scroll-margin-top: 120px; }
+.dailyShopItem .pixel-control { width: 100%; }
+.dailyShopItem { grid-template-rows: 132px minmax(3em,auto) auto auto auto; }
+.dailyShopItem .dailyBack { max-width: 100%; }
+.dailyInventory .dailyWardrobe { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill,minmax(min(150px,100%),1fr)); }
+.dailyInventory .dailyWardrobe > div { align-content: stretch; grid-template-rows: 1fr auto auto; }
+.dailyInventory .dailyWardrobe > div > button { white-space: normal; font-size: 9px; }
+.dailyInventory .dailyWardrobe .dailyCosmeticTile { width: 80px; height: 80px; }
+.dailyInventory .dailyWardrobe .dailyBack { width: 80px; height: 110px; }
+.dailyInventory .dailyTabs button { white-space: normal; }
+.dailyPreviewBody { overflow-wrap: anywhere; }
+.dailyPreviewBody p { font-size: 11px; line-height: 1.7; }
+.dailyPreviewBody .pixel-control { white-space: normal; max-width: 100%; }
+.dailyPreviewBody .frPlayerPortrait { position: relative; }
+.dailyHeader p { margin: 6px 0; }
+.dailyHeader .pixel-control { display: inline-block; font-size: 10px; }
+.dailyCategories > section { min-width: 0; }
+.dailyShopItem .pixel-control:disabled { opacity: .75; cursor: default; }
 .dailyPreview { width: min(92vw,460px); max-height: 92dvh; color: var(--pixel-text); padding: 0; background: #241309; }
 .dailyPreview::backdrop { background: #080504d9; }
 .dailyPreviewBody { display: grid; justify-items: center; gap: 10px; padding: 20px; text-align: center; animation: dailyArrive .2s ease-out; }
@@ -50,7 +69,7 @@
 @keyframes dailyArrive { from { opacity:.35; translate: 0 3px; } to { opacity:1; translate:none; } }
 @media(max-width:1100px) { .dailyCategories { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media(max-width:570px) { .dailyCategories { grid-template-columns:minmax(0,1fr); } .dailyPublicProfile .frProfileColumns { grid-template-columns:minmax(0,1fr); } }
-@media(prefers-reduced-motion:reduce) { .dailyCosmetics,.dailyTabs + .shopGrid,.dailyShopItem,.dailyPreviewBody,.dailyPublicProfile .frProfileHero { animation:none; } }
+@media(prefers-reduced-motion:reduce) { .dailyCosmetics,.dailyShopItem,.dailyPreviewBody,.dailyPublicProfile .frProfileHero { animation:none; } }
 .dailyMatchProfileLink { max-width: 100%; gap: 4px; border: 0; padding: 2px; color: inherit; background: transparent; cursor: pointer; }
 .dailyMatchProfileLink strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .dailyMatchProfileDialog { width: min(94vw, 880px); max-height: 88dvh; overflow-y: auto; color: var(--pixel-text); }

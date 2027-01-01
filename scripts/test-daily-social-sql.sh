@@ -14,5 +14,9 @@ cat supabase/tests/daily_shop_social_fixture.sql \
   supabase/migrations/20261228130000_profile_cosmetics.sql \
   supabase/migrations/20270101134137_daily_shop_social.sql \
   supabase/tests/daily_shop_social.sql \
-  supabase/rollback/daily_shop_social.sql |
+  supabase/tests/collection_fixture.sql \
+  supabase/migrations/20270102100000_shop_test_and_players.sql \
+  supabase/migrations/20270102101000_collection_rating.sql \
+  supabase/migrations/20270102102000_social_contract.sql \
+  supabase/tests/collection_rating.sql |
   docker exec -i "$database_container" psql -X -U postgres -v ON_ERROR_STOP=1
