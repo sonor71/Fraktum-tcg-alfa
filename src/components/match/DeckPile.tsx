@@ -1,3 +1,4 @@
+import { CardBack } from "../CardBack";
 type PileOwner = "player" | "enemy";
 
 type DeckPileProps = {
@@ -6,9 +7,9 @@ type DeckPileProps = {
   onActivate?: () => void;
   disabled?: boolean;
   actionLabel?: string;
+  backId?: string | null;
 };
 
-const CARD_BACK_IMAGE = "/cards/card-back.png";
 
 function clampCount(value: number) {
   if (!Number.isFinite(value)) return 0;
@@ -26,7 +27,7 @@ function getDeckState(count: number) {
   return "full";
 }
 
-export function DeckPile({ count, owner, onActivate, disabled = false, actionLabel }: DeckPileProps) {
+export function DeckPile({ count, owner, onActivate, disabled = false, actionLabel, backId }: DeckPileProps) {
   const safeCount = clampCount(count);
   const ownerLabel = getOwnerLabel(owner);
   const state = getDeckState(safeCount);
@@ -69,14 +70,7 @@ export function DeckPile({ count, owner, onActivate, disabled = false, actionLab
         <span className="matchPileLayer layer-2" />
         <span className="matchPileLayer layer-1" />
         <span className="matchPileBackFallback">F</span>
-        <img
-          src={CARD_BACK_IMAGE}
-          alt=""
-          draggable={false}
-          onError={(event) => {
-            event.currentTarget.style.display = "none";
-          }}
-        />
+        <CardBack backId={owner === "enemy" ? backId ?? null : backId} />
         {isEmpty ? <span className="matchPileEmptyOverlay">EMPTY</span> : null}
       </span>
 

@@ -1,3 +1,6 @@
+import { RankBadge } from "../../features/PlayerRanks";
+import { IdentityPortrait, PlayerPortrait } from "../../features/PlayerIdentity";
+import { MatchPlayerProfile } from "../../features/SocialPanels";
 import FoilCardImage from "../cardEffects/FoilCardImage";
 import { isFoilFace } from "../cardEffects/sprites";
 import { PixelExperienceBar } from "../../ui/PixelExperienceBar";
@@ -53,6 +56,7 @@ type MatchBoardProps = {
   matchMode?: "ai" | "online" | string;
   opponentName?: string | null;
   opponentRankLabel?: string | null;
+  opponentCosmetics?: { id: string; avatar?: string; avatarId?: string | null; frameId?: string | null; backId?: string; rank?: string } | null;
   turnAnnouncement?: MatchTurnAnnouncement | null;
   roulettePresentation?: MatchRoulettePresentation | null;
   interactionLocked?: boolean;
@@ -189,6 +193,7 @@ export function MatchBoard({
   matchMode = "ai",
   opponentName = null,
   opponentRankLabel = null,
+  opponentCosmetics,
   turnAnnouncement = null,
   roulettePresentation = null,
   interactionLocked = false,
@@ -371,7 +376,11 @@ export function MatchBoard({
       <section className="matchOpponentProfile" aria-label="Opponent profile">
         <div>
           <span>Opponent</span>
-          <b>{enemyName}</b>
+          {opponentCosmetics ? <MatchPlayerProfile id={opponentCosmetics.id}>
+            <IdentityPortrait size="tiny" avatarUrl={opponentCosmetics.avatar} avatarId={opponentCosmetics.avatarId} frame={opponentCosmetics.frameId} />
+            <b>{enemyName}</b>
+            {opponentCosmetics.rank && <RankBadge rank={opponentCosmetics.rank} />}
+          </MatchPlayerProfile> : <b>{enemyName}</b>}
           <small>{enemyRankLabel}</small>
         </div>
         <FoilCardImage foil={isFoilFace(state.enemy.hero) || isFoilFace(state.enemy.hero?.definition)} src={getHeroImage(state.enemy)} alt={enemyName} draggable={false} />
@@ -379,10 +388,11 @@ export function MatchBoard({
 
       <section className="matchEnemyArc" aria-label="Enemy hand area">
         <div className="matchEnemyArcLine" aria-hidden="true" />
-        <EnemyHandView count={state.enemy.hand.length} />
+        <EnemyHandView count={state.enemy.hand.length} backId={opponentCosmetics?.backId} />
       </section>
 
       <aside className="matchSideColumn matchPlayerZone" aria-label="Player character zone" data-tutorial-id="player-hero">
+        <PlayerPortrait size="tiny" className="dailyMatchPortrait" />
         <HeroPanel player={state.player} label={playerName} alignment="left" />
       </aside>
 
@@ -399,6 +409,7 @@ export function MatchBoard({
               <BoardSlot
                 card={card}
                 side="enemy"
+                backId={opponentCosmetics?.backId ?? "default-back"}
                 index={index}
                 key={`enemy-${index}`}
                 valid={false}
@@ -443,7 +454,7 @@ export function MatchBoard({
       </section>
 
       <section className="matchEnemyPiles" aria-label="Enemy piles">
-        <DeckPile count={state.enemy.deck.length} owner="enemy" />
+        <DeckPile count={state.enemy.deck.length} owner="enemy" backId={opponentCosmetics?.backId} />
         <DiscardPile cards={state.enemy.discard} owner="enemy" />
       </section>
 
@@ -482,7 +493,7 @@ export function MatchBoard({
 
       <MatchFxLayer events={fxEvents} />
       <CardTravelLayer events={cardTravelEvents} />
-      <TacticalRevealLayer events={tacticalRevealEvents} onDismiss={onTacticalRevealDismiss} />
+      <TacticalRevealLayer opponentBack={opponentCosmetics?.backId} events={tacticalRevealEvents} onDismiss={onTacticalRevealDismiss} />
 
       {aiThinking ? (
         <div className="matchAiThinkingVeil" aria-hidden="true">

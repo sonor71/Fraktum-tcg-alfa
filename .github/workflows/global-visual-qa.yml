@@ -10,6 +10,10 @@ on:
       - 'scripts/check-foil-*.mjs'
       - 'scripts/foil-visual-fixture.tsx'
       - 'scripts/check-server-lobby.mjs'
+      - 'scripts/check-daily-social.mjs'
+      - 'scripts/test-daily-social-sql.sh'
+      - 'supabase/**'
+      - 'public/cards/backs/**'
       - 'scripts/check-polish.mjs'
       - 'scripts/scene-qa-fixtures.mjs'
       - '.github/workflows/global-visual-qa.yml'
@@ -37,6 +41,8 @@ jobs:
           name: fraktum-visual-qa-build
           path: acceptance/
           retention-days: 14
+      - name: Verify the cosmetic shop and social SQL with disposable PostgreSQL
+        run: bash scripts/test-daily-social-sql.sh
       - name: Install Chromium
         run: |
           runner="$RUNNER_TEMP/visual-runner"
@@ -49,6 +55,8 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4175/ > /dev/null && break; sleep 1; done
           node scripts/check-global-visual.mjs
           VISUAL_QA_EVIDENCE=ui-scene-evidence/polish/after node scripts/check-polish.mjs
+      - name: Verify daily shop, friends and the public profile
+        run: node scripts/check-daily-social.mjs
       - name: Verify pack opening and Foil on the production build
         run: |
           node scripts/check-pack-opening.mjs
@@ -78,6 +86,7 @@ jobs:
           name: fraktum-visual-qa-screenshots
           path: |
             ui-scene-evidence/global/
+            ui-scene-evidence/daily-social/
             ui-scene-evidence/polish/
             ui-scene-evidence/pack-opening/
           if-no-files-found: warn

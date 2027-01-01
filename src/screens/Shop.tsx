@@ -1,8 +1,9 @@
 import { useLayoutRoot } from "../features/homeLayout/surface";
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { PACKS, type PackMeta } from "../data/packs";
 import { useGameStore } from "../useGameStore";
+import CosmeticsShop from "../features/CosmeticsShop";
 import "./shop.css";
 
 function PackCard({ pack, onBuy }: { pack: PackMeta; onBuy: (pack: PackMeta, save?: boolean) => void }) {
@@ -62,17 +63,11 @@ function CurrencyCard() {
   );
 }
 
-function SkinsCard() {
-  return (
-    <div className="shopCard skinsCard">
-      <div className="skinsText">СКИНЫ И КОСМЕТИКА<br />СКОРО В МАГАЗИНЕ</div>
-    </div>
-  );
-}
-
 export default function Shop() {
   const layoutRoot = useLayoutRoot();
   const nav = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const section = params.get("tab") === "cosmetics" ? "cosmetics" : "packs";
   const coins = useGameStore((state) => state.coins);
   const purchasePack = useGameStore((state) => state.purchasePack);
   const openingPurchase = useRef(false);
@@ -104,6 +99,13 @@ export default function Shop() {
         <button className="shopBack" type="button" onClick={()=>nav("/inventory")}>МОИ ПАКИ</button>
       </div>
 
+      <nav className="dailyTabs" aria-label="Раздел магазина">
+        <button type="button" className="pixel-control" aria-pressed={section === "packs"}
+          onClick={() => setParams({}, { replace: true })}>ПАКИ</button>
+        <button type="button" className="pixel-control" aria-pressed={section === "cosmetics"}
+          onClick={() => setParams({ tab: "cosmetics" }, { replace: true })}>КОСМЕТИКА</button>
+      </nav>
+      {section === "cosmetics" ? <CosmeticsShop /> : <>
       {warning ? <div className="shopNotice">{warning}</div> : null}
 
       <div data-layout-id="packs" className="shopGrid">
@@ -111,8 +113,7 @@ export default function Shop() {
         {secondPack ? <PackCard pack={secondPack} onBuy={handleBuy} /> : null}
         <CurrencyCard />
         {remainingPacks.map((pack) => <PackCard key={pack.id} pack={pack} onBuy={handleBuy} />)}
-        <SkinsCard />
-      </div>
+      </div></>}
     </div>
   );
 }

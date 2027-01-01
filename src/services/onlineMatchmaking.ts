@@ -15,6 +15,10 @@ export type OnlinePlayerSnapshot = {
   userId?: string;
   playerName: string;
   avatar?: string;
+  cardBackId?: string;
+  cosmeticAvatarId?: string | null;
+  cosmeticFrameId?: string | null;
+  cosmeticRankId?: string;
   level?: number;
   deck: CardDefinition[];
   deckSize: number;

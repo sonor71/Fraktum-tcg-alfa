@@ -1,4 +1,5 @@
-export function EnemyHandView({ count }: { count: number }) {
+import { CardBack } from "../CardBack";
+export function EnemyHandView({ count, backId }: { count: number; backId?: string | null }) {
   const safeCount = Math.max(0, Math.min(count, 14));
   const center = (safeCount - 1) / 2;
   const spacing = safeCount > 10 ? 34 : safeCount > 7 ? 39 : 45;
@@ -22,7 +23,7 @@ export function EnemyHandView({ count }: { count: number }) {
             }}
           >
             <div className="enemyHandCardInner">
-              <img className="enemyCardBack" src="/cards/card-back.png" alt="Enemy card back" draggable={false} />
+              <CardBack className="enemyCardBack" backId={backId ?? null} alt="Рубашка карты соперника" />
             </div>
           </div>
         );

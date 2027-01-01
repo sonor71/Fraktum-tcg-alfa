@@ -10,7 +10,7 @@ const a = "11111111-1111-4111-8111-111111111111";
 const b = "22222222-2222-4222-8222-222222222222";
 const storage = "fraktum-game-store";
 const browser = await chromium.launch();
-const avatar = "/vite.svg?qa-account=A";
+const avatar = tatnet + "/storage/v1/object/public/avatars/qa-account-a.svg";
 const makeCredential = userId => ({
   userId, accessToken: "qa.account.signature", expiresAt: Math.floor(Date.now() / 1000) + 3600,
   publishableKey: "sb_publishable_qa", url: tatnet,
@@ -33,6 +33,9 @@ async function profilePage(credential, response, suffix = "") {
       const row = { path: url.pathname, userId: url.searchParams.get("id") ?? url.searchParams.get("user_id"), method: route.request().method(),
         authorization: route.request().headers().authorization };
       requests.push(row);
+      if (row.path.endsWith("/qa-account-a.svg")) return route.fulfill({ path: "public/vite.svg", contentType: "image/svg+xml" });
+      if (row.path === "/rest/v1/rpc/fraktum_daily_shop") return route.fulfill({status:404,json:{message:"Fixture without migration"}});
+      if (row.path === "/rest/v1/rpc/fraktum_social") return route.fulfill({status:404,json:{message:"Fixture without migration"}});
       if (layoutReads.has(row.path)) return route.fulfill({ json: layoutReads.get(row.path) });
       if (row.path === "/rest/v1/fraktum_profile_frames") {
         return route.fulfill({ json: response.frames ?? [] });
@@ -95,9 +98,10 @@ try {
   assert.equal(save.ownedCards[0].instanceId, "WRL-046-000001");
   await page.locator(".frProfileHero .frRankBadge[alt='Про']").waitFor();
   await page.getByRole("tab", { name: "РАМКИ" }).click();
-  await page.getByRole("button", { name: "Рамка 05", exact: true }).click();
+  await page.locator(".dailyWardrobe > div").filter({has:page.getByRole("button", { name: "Рамка 05", exact: true })})
+    .getByRole("button",{name:"ЭКИПИРОВАТЬ"}).click();
   await page.locator(".frProfileHero .frPlayerPortrait[data-frame='pixel-frame-05']").waitFor();
-  assert.equal(await page.getByRole("button", { name: "Рамка 06", exact: true }).getAttribute("data-locked"), "true");
+  assert.equal(await page.getByRole("button", { name: "Рамка 06", exact: true }).evaluate(el => el.parentElement.dataset.locked), "true");
   assert.equal(await page.getByRole("region", { name: "Ранг аккаунта" }).getByRole("img").count(), 1);
   profile.cosmetics.rank_id = "ruby";
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
@@ -108,9 +112,9 @@ try {
   assert.equal(await name.inputValue(), "Обновлённое имя");
   await page.locator(".frProfileHero .frPlayerPortrait[data-frame='pixel-frame-05']").waitFor();
   assert(requests.filter(row => row.path === "/rest/v1/profiles").length >= 2);
-  assert(requests.every(row => row.authorization === "Bearer qa.account.signature" && (
+  assert(requests.filter(row => !row.path.endsWith("/qa-account-a.svg")).every(row => row.authorization === "Bearer qa.account.signature" && (
     (row.path === "/rest/v1/profiles" && row.method === "GET" && row.userId === "eq." + a) ||
-    (layoutReads.has(row.path) && row.method === "POST") ||
+    ((layoutReads.has(row.path) || ["/rest/v1/rpc/fraktum_daily_shop","/rest/v1/rpc/fraktum_social"].includes(row.path)) && row.method === "POST") ||
     (["/rest/v1/fraktum_profile_frames", "/rest/v1/fraktum_profile_cosmetics"].includes(row.path) && row.method === "GET" && row.userId === "eq." + a) ||
     (row.path === "/rest/v1/rpc/fraktum_equip_profile_frame" && row.method === "POST")
   )));
@@ -121,7 +125,7 @@ try {
   await second.page.locator(".frProfileHero .frPlayerPortrait[data-frame='pixel-frame-01']").waitFor();
   await second.page.locator(".frProfileHero .frRankBadge[alt='Игрок']").waitFor();
   await second.page.getByRole("tab", { name: "РАМКИ" }).click();
-  assert.equal(await second.page.getByRole("button", { name: "Рамка 05", exact: true }).getAttribute("data-locked"), "true");
+  assert.equal(await second.page.getByRole("button", { name: "Рамка 05", exact: true }).evaluate(el => el.parentElement.dataset.locked), "true");
   await second.page.close();
 
   const mismatch = await profilePage(makeCredential(a), { profile: [{ id: b, display_name: "Другой аккаунт" }] }, "?fraktumMode=tatnet");

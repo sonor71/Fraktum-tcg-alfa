@@ -11,10 +11,10 @@
 }
 #root .coreMenuRoot--homeV2 .coreMenuLayout {
   display: grid;
-  grid-template-columns: minmax(340px, 5fr) minmax(0, 9fr);
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 3fr);
   align-items: center;
-  gap: clamp(18px, 6vw, 140px);
-  width: min(100%, 2080px);
+  gap: clamp(12px, 2vw, 36px);
+  width: min(100%, 2160px);
   margin: 0 auto;
 }
 #root .coreMenuRoot--homeV2 .coreMenuPanel {
@@ -80,7 +80,8 @@
 }
 #root .coreMenuRoot--homeV2 .coreMenuNews {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto;
+  align-content: start;
   gap: 12px;
   padding: clamp(10px, 1.25vw, 23px);
   width: 100%;
@@ -135,9 +136,21 @@
 }
 #root .coreMenuRoot--homeV2 .coreMenuPanel .coreMenuSettings { min-height: 54px !important; }
 #root .coreMenuRoot--homeV2 .coreMenuPanel :is(.coreMenuAction, .coreMenuSettings)::before { display: none; }
-#root .coreMenuRoot--homeV2 .coreMenuNewsViewport { aspect-ratio: auto; height: clamp(150px, 29vh, 380px); }
-@media (max-width: 800px) {
-  #root .coreMenuRoot--homeV2 .coreMenuNewsViewport { height: auto; aspect-ratio: 16 / 9; }
-}
-
 #root .coreMenuRoot--homeV2 .coreMenuNewsHeader span { font-size: var(--pixel-size-copy); }
+
+#root .coreMenuRoot--homeV2 .coreMenuSocialRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.24fr) repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(9px, 1.05vw, 20px);
+}
+#root .coreMenuRoot--homeV2 .coreMenuNewsViewport { box-sizing: content-box; width: auto; height: auto; aspect-ratio: 16 / 9; }
+#root .coreMenuRoot--homeV2 .coreMenuNewsControls { flex-wrap: nowrap; gap: 2px; }
+#root .coreMenuRoot--homeV2 .coreMenuNewsDots { gap: 1px; }
+@media (max-width: 1160px) {
+  #root .coreMenuRoot--homeV2 .coreMenuSocialRow { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #root .coreMenuRoot--homeV2 .coreMenuSocialRow .coreMenuNews { grid-column: 1/-1; max-width: 560px; justify-self: center; }
+}
+@media (max-width: 560px) {
+  #root .coreMenuRoot--homeV2 .coreMenuSocialRow { grid-template-columns: minmax(0,1fr); }
+}

@@ -244,6 +244,7 @@ export function buildPassportData(
     instanceId?: string;
     isFoil?: boolean;
     frontImage?: string;
+    backId?: string;
     code?: string;
     onlinePrice?: number | null;
     runtimeCost?: number;
@@ -265,6 +266,7 @@ export function buildPassportData(
     name: raw?.ruTitle ?? definition.name ?? definition.title,
     frontImage: options.frontImage ?? owned?.frontSrc ?? definition.frontSrc ?? definition.image,
     backImage: "/cards/card-back.png",
+    backId: options.backId,
     element,
     elementLabel: ELEMENT_LABELS[element],
     kind,
@@ -298,6 +300,7 @@ export function resolvePassportFromElement(
   return buildPassportData(resolved.definition, ownedCards, {
     instanceId,
     isFoil: foil === undefined ? undefined : foil === "true",
+    backId: root?.dataset.cardBackId,
     code: instanceId,
     frontImage: imageSrc,
     runtimeCost,
@@ -315,6 +318,7 @@ export function resolvePassportFromDetail(
     instanceId: detail.instanceId,
     isFoil: detail.isFoil,
     frontImage: detail.frontImage,
+    backId: detail.backId,
     code: detail.code,
     onlinePrice: detail.onlinePrice,
   });

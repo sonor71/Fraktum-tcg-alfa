@@ -25,7 +25,7 @@ export const screenElements: Record<Exclude<Screen, "home">, Record<string, stri
   deck: { loadout: "Персонаж", boosts: "Усиления", actions: "Управление колодой", pool: "Доступные карты", slots: "Слоты колоды", will: "Очки Воли" },
   pass: { header: "Заголовок и баланс", progress: "Прогресс", rail: "Линия наград", reward: "Описание награды", discs: "Пластинки" },
   market: { header: "Заголовок", stats: "Статистика", tabs: "Вкладки", catalog: "Каталог", purchase: "Покупка", inventory: "Карты для продажи", listing: "Создание аукциона", auctions: "Мои аукционы" },
-  shop: { header: "Баланс и переходы", packs: "Каталог магазина" },
+  shop: { header: "Баланс и переходы", packs: "Каталог паков", "ui-cosmetics-shop": "Косметическая витрина" },
   settings: { header: "Заголовок", options: "Настройки игры" },
   pack: { brand: "Название пака", progress: "Счётчик карт", exit: "Кнопка выхода", pack: "Бустер", cards: "Закрытые карты", card: "Показ карты", caption: "Подпись вскрытия", summary: "Итоги", actions: "Кнопки после открытия", notice: "Сообщение о недоступном паке" },
 };

@@ -1,3 +1,4 @@
+import { FriendPanel, RankingPanel } from "../features/SocialPanels";
 import ServerLobby from "../features/ServerLobby";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -122,9 +123,10 @@ export default function Menu() {
           </section>
           </div>
 
+          <div className="coreMenuSocialRow">
           <aside
           className="coreMenuNews pixel-panel"
-          {...bind("news")}
+          {...bind("ui-news-v2")}
           aria-label="Новости FRAKTUM TCG"
           onMouseEnter={() => setNewsPaused(true)}
           onMouseLeave={() => setNewsPaused(false)}
@@ -169,6 +171,9 @@ export default function Menu() {
             <button type="button" className="coreMenuNewsArrow pixel-icon" onClick={nextNews} aria-label="Следующая новость">›</button>
           </div>
           </aside>
+          <RankingPanel />
+          <FriendPanel />
+          </div>
         </div>
       </div>
     </section>
