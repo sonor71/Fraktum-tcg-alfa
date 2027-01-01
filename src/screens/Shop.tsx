@@ -73,6 +73,15 @@ export default function Shop() {
   const openingPurchase = useRef(false);
   const [warning, setWarning] = useState("");
 
+  function selectSection(next: "packs" | "cosmetics") {
+    setParams(previous => {
+      const updated = new URLSearchParams(previous);
+      if (next === "cosmetics") updated.set("tab", next);
+      else updated.delete("tab");
+      return updated;
+    }, { replace: true });
+  }
+
   function handleBuy(pack: PackMeta, save = false) {
     if (openingPurchase.current) return;
     const sessionId = purchasePack(pack.id, pack.price);
@@ -100,10 +109,10 @@ export default function Shop() {
       </div>
 
       <nav className="dailyTabs" aria-label="Раздел магазина">
-        <button type="button" className="pixel-control" aria-pressed={section === "packs"}
-          onClick={() => setParams({}, { replace: true })}>ПАКИ</button>
-        <button type="button" className="pixel-control" aria-pressed={section === "cosmetics"}
-          onClick={() => setParams({ tab: "cosmetics" }, { replace: true })}>КОСМЕТИКА</button>
+        <button type="button" className="pixel-control" data-layout-safe aria-pressed={section === "packs"}
+          onClick={() => selectSection("packs")}>ПАКИ</button>
+        <button type="button" className="pixel-control" data-layout-safe aria-pressed={section === "cosmetics"}
+          onClick={() => selectSection("cosmetics")}>КОСМЕТИКА</button>
       </nav>
       {section === "cosmetics" ? <CosmeticsShop /> : <>
       {warning ? <div className="shopNotice">{warning}</div> : null}

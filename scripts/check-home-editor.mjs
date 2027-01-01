@@ -290,6 +290,14 @@ try {
       await expect(status).toHaveText("Изображение загружено");
     }
     if (screen === "shop") {
+      const tabs = page.getByRole("navigation", { name: "Раздел магазина" });
+      await button("Предпросмотр").click();
+      await tabs.getByRole("button", { name: "КОСМЕТИКА" }).click();
+      await expect(page).toHaveURL(/[?&]screen=shop(?:&|$)/);
+      await expect(page.locator('[data-layout-id="ui-cosmetics-shop"]')).toBeVisible();
+      await tabs.getByRole("button", { name: "ПАКИ", exact: true }).click();
+      await expect(page.locator('[data-layout-id="packs"]')).toBeVisible();
+      await button("Продолжить правки").click();
       const shopIds = [
         "ui-div-shopgrid.shop-pack-egypt", "tx-border-ui-div-shopgrid.shop-pack-egypt",
         "ui-key.shop-pack-egypt.div-packleft.div-packart.img-packartimg",
